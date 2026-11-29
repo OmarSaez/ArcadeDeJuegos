@@ -7,7 +7,7 @@
     <title>Damas - Arcade</title>
     <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
     <script src="../../p2p.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --primary: #ff4d4d;
@@ -176,12 +176,22 @@
         .square.highlight::after {
             content: '';
             position: absolute;
-            width: 40%;
-            height: 40%;
+            width: 38%;
+            height: 38%;
             background: var(--accent);
             border-radius: 50%;
-            opacity: 0.6;
+            opacity: 0.65;
             pointer-events: none;
+            box-shadow: 0 0 10px rgba(94, 234, 212, 0.5);
+        }
+
+        .square.highlight-capture::after {
+            width: 52%;
+            height: 52%;
+            background: rgba(251, 191, 36, 0.35);
+            border: 3px solid #fbbf24;
+            opacity: 0.95;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
         }
 
         .piece {
@@ -405,12 +415,191 @@
             align-items: center;
             gap: 8px;
         }
+
+        .my-color-badge {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .my-color-badge.badge-red {
+            background: rgba(255, 77, 77, 0.16);
+            color: #ff6b6b;
+            border: 1px solid rgba(255, 77, 77, 0.45);
+        }
+
+        .my-color-badge.badge-black {
+            background: linear-gradient(135deg, #f1f5f9, #cbd5e1);
+            color: #090d16;
+            border: 1px solid #ffffff;
+            box-shadow: 0 0 12px rgba(241, 245, 249, 0.25);
+        }
+
+        /* --- START MATCH TRANSITION --- */
+        #start-transition {
+            position: fixed;
+            inset: 0;
+            z-index: 1500;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+            cursor: pointer;
+            padding: 1.5rem;
+        }
+
+        #start-transition.visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .start-banner {
+            background: rgba(30, 41, 59, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 2rem;
+            padding: 2.5rem 3rem;
+            text-align: center;
+            max-width: 540px;
+            width: 100%;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+            transform: scale(0.86) translateY(14px);
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.1rem;
+        }
+
+        #start-transition.visible .start-banner {
+            transform: scale(1) translateY(0);
+        }
+
+        .start-banner.theme-red {
+            border-color: rgba(255, 77, 77, 0.55);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 45px rgba(255, 77, 77, 0.22);
+        }
+
+        .start-banner.theme-black {
+            border-color: rgba(226, 232, 240, 0.55);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 45px rgba(226, 232, 240, 0.2);
+        }
+
+        .start-piece-preview {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pop-piece 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .start-piece-preview::before {
+            content: '';
+            position: absolute;
+            width: 78%;
+            height: 78%;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+        }
+
+        .start-piece-preview.piece-red {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #b91c1c);
+            box-shadow: 0 0 28px rgba(255, 77, 77, 0.65), 0 8px 18px rgba(0, 0, 0, 0.5);
+        }
+
+        .start-piece-preview.piece-black {
+            background: radial-gradient(circle at 30% 30%, #4b5563, #090d16);
+            border: 2px solid rgba(241, 245, 249, 0.75);
+            box-shadow: 0 0 28px rgba(241, 245, 249, 0.35), 0 8px 18px rgba(0, 0, 0, 0.7);
+        }
+
+        @keyframes pop-piece {
+            0% {
+                transform: scale(0.4) rotate(-20deg);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        .start-title {
+            font-size: clamp(1.4rem, 4vw, 2rem);
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+        }
+
+        .start-subtitle {
+            font-size: clamp(1.35rem, 4.2vw, 2.05rem);
+            font-weight: 600;
+            color: #ffffff;
+            line-height: 1.45;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.32em;
+        }
+
+        .accent-red {
+            color: #ff4d4d;
+            font-weight: 800;
+            text-shadow: 0 0 22px rgba(255, 77, 77, 0.75);
+        }
+
+        .accent-black {
+            color: #090d16;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f8fafc, #cbd5e1);
+            padding: 0.04em 0.36em;
+            border-radius: 0.32em;
+            border: 1px solid #ffffff;
+            box-shadow: 0 0 22px rgba(248, 250, 252, 0.45), inset 0 1px 0 #ffffff;
+            display: inline-block;
+            line-height: 1.15;
+            text-shadow: none;
+        }
+
+        .start-turn-hint {
+            font-size: 0.92rem;
+            color: rgba(255, 255, 255, 0.78);
+            letter-spacing: 0.4px;
+            margin-top: 0.25rem;
+        }
     </style>
 </head>
 
 <body>
 
     <div id="notification">MSJ</div>
+
+    <!-- START MATCH TRANSITION -->
+    <div id="start-transition" onclick="hideStartTransition()">
+        <div class="start-banner" id="start-banner">
+            <div class="start-piece-preview" id="start-piece-preview"></div>
+            <div class="start-title">JUEGO COMIENZA</div>
+            <div class="start-subtitle" id="start-subtitle"></div>
+            <div class="start-turn-hint" id="start-turn-hint"></div>
+        </div>
+    </div>
 
     <!-- LOBBY -->
     <div id="lobby">
@@ -442,6 +631,7 @@
                 <a href="https://omarsaez.github.io/ArcadeDeJuegos/" class="btn-back">VOLVER AL ARCADE</a>
             </div>
             <div class="hud-card">
+                <div class="my-color-badge badge-red" id="my-color-badge">TÚ: ROJO</div>
                 <div class="turn-indicator" id="turn-display">TURNO: ROJO</div>
             </div>
         </div>
@@ -495,6 +685,10 @@
         let selectedSquare = null;
         let validMoves = [];
         let helpMode = false;
+        let mustContinueCapture = null; // { r, c } cuando hay captura encadenada obligatoria
+        let gameOver = false;
+        let startTransitionTimer = null;
+        let notificationTimer = null;
 
         // Estadísticas de partida actual
         let startTime = null;
@@ -513,6 +707,56 @@
                         if (row > 4) boardState[row][col] = { color: 'red', king: false };
                     }
                 }
+            }
+        }
+
+        // --- TRANSICIÓN DE INICIO DE PARTIDA ---
+
+        function showStartTransition(color) {
+            const overlay = document.getElementById('start-transition');
+            const banner = document.getElementById('start-banner');
+            const piecePreview = document.getElementById('start-piece-preview');
+            const subtitle = document.getElementById('start-subtitle');
+            const turnHint = document.getElementById('start-turn-hint');
+
+            if (startTransitionTimer) {
+                clearTimeout(startTransitionTimer);
+                startTransitionTimer = null;
+            }
+
+            const isRed = (color === 'red');
+            banner.className = `start-banner ${isRed ? 'theme-red' : 'theme-black'}`;
+            piecePreview.className = `start-piece-preview ${isRed ? 'piece-red' : 'piece-black'}`;
+
+            // Reiniciar animación de la ficha
+            piecePreview.style.animation = 'none';
+            void piecePreview.offsetWidth;
+            piecePreview.style.animation = '';
+
+            if (isRed) {
+                subtitle.innerHTML = `<span class="accent-red">eres</span> <span>color</span> <span class="accent-red">ROJO</span>`;
+                turnHint.innerText = 'Empiezas tú • Tus fichas están abajo';
+            } else {
+                subtitle.innerHTML = `<span class="accent-black">eres</span> <span>color</span> <span class="accent-black">NEGRO</span>`;
+                turnHint.innerText = 'Mueven primero las rojas • Tus fichas están abajo';
+            }
+
+            if (window.ArcadeAudio && typeof ArcadeAudio.transition === 'function') {
+                ArcadeAudio.transition();
+            }
+
+            overlay.classList.add('visible');
+            startTransitionTimer = setTimeout(() => {
+                hideStartTransition();
+            }, 2600);
+        }
+
+        function hideStartTransition() {
+            const overlay = document.getElementById('start-transition');
+            overlay.classList.remove('visible');
+            if (startTransitionTimer) {
+                clearTimeout(startTransitionTimer);
+                startTransitionTimer = null;
             }
         }
 
@@ -574,10 +818,16 @@
                 document.getElementById('game-container').style.display = 'flex';
 
                 if (isHost) {
+                    gameOver = false;
+                    selectedSquare = null;
+                    validMoves = [];
+                    mustContinueCapture = null;
+                    currentTurn = 'red';
                     initBoard();
-                    renderBoard(); // Renderizar inmediatamente para el Host
                     startTime = Date.now(); // Iniciar tiempo
-                    sendState();
+                    renderBoard(); // Renderizar inmediatamente para el Host
+                    sendState(true);
+                    showStartTransition(myColor);
                 }
             });
 
@@ -591,18 +841,45 @@
                         currentTurn = data.turn;
                         stats = data.stats;
                         totalWins = data.totalWins;
-                        if (!isHost) myColor = data.guestColor; // Recibir mi nuevo color si soy el guest
-                        if (!startTime && data.startTime) startTime = data.startTime;
-                        document.getElementById('modal').style.display = 'none';
-                        renderBoard();
-                        checkWinner();
+                        mustContinueCapture = data.mustContinueCapture || null;
+                        if (!isHost) myColor = data.guestColor; // Recibir mi color si soy el guest
+
+                        if (data.isNewGame) {
+                            gameOver = false;
+                            selectedSquare = null;
+                            validMoves = [];
+                            mustContinueCapture = null;
+                            startTime = data.startTime || Date.now();
+                            document.getElementById('modal').style.display = 'none';
+                            renderBoard();
+                            showStartTransition(myColor);
+                        } else {
+                            if (!startTime && data.startTime) startTime = data.startTime;
+                            if (!gameOver) {
+                                document.getElementById('modal').style.display = 'none';
+                            }
+                            if (currentTurn === myColor && mustContinueCapture) {
+                                selectedSquare = { r: mustContinueCapture.r, c: mustContinueCapture.c };
+                                validMoves = getPieceCaptures(mustContinueCapture.r, mustContinueCapture.c);
+                            } else if (currentTurn !== myColor) {
+                                selectedSquare = null;
+                                validMoves = [];
+                            }
+                            renderBoard();
+                            checkWinner();
+                        }
                         break;
                     case 'MOVE':
                         if (isHost) {
                             boardState = data.board;
                             currentTurn = data.turn;
                             stats = data.stats;
-                            sendState();
+                            mustContinueCapture = data.mustContinueCapture || null;
+                            if (currentTurn !== myColor) {
+                                selectedSquare = null;
+                                validMoves = [];
+                            }
+                            sendState(false);
                             renderBoard();
                             checkWinner();
                         }
@@ -619,7 +896,7 @@
             });
         }
 
-        function sendState() {
+        function sendState(isNewGame = false) {
             // El Host calcula el color del Guest (opuesto al suyo)
             const guestColor = (myColor === 'red' ? 'black' : 'red');
             const payload = {
@@ -629,23 +906,23 @@
                 stats: stats,
                 totalWins: totalWins,
                 startTime: startTime,
-                guestColor: guestColor
+                guestColor: guestColor,
+                mustContinueCapture: mustContinueCapture,
+                isNewGame: !!isNewGame
             };
-            conn.send(payload);
+            if (conn && conn.open) {
+                conn.send(payload);
+            }
         }
 
         // --- GAME LOGIC ---
 
         function updatePlayerHUD() {
-            // This function is not used in the provided snippet, but if it were, it would need updates.
-            // For now, it's left as is, assuming it might be removed or updated elsewhere.
-            if (isHost) {
-                document.getElementById('p1-name').innerText = `Red: ${myNick} (Tú)`;
-                document.getElementById('p2-name').innerText = `Black: ${rivalNick}`;
-            } else {
-                document.getElementById('p1-name').innerText = `Red: ${rivalNick}`;
-                document.getElementById('p2-name').innerText = `Black: ${myNick} (Tú)`;
-            }
+            const badge = document.getElementById('my-color-badge');
+            if (!badge || !myColor) return;
+            const isRed = (myColor === 'red');
+            badge.innerText = isRed ? 'TÚ: ROJO' : 'TÚ: NEGRO';
+            badge.className = `my-color-badge ${isRed ? 'badge-red' : 'badge-black'}`;
         }
 
         function renderBoard() {
@@ -654,8 +931,14 @@
             let redCount = 0;
             let blackCount = 0;
 
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
+            // Orientación física del tablero: siempre las fichas propias abajo
+            const isFlipped = (myColor === 'black');
+
+            for (let vr = 0; vr < 8; vr++) {
+                for (let vc = 0; vc < 8; vc++) {
+                    const r = isFlipped ? 7 - vr : vr;
+                    const c = isFlipped ? 7 - vc : vc;
+
                     const square = document.createElement('div');
                     square.className = `square ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
                     square.dataset.row = r;
@@ -669,8 +952,8 @@
                             piece.classList.add('selected');
                         }
 
-                        // Permitir clic solo si es mi color y mi turno
-                        if (pieceData.color === myColor && currentTurn === myColor) {
+                        // Permitir clic solo si es mi color, mi turno y no terminó la partida
+                        if (!gameOver && pieceData.color === myColor && currentTurn === myColor) {
                             piece.style.cursor = 'pointer';
                             piece.onclick = (e) => {
                                 e.stopPropagation();
@@ -691,8 +974,12 @@
                     }
 
                     // Si es un movimiento válido, resaltar y permitir click
-                    if (validMoves.some(m => m.r === r && m.c === c)) {
+                    const validMove = validMoves.find(m => m.r === r && m.c === c);
+                    if (validMove) {
                         square.classList.add('highlight');
+                        if (validMove.type === 'capture') {
+                            square.classList.add('highlight-capture');
+                        }
                         square.onclick = () => executeMove(r, c);
                     } else {
                         square.onclick = null;
@@ -704,60 +991,173 @@
 
             document.getElementById('count-red').innerText = redCount;
             document.getElementById('count-black').innerText = blackCount;
-            document.getElementById('turn-display').innerText = `TURNO: ${currentTurn === 'red' ? 'ROJO' : 'NEGRO'}`;
-            document.getElementById('turn-display').style.color = currentTurn === 'red' ? '#ff4d4d' : '#94a3b8';
+
+            const turnEl = document.getElementById('turn-display');
+            const turnLabel = currentTurn === 'red' ? 'ROJO' : 'NEGRO';
+            turnEl.innerText = `TURNO: ${turnLabel}`;
+            turnEl.style.color = currentTurn === 'red' ? '#ff4d4d' : '#cbd5e1';
+
+            updatePlayerHUD();
         }
 
         function selectPiece(r, c) {
-            if (currentTurn !== myColor) return;
-            if (window.ArcadeAudio) ArcadeAudio.hover();
+            if (currentTurn !== myColor || gameOver) return;
+
+            // Si hay una captura encadenada en curso, solo se puede mover esa ficha
+            if (mustContinueCapture) {
+                if (mustContinueCapture.r !== r || mustContinueCapture.c !== c) {
+                    if (window.ArcadeAudio) ArcadeAudio.error();
+                    showNotification("Debes continuar saltando con la misma ficha");
+                    return;
+                }
+                selectedSquare = { r, c };
+                validMoves = getPieceCaptures(r, c);
+                renderBoard();
+                return;
+            }
 
             // Si hacemos click en la misma, deseleccionamos
             if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
+                if (window.ArcadeAudio) ArcadeAudio.hover();
                 selectedSquare = null;
                 validMoves = [];
                 renderBoard();
                 return;
             }
 
+            const moves = getValidMoves(r, c);
+            if (moves.length === 0 && hasAnyCapture(myColor)) {
+                if (window.ArcadeAudio) ArcadeAudio.error();
+                showNotification("¡Captura obligatoria! Debes comer una ficha");
+                selectedSquare = null;
+                validMoves = [];
+                renderBoard();
+                return;
+            }
+
+            if (window.ArcadeAudio) ArcadeAudio.hover();
             selectedSquare = { r, c };
-            validMoves = getValidMoves(r, c);
+            validMoves = moves;
             renderBoard();
+        }
+
+        // Movimientos posibles de una ficha (sin aplicar filtro global de captura obligatoria)
+        function getPieceRawMoves(r, c) {
+            const piece = boardState[r][c];
+            if (!piece) return [];
+
+            const moves = [];
+
+            if (piece.king) {
+                // DAMA (REINA): movimiento libre a cualquier distancia en las 4 diagonales
+                const kingDirections = [
+                    { dr: -1, dc: -1 },
+                    { dr: -1, dc: 1 },
+                    { dr: 1, dc: -1 },
+                    { dr: 1, dc: 1 }
+                ];
+
+                kingDirections.forEach(d => {
+                    let nr = r + d.dr;
+                    let nc = c + d.dc;
+
+                    while (isInside(nr, nc)) {
+                        const target = boardState[nr][nc];
+                        if (!target) {
+                            // Casilla libre: movimiento normal de la Dama
+                            moves.push({ r: nr, c: nc, type: 'normal' });
+                            nr += d.dr;
+                            nc += d.dc;
+                        } else {
+                            // Encontró una ficha en la diagonal
+                            if (target.color !== piece.color) {
+                                // Ficha rival: puede caer en cualquier casilla libre detrás de ella
+                                const capR = nr;
+                                const capC = nc;
+                                let jr = nr + d.dr;
+                                let jc = nc + d.dc;
+                                while (isInside(jr, jc) && !boardState[jr][jc]) {
+                                    moves.push({ r: jr, c: jc, type: 'capture', capR, capC });
+                                    jr += d.dr;
+                                    jc += d.dc;
+                                }
+                            }
+                            // No puede saltar más allá de la primera ficha encontrada en esta diagonal
+                            break;
+                        }
+                    }
+                });
+            } else {
+                // FICHA NORMAL (PEÓN): avanza y captura en diagonal hacia adelante
+                const directions = piece.color === 'red'
+                    ? [{ dr: -1, dc: -1 }, { dr: -1, dc: 1 }]
+                    : [{ dr: 1, dc: -1 }, { dr: 1, dc: 1 }];
+
+                directions.forEach(d => {
+                    // Movimiento normal (1 casilla)
+                    const nr = r + d.dr;
+                    const nc = c + d.dc;
+                    if (isInside(nr, nc) && !boardState[nr][nc]) {
+                        moves.push({ r: nr, c: nc, type: 'normal' });
+                    }
+
+                    // Captura (saltar 1 ficha rival)
+                    const jr = r + (d.dr * 2);
+                    const jc = c + (d.dc * 2);
+                    if (isInside(jr, jc) && !boardState[jr][jc]) {
+                        const middlePiece = boardState[nr][nc];
+                        if (middlePiece && middlePiece.color !== piece.color) {
+                            moves.push({ r: jr, c: jc, type: 'capture', capR: nr, capC: nc });
+                        }
+                    }
+                });
+            }
+
+            return moves;
+        }
+
+        function getPieceCaptures(r, c) {
+            return getPieceRawMoves(r, c).filter(m => m.type === 'capture');
+        }
+
+        function hasAnyCapture(color) {
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (boardState[r][c]?.color === color && getPieceCaptures(r, c).length > 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function hasAnyValidMove(color) {
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (boardState[r][c]?.color === color && getPieceRawMoves(r, c).length > 0) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         function getValidMoves(r, c) {
             const piece = boardState[r][c];
             if (!piece) return [];
 
-            let moves = [];
-            const directions = [];
+            // Si hay captura múltiple activa, solo esa ficha puede seguir capturando
+            if (mustContinueCapture) {
+                if (r !== mustContinueCapture.r || c !== mustContinueCapture.c) return [];
+                return getPieceCaptures(r, c);
+            }
 
-            if (piece.color === 'red' || piece.king) directions.push({ dr: -1, dc: -1 }, { dr: -1, dc: 1 });
-            if (piece.color === 'black' || piece.king) directions.push({ dr: 1, dc: -1 }, { dr: 1, dc: 1 });
+            // En damas clásicas, si CUALQUIER ficha del jugador puede capturar, la captura es obligatoria
+            if (hasAnyCapture(piece.color)) {
+                return getPieceCaptures(r, c);
+            }
 
-            directions.forEach(d => {
-                // Movimiento normal
-                let nr = r + d.dr;
-                let nc = c + d.dc;
-                if (isInside(nr, nc) && !boardState[nr][nc]) {
-                    moves.push({ r: nr, c: nc, type: 'normal' });
-                }
-
-                // Captura
-                let jr = r + (d.dr * 2);
-                let jc = c + (d.dc * 2);
-                if (isInside(jr, jc) && !boardState[jr][jc]) {
-                    const middlePiece = boardState[r + d.dr][c + d.dc];
-                    if (middlePiece && middlePiece.color !== piece.color) {
-                        moves.push({ r: jr, c: jc, type: 'capture', capR: r + d.dr, capC: c + d.dc });
-                    }
-                }
-            });
-
-            // En damas clásicas, si hay capturas, son obligatorias.
-            // Para este MVP vamos a filtrar si existen capturas.
-            const captures = moves.filter(m => m.type === 'capture');
-            return captures.length > 0 ? captures : moves;
+            return getPieceRawMoves(r, c);
         }
 
         function isInside(r, c) {
@@ -765,6 +1165,8 @@
         }
 
         function executeMove(nr, nc) {
+            if (gameOver || currentTurn !== myColor || !selectedSquare) return;
+
             const move = validMoves.find(m => m.r === nr && m.c === nc);
             if (!move) return;
 
@@ -806,18 +1208,36 @@
                 else ArcadeAudio.place();
             }
 
-            // Cambio de turno
+            // Verificar captura múltiple encadenada (si capturó y no se acaba de coronar)
+            if (move.type === 'capture' && !crowned) {
+                const nextCaptures = getPieceCaptures(nr, nc);
+                if (nextCaptures.length > 0) {
+                    mustContinueCapture = { r: nr, c: nc };
+                    selectedSquare = { r: nr, c: nc };
+                    validMoves = nextCaptures;
+                    showNotification("¡Captura múltiple! Continúa saltando");
+                    renderBoard();
+                    sendState(false);
+                    checkWinner();
+                    return;
+                }
+            }
+
+            // Fin de turno
+            mustContinueCapture = null;
             currentTurn = (currentTurn === 'red' ? 'black' : 'red');
 
             selectedSquare = null;
             validMoves = [];
 
             renderBoard();
-            sendState();
+            sendState(false);
             checkWinner();
         }
 
         function checkWinner() {
+            if (gameOver) return;
+
             let red = 0;
             let black = 0;
             for (let r = 0; r < 8; r++) {
@@ -827,18 +1247,33 @@
                 }
             }
 
-            if (red === 0) endGame('black');
-            if (black === 0) endGame('red');
+            if (red === 0) {
+                endGame('black');
+                return;
+            }
+            if (black === 0) {
+                endGame('red');
+                return;
+            }
+
+            // Si el jugador del turno actual no tiene ningún movimiento legal, pierde (ahogado/bloqueado)
+            if (!mustContinueCapture && !hasAnyValidMove(currentTurn)) {
+                const winnerColor = (currentTurn === 'red' ? 'black' : 'red');
+                endGame(winnerColor, 'Sin movimientos disponibles');
+            }
         }
 
-        function endGame(winnerColor) {
+        function endGame(winnerColor, reason = '') {
+            if (gameOver) return;
+            gameOver = true;
+
             // Determinar si el ganador fue el host o el guest según el color con el que jugaba
             const winnerRole = (winnerColor === myColor) ? (isHost ? 'host' : 'guest') : (isHost ? 'guest' : 'host');
 
             lastWinner = winnerRole;
             totalWins[winnerRole]++;
 
-            const durationMs = Date.now() - startTime;
+            const durationMs = startTime ? (Date.now() - startTime) : 0;
             const minutes = Math.floor(durationMs / 60000);
             const seconds = Math.floor((durationMs % 60000) / 1000);
             const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
@@ -853,7 +1288,8 @@
 
             const myWins = isHost ? totalWins.host : totalWins.guest;
             const rivalWins = isHost ? totalWins.guest : totalWins.host;
-            document.getElementById('win-message').innerText = `HISTORIAL: Tú ${myWins} - ${rivalWins} Rival`;
+            const reasonPrefix = reason ? `${reason} • ` : '';
+            document.getElementById('win-message').innerText = `${reasonPrefix}HISTORIAL: Tú ${myWins} - ${rivalWins} Rival`;
 
             const statsGrid = document.getElementById('game-stats');
 
@@ -869,7 +1305,7 @@
                 </div>
                 
                 <div class="stat-item">
-                    <div class="stat-team" style="color: ${myColor === 'red' ? '#ff4d4d' : '#94a3b8'};"><div class="status-dot" style="background: ${myColor === 'red' ? '#ff4d4d' : '#94a3b8'};"></div> TÚ (${myColorName})</div>
+                    <div class="stat-team" style="color: ${myColor === 'red' ? '#ff4d4d' : '#cbd5e1'};"><div class="status-dot" style="background: ${myColor === 'red' ? '#ff4d4d' : '#cbd5e1'};"></div> TÚ (${myColorName})</div>
                     <div class="stat-label">MOVIMIENTOS</div>
                     <div class="stat-value">${stats[myRole].moves}</div>
                     <div class="stat-label">DAMAS LOGRADAS</div>
@@ -879,7 +1315,7 @@
                 </div>
 
                 <div class="stat-item">
-                    <div class="stat-team" style="color: ${myColor === 'red' ? '#94a3b8' : '#ff4d4d'};"><div class="status-dot" style="background: ${myColor === 'red' ? '#94a3b8' : '#ff4d4d'};"></div> RIVAL (${rivalColorName})</div>
+                    <div class="stat-team" style="color: ${myColor === 'red' ? '#cbd5e1' : '#ff4d4d'};"><div class="status-dot" style="background: ${myColor === 'red' ? '#cbd5e1' : '#ff4d4d'};"></div> RIVAL (${rivalColorName})</div>
                     <div class="stat-label">MOVIMIENTOS</div>
                     <div class="stat-value">${stats[rivalRole].moves}</div>
                     <div class="stat-label">DAMAS LOGRADAS</div>
@@ -905,21 +1341,24 @@
             // Invertir colores para la revancha
             myColor = (myColor === 'red' ? 'black' : 'red');
 
+            gameOver = false;
+            selectedSquare = null;
+            validMoves = [];
+            mustContinueCapture = null;
             initBoard();
 
             // Estadísticas limpias
             stats = { host: { moves: 0, kings: 0, captured: 0 }, guest: { moves: 0, kings: 0, captured: 0 } };
 
-            // El que perdió empieza (y empieza quien sea Rojo)
-            // Si el host perdio, ahora el host sera Rojo para empezar
+            // Siempre empieza el color Rojo
             currentTurn = 'red';
 
             startTime = Date.now();
             document.getElementById('modal').style.display = 'none';
 
             renderBoard();
-            sendState();
-            showNotification("¡Revancha: Colores invertidos!");
+            sendState(true);
+            showStartTransition(myColor);
         }
 
         function toggleHelp() {
@@ -935,7 +1374,8 @@
             const el = document.getElementById('notification');
             el.innerText = msg;
             el.classList.add('show');
-            setTimeout(() => el.classList.remove('show'), 3000);
+            if (notificationTimer) clearTimeout(notificationTimer);
+            notificationTimer = setTimeout(() => el.classList.remove('show'), 3000);
         }
 
         // Iniciar vacío por si acaso
