@@ -55,6 +55,8 @@
     const MAX_PASS_CHAIN = 3;
     const PASS_TRAP_RESTITUTION = 0.06;
     const PASS_MAX_FINAL_DIST = TOKEN_RADIUS + BALL_RADIUS + 200;
+    const CROWD_REACTION_COOLDOWN_MS = 2200;
+    const CROWD_VARIANTS = ['¡UUUHHH!', '¡AAAHHH!', '¡IIIIIIH!'];
     const SIM_MAX_DURATION_SEC = 6.5;
     const MAX_PLAYERS = 10;
     const SYNC_INTERVAL_MS = 16;
@@ -177,8 +179,12 @@
     const pitchCacheCtx = pitchCacheCanvas.getContext('2d');
     let pitchCacheDirty = true;
 
-    // Efectos visuales
+    // Efectos visuales y reacciones del público
     let particles = []; // [{ x, y, vx, vy, life, maxLife, size, color, confetti }]
+    let floatingTexts = []; // [{ text, x, y, life, maxLife, color }]
+    let lastCrowdReactionAt = 0;
+    let roundNearMissTriggered = false;
+    let pendingCrowdReaction = null; // { type, x, y, fireAt }
     let ballTrail = []; // [{ x, y }]
     let netPulse = { A: 0, B: 0 };
     let cameraShake = 0;
@@ -958,13 +964,29 @@
             turnPassChain = 0;
             passAlignAnim = null;
             passHighlightTokenId = null;
+            pendingCrowdReaction = null;
             hidePassBanner();
             netPulse[data.scoringTeam === 'A' ? 'B' : 'A'] = 1.0;
             cameraShake = 14;
             spawnGoalConfetti(data.scoringTeam);
             if (window.ArcadeAudio) ArcadeAudio.goal();
+            if (window.CrowdAudio) CrowdAudio.goalCelebration(!!data.isAuto);
+            if (data.isAuto) {
+                const goalY = data.scoringTeam === 'B' ? 70 : LOGICAL_H - 70;
+                spawnFloatingText('¡BUUUHHH!', LOGICAL_W * 0.5, goalY, '#f87171');
+            }
             showGoalBanner(data.scoringTeam, data.scorerNick, data.isAuto);
             updateGameHUD();
+            return;
+        }
+
+        if (data.type === 'CROWD') {
+            if (data.kind === 'POST_CLANG') {
+                if (window.CrowdAudio) CrowdAudio.postClang();
+            } else if (data.kind === 'NEAR_MISS') {
+                if (window.CrowdAudio) CrowdAudio.nearMiss(data.variant);
+                if (data.label) spawnFloatingText(data.label, data.x, data.y, '#fde68a');
+            }
             return;
         }
 
@@ -1079,10 +1101,13 @@
         turnPassChain = 0;
         passAlignAnim = null;
         passHighlightTokenId = null;
+        pendingCrowdReaction = null;
         hidePassBanner();
         syncSeq = 0;
         lastRecvSyncSeq = 0;
         particles = [];
+        floatingTexts = [];
+        roundNearMissTriggered = false;
         matchStats = { durationStr: '00:00', playerStats: {}, timeline: [] };
         playerOrder.forEach(id => {
             if (players[id]) matchStats.playerStats[id] = { goals: 0, autogoals: 0 };
@@ -1124,12 +1149,15 @@
         scores = { A: 0, B: 0 };
         lastRecvSyncSeq = 0;
         particles = [];
+        floatingTexts = [];
+        roundNearMissTriggered = false;
         ballTrail = [];
         dragState = null;
         roundPassState = null;
         turnPassChain = 0;
         passAlignAnim = null;
         passHighlightTokenId = null;
+        pendingCrowdReaction = null;
         hidePassBanner();
 
         tokens = (data.tokens || []).map(t => ({
@@ -1291,6 +1319,8 @@
         clearAITimer();
         passHighlightTokenId = null;
         passAlignAnim = null;
+        roundNearMissTriggered = false;
+        pendingCrowdReaction = null;
         roundPassState = {
             mode: 'TURN',
             shotTokenId: tk.id,
@@ -1401,6 +1431,8 @@
         }
         passHighlightTokenId = null;
         passAlignAnim = null;
+        roundNearMissTriggered = false;
+        pendingCrowdReaction = null;
         roundPassState = {
             mode: 'SIMULTANEOUS',
             shotTokenId: null,
@@ -1498,6 +1530,34 @@
         }
     }
 
+    function isSegmentClear(x1, y1, x2, y2, clearanceRadius, ignoreIds) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1e-4) return { clear: true, blockerCount: 0, enemyBlocker: false };
+        const ux = dx / dist;
+        const uy = dy / dist;
+        let blockerCount = 0;
+        let enemyBlocker = false;
+        const ignore = ignoreIds || [];
+
+        for (let i = 0; i < tokens.length; i++) {
+            const other = tokens[i];
+            if (ignore.indexOf(other.id) !== -1) continue;
+            const ox = other.x - x1;
+            const oy = other.y - y1;
+            const proj = ox * ux + oy * uy;
+            if (proj > 8 && proj < dist - 8) {
+                const perp = Math.abs(ox * (-uy) + oy * ux);
+                if (perp < clearanceRadius) {
+                    blockerCount++;
+                    enemyBlocker = true;
+                }
+            }
+        }
+        return { clear: blockerCount === 0, blockerCount, enemyBlocker };
+    }
+
     function computeAIShot(botId, botTeam) {
         const myTokens = tokens.filter(t => t.ownerId === botId);
         if (myTokens.length === 0) return null;
@@ -1505,83 +1565,184 @@
         // Equipo A ataca hacia abajo (y = LOGICAL_H), Equipo B ataca hacia arriba (y = 0)
         const targetGoalY = botTeam === 'A' ? LOGICAL_H + 10 : -10;
         const ownGoalY = botTeam === 'A' ? 0 : LOGICAL_H;
+        const goalTargets = [
+            { x: LOGICAL_W * 0.5, y: targetGoalY },
+            { x: GOAL_X_MIN + 48, y: targetGoalY },
+            { x: GOAL_X_MAX - 48, y: targetGoalY }
+        ];
 
         let best = null;
         let bestScore = -Infinity;
 
+        // 1. Evaluar remates directos a portería (centro y ambos palos)
         for (let i = 0; i < myTokens.length; i++) {
             const tk = myTokens[i];
-            // Punto fantasma detrás del balón alineado al arco rival
-            const bToGoalX = (LOGICAL_W * 0.5) - ball.x;
-            const bToGoalY = targetGoalY - ball.y;
-            const bToGoalDist = Math.max(1, Math.hypot(bToGoalX, bToGoalY));
-            const dirX = bToGoalX / bToGoalDist;
-            const dirY = bToGoalY / bToGoalDist;
+            for (let g = 0; g < goalTargets.length; g++) {
+                const gt = goalTargets[g];
+                const bToGoalX = gt.x - ball.x;
+                const bToGoalY = gt.y - ball.y;
+                const bToGoalDist = Math.max(1, Math.hypot(bToGoalX, bToGoalY));
+                const dirX = bToGoalX / bToGoalDist;
+                const dirY = bToGoalY / bToGoalDist;
 
-            const ghostX = ball.x - dirX * (TOKEN_RADIUS + BALL_RADIUS - 2);
-            const ghostY = ball.y - dirY * (TOKEN_RADIUS + BALL_RADIUS - 2);
+                const ghostX = ball.x - dirX * (TOKEN_RADIUS + BALL_RADIUS - 2);
+                const ghostY = ball.y - dirY * (TOKEN_RADIUS + BALL_RADIUS - 2);
 
-            const shotDx = ghostX - tk.x;
-            const shotDy = ghostY - tk.y;
-            const shotDist = Math.max(1, Math.hypot(shotDx, shotDy));
-            const sDirX = shotDx / shotDist;
-            const sDirY = shotDy / shotDist;
+                const shotDx = ghostX - tk.x;
+                const shotDy = ghostY - tk.y;
+                const shotDist = Math.max(1, Math.hypot(shotDx, shotDy));
+                const sDirX = shotDx / shotDist;
+                const sDirY = shotDy / shotDist;
 
-            // Alineación con el arco rival (dot product)
-            const align = sDirX * dirX + sDirY * dirY;
-            let score = align * 2.2 - (shotDist / 700);
+                const align = sDirX * dirX + sDirY * dirY;
+                if (align <= 0.15) continue;
 
-            // ¿Hay una ficha bloqueando directamente el camino?
-            let blocked = false;
-            for (let j = 0; j < tokens.length; j++) {
-                const other = tokens[j];
-                if (other.id === tk.id) continue;
-                const ox = other.x - tk.x;
-                const oy = other.y - tk.y;
-                const proj = ox * sDirX + oy * sDirY;
-                if (proj > 10 && proj < shotDist - 10) {
-                    const perp = Math.abs(ox * (-sDirY) + oy * sDirX);
-                    if (perp < TOKEN_RADIUS * 1.85) {
-                        blocked = true;
-                        break;
+                const seg1 = isSegmentClear(tk.x, tk.y, ghostX, ghostY, TOKEN_RADIUS * 1.85, [tk.id]);
+                const seg2 = isSegmentClear(ball.x, ball.y, gt.x, gt.y, TOKEN_RADIUS + BALL_RADIUS - 4, [tk.id]);
+
+                let score = align * 2.4 - (shotDist / 650) - (bToGoalDist / 1200);
+                if (tk.id === passHighlightTokenId) score += 1.8;
+                if (align > 0.78 && seg1.clear && seg2.clear && bToGoalDist < 680) score += 1.35;
+                if (!seg1.clear) score -= 2.2;
+                if (!seg2.clear) score -= 1.5 * seg2.blockerCount;
+
+                // Despeje urgente si el balón está cerca del propio arco
+                const distBallOwnGoal = Math.abs(ball.y - ownGoalY);
+                if (distBallOwnGoal < 300 && Math.hypot(ball.x - tk.x, ball.y - tk.y) < 350) {
+                    score += 0.65;
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = {
+                        kind: 'SHOOT',
+                        token: tk,
+                        dx: shotDx,
+                        dy: shotDy,
+                        speed: MAX_SHOT_SPEED * clamp(0.76 + shotDist / 900, 0.76, 0.98)
+                    };
+                }
+            }
+        }
+
+        // 2. Evaluar pase táctico a un aliado libre para activar control + auto-alineación
+        const canPass = myTokens.length >= 2 && (config.mode !== 'TURN' || turnPassChain < MAX_PASS_CHAIN);
+        if (canPass) {
+            const ballDistGoal = Math.hypot(LOGICAL_W * 0.5 - ball.x, targetGoalY - ball.y);
+            for (let i = 0; i < myTokens.length; i++) {
+                const tk = myTokens[i];
+                for (let j = 0; j < myTokens.length; j++) {
+                    if (i === j) continue;
+                    const ally = myTokens[j];
+                    const passDx = ally.x - ball.x;
+                    const passDy = ally.y - ball.y;
+                    const passDist = Math.hypot(passDx, passDy);
+                    if (passDist < MIN_PASS_TRAVEL + 45 || passDist > 720) continue;
+
+                    const pDirX = passDx / passDist;
+                    const pDirY = passDy / passDist;
+                    const ghostX = ball.x - pDirX * (TOKEN_RADIUS + BALL_RADIUS - 2);
+                    const ghostY = ball.y - pDirY * (TOKEN_RADIUS + BALL_RADIUS - 2);
+
+                    const shotDx = ghostX - tk.x;
+                    const shotDy = ghostY - tk.y;
+                    const shotDist = Math.max(1, Math.hypot(shotDx, shotDy));
+                    const sDirX = shotDx / shotDist;
+                    const sDirY = shotDy / shotDist;
+
+                    const alignPass = sDirX * pDirX + sDirY * pDirY;
+                    if (alignPass < 0.30) continue;
+
+                    const seg1 = isSegmentClear(tk.x, tk.y, ghostX, ghostY, TOKEN_RADIUS * 1.85, [tk.id]);
+                    if (!seg1.clear) continue;
+
+                    const seg2 = isSegmentClear(ball.x, ball.y, ally.x, ally.y, TOKEN_RADIUS + BALL_RADIUS - 6, [tk.id, ally.id]);
+                    if (!seg2.clear) continue;
+
+                    const allyDistGoal = Math.hypot(LOGICAL_W * 0.5 - ally.x, targetGoalY - ally.y);
+                    const advanceGain = (ballDistGoal - allyDistGoal) / 600;
+                    const allyGoalSeg = isSegmentClear(ally.x, ally.y, LOGICAL_W * 0.5, targetGoalY, TOKEN_RADIUS + BALL_RADIUS - 4, [ally.id, tk.id]);
+
+                    let score = 1.15 + alignPass * 1.45 + advanceGain * 1.35 - (shotDist / 850) - (passDist / 1100);
+                    if (allyGoalSeg.clear) score += 0.95;
+                    score += config.mode === 'TURN' ? 0.65 : 0.25;
+                    if (config.aiDifficulty === 'PRO') score += 0.35;
+                    if (Math.abs(ally.y - ownGoalY) < 200) score -= 1.4;
+
+                    if (score > bestScore) {
+                        const neededBallSpd = clamp(passDist * 1.75 + 240, 380, 1450);
+                        const launchSpd = clamp(
+                            neededBallSpd / (1.35 * Math.max(0.55, alignPass)) + shotDist * 2.0,
+                            MAX_SHOT_SPEED * 0.38,
+                            MAX_SHOT_SPEED * 0.92
+                        );
+                        bestScore = score;
+                        best = {
+                            kind: 'PASS',
+                            token: tk,
+                            dx: shotDx,
+                            dy: shotDy,
+                            speed: launchSpd
+                        };
                     }
                 }
             }
-            if (blocked) score -= 1.3;
+        }
 
-            // Priorizar despeje si el balón está cerca del propio arco
-            const distBallOwnGoal = Math.abs(ball.y - ownGoalY);
-            if (distBallOwnGoal < 320 && Math.hypot(ball.x - tk.x, ball.y - tk.y) < 350) {
-                score += 0.65;
+        // 3. Respaldo seguro: evitar patear hacia el propio arco (anti-autogol)
+        if (!best || bestScore < 0.35) {
+            let safeClearBest = null;
+            let safeClearScore = -Infinity;
+            for (let i = 0; i < myTokens.length; i++) {
+                const tk = myTokens[i];
+                const dx = ball.x - tk.x;
+                const dy = ball.y - tk.y;
+                const dist = Math.max(1, Math.hypot(dx, dy));
+                const ux = dx / dist;
+                const uy = dy / dist;
+                const towardEnemyDir = botTeam === 'A' ? 1 : -1;
+                const seg = isSegmentClear(tk.x, tk.y, ball.x, ball.y, TOKEN_RADIUS * 1.85, [tk.id]);
+
+                // Penalizar fuertemente tiros que empujan hacia la propia portería
+                let sc = uy * towardEnemyDir * 2.0 - dist / 700 + (seg.clear ? 0.8 : -1.2);
+                if (uy * towardEnemyDir < -0.25) {
+                    // Mejor despejar lateralmente que hacia el propio arco
+                    sc -= 2.5;
+                }
+                if (sc > safeClearScore) {
+                    safeClearScore = sc;
+                    // Si está detrás del balón respecto al arco propio, desviar hacia banda
+                    let aimX = dx;
+                    let aimY = dy;
+                    if (uy * towardEnemyDir < -0.35) {
+                        const sideX = ball.x < LOGICAL_W * 0.5 ? (ball.x + 120) : (ball.x - 120);
+                        aimX = sideX - tk.x;
+                    }
+                    safeClearBest = {
+                        kind: 'CLEAR',
+                        token: tk,
+                        dx: aimX,
+                        dy: aimY,
+                        speed: MAX_SHOT_SPEED * 0.82
+                    };
+                }
             }
-
-            if (score > bestScore) {
-                bestScore = score;
-                best = { token: tk, dx: shotDx, dy: shotDy, align: align, dist: shotDist };
+            if (!best || (safeClearBest && bestScore < 0.25)) {
+                best = safeClearBest;
             }
         }
 
         if (!best) return null;
 
-        // Si el ángulo es muy cerrado por detrás del balón, pegar hacia una banda/centro para despejar
-        let aimX = best.dx;
-        let aimY = best.dy;
-        if (best.align < 0.05) {
-            aimX = ball.x - best.token.x;
-            aimY = ball.y - best.token.y;
-        }
-
-        const len = Math.max(1, Math.hypot(aimX, aimY));
-        const baseAngle = Math.atan2(aimY, aimX);
-        const jitterMax = config.aiDifficulty === 'PRO' ? 0.045 : 0.14;
+        const baseAngle = Math.atan2(best.dy, best.dx);
+        let jitterMax = config.aiDifficulty === 'PRO' ? 0.04 : 0.12;
+        if (best.kind === 'PASS') jitterMax *= 0.65;
         const angle = baseAngle + (Math.random() * 2 - 1) * jitterMax;
-        const powerFactor = clamp(0.68 + best.dist / 950, 0.68, 0.98);
-        const speed = MAX_SHOT_SPEED * powerFactor;
 
         return {
             tokenId: best.token.id,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed
+            vx: Math.cos(angle) * best.speed,
+            vy: Math.sin(angle) * best.speed
         };
     }
 
@@ -1757,11 +1918,19 @@
 
         let isPassTrap = false;
         let effectiveRestitution = restitution;
-        if (isBallContact && phase === 'SIMULATING' && roundPassState) {
-            const passRes = evaluateBallContactForPass(a, b);
-            if (passRes.isPassTrap) {
-                isPassTrap = true;
-                effectiveRestitution = PASS_TRAP_RESTITUTION;
+        if (isBallContact && phase === 'SIMULATING') {
+            // Detectar atajada / desvío dramático frente a la boca del propio arco antes del impulso
+            const savingTopGoal = a.team === 'A' && b.y < 130 && b.vy < -320 && b.x > GOAL_X_MIN - 25 && b.x < GOAL_X_MAX + 25;
+            const savingBottomGoal = a.team === 'B' && b.y > LOGICAL_H - 130 && b.vy > 320 && b.x > GOAL_X_MIN - 25 && b.x < GOAL_X_MAX + 25;
+            if (savingTopGoal || savingBottomGoal) {
+                scheduleCrowdNearMiss('SAVE', b.x, b.y, 140);
+            }
+            if (roundPassState) {
+                const passRes = evaluateBallContactForPass(a, b);
+                if (passRes.isPassTrap) {
+                    isPassTrap = true;
+                    effectiveRestitution = PASS_TRAP_RESTITUTION;
+                }
             }
         }
 
@@ -1853,6 +2022,12 @@
                 const imp = -ent.vy;
                 ent.vy = -ent.vy * wallRest;
                 if (imp > 140) playBounceOrHitSfx(imp, false);
+                if (allowGoalEntry && phase === 'SIMULATING' && imp > 260) {
+                    const nearPost = Math.min(Math.abs(ent.x - GOAL_X_MIN), Math.abs(ent.x - GOAL_X_MAX));
+                    if (nearPost <= 125) {
+                        scheduleCrowdNearMiss('NEAR_MISS', ent.x, ent.y, 110);
+                    }
+                }
             }
         }
 
@@ -1880,6 +2055,12 @@
                 const imp = ent.vy;
                 ent.vy = -ent.vy * wallRest;
                 if (imp > 140) playBounceOrHitSfx(imp, false);
+                if (allowGoalEntry && phase === 'SIMULATING' && imp > 260) {
+                    const nearPost = Math.min(Math.abs(ent.x - GOAL_X_MIN), Math.abs(ent.x - GOAL_X_MAX));
+                    if (nearPost <= 125) {
+                        scheduleCrowdNearMiss('NEAR_MISS', ent.x, ent.y, 110);
+                    }
+                }
             }
         }
 
@@ -1904,11 +2085,78 @@
                     const imp = -vn;
                     if (imp > 180) {
                         spawnImpactSparks(post.x, post.y, '#e2e8f0', 7);
-                        playBounceOrHitSfx(imp, false);
+                        if (allowGoalEntry && phase === 'SIMULATING' && imp > 240) {
+                            playPostClangSfx();
+                            scheduleCrowdNearMiss('POST', post.x, post.y, 140);
+                        } else {
+                            playBounceOrHitSfx(imp, false);
+                        }
                         if (imp > 650) cameraShake = Math.max(cameraShake, 6);
                     }
                 }
             }
+        }
+    }
+
+    function spawnFloatingText(text, x, y, color) {
+        if (floatingTexts.length > 8) floatingTexts.shift();
+        floatingTexts.push({
+            text: text,
+            x: clamp(x, 120, LOGICAL_W - 120),
+            y: clamp(y, 80, LOGICAL_H - 80),
+            life: 1.25,
+            maxLife: 1.25,
+            color: color || '#fde68a'
+        });
+    }
+
+    function playPostClangSfx() {
+        if (window.CrowdAudio && typeof CrowdAudio.postClang === 'function') {
+            CrowdAudio.postClang();
+        }
+        if (sessionKind === 'ONLINE' && isHost) {
+            broadcastAll({ type: 'CROWD', kind: 'POST_CLANG' }, MAX_SYNC_BUFFER_BYTES);
+        }
+    }
+
+    function scheduleCrowdNearMiss(type, x, y, delayMs) {
+        if (roundNearMissTriggered || pendingCrowdReaction) return;
+        const now = performance.now();
+        if (now - lastCrowdReactionAt < CROWD_REACTION_COOLDOWN_MS) return;
+        pendingCrowdReaction = {
+            type: type,
+            x: x,
+            y: y,
+            fireAt: now + (delayMs || 120)
+        };
+    }
+
+    function triggerCrowdNearMissNow(info, now) {
+        if (!info || roundNearMissTriggered || phase !== 'SIMULATING') return;
+        if (now - lastCrowdReactionAt < CROWD_REACTION_COOLDOWN_MS) return;
+
+        roundNearMissTriggered = true;
+        lastCrowdReactionAt = now;
+        const variant = Math.floor(Math.random() * CROWD_VARIANTS.length);
+        const sigh = CROWD_VARIANTS[variant];
+        let label = sigh;
+        if (info.type === 'POST') label = '¡AL PALO! ' + sigh;
+        else if (info.type === 'SAVE') label = '¡CASI! ' + sigh;
+
+        if (window.CrowdAudio && typeof CrowdAudio.nearMiss === 'function') {
+            CrowdAudio.nearMiss(variant);
+        }
+        spawnFloatingText(label, info.x, info.y, '#fde68a');
+
+        if (sessionKind === 'ONLINE' && isHost) {
+            broadcastAll({
+                type: 'CROWD',
+                kind: 'NEAR_MISS',
+                variant: variant,
+                label: label,
+                x: round1(info.x),
+                y: round1(info.y)
+            }, MAX_SYNC_BUFFER_BYTES);
         }
     }
 
@@ -2302,6 +2550,7 @@
         turnPassChain = 0;
         passAlignAnim = null;
         passHighlightTokenId = null;
+        pendingCrowdReaction = null;
         hidePassBanner();
 
         const concededTeam = scoringTeam === 'A' ? 'B' : 'A';
@@ -2337,6 +2586,11 @@
         lastBallTouch = null;
 
         if (window.ArcadeAudio) ArcadeAudio.goal();
+        if (window.CrowdAudio) CrowdAudio.goalCelebration(isAuto);
+        if (isAuto) {
+            const goalY = scoringTeam === 'B' ? 70 : LOGICAL_H - 70;
+            spawnFloatingText('¡BUUUHHH!', LOGICAL_W * 0.5, goalY, '#f87171');
+        }
         showGoalBanner(scoringTeam, scorerNick, isAuto);
         updateGameHUD();
 
@@ -2465,6 +2719,8 @@
         turnPassChain = 0;
         passAlignAnim = null;
         passHighlightTokenId = null;
+        pendingCrowdReaction = null;
+        floatingTexts = [];
         gameState = 'LOBBY';
         if (sessionKind === 'ONLINE') {
             broadcastAll({ type: 'RETURN_LOBBY' });
@@ -3439,6 +3695,27 @@
             ctx.restore();
         }
 
+        // 8. Textos flotantes de reacción del público (contra-rotados)
+        for (let i = 0; i < floatingTexts.length; i++) {
+            const ft = floatingTexts[i];
+            const progress = 1 - clamp(ft.life / ft.maxLife, 0, 1);
+            const alpha = ft.life < 0.35 ? clamp(ft.life / 0.35, 0, 1) : 1;
+            ctx.save();
+            ctx.translate(ft.x, ft.y);
+            ctx.rotate(-camAngle);
+            ctx.translate(0, -progress * 34);
+            ctx.globalAlpha = alpha;
+            ctx.font = '900 22px Outfit, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = 'rgba(7, 18, 13, 0.92)';
+            ctx.strokeText(ft.text, 0, 0);
+            ctx.fillStyle = ft.color || '#fde68a';
+            ctx.fillText(ft.text, 0, 0);
+            ctx.restore();
+        }
+
         ctx.restore();
     }
 
@@ -3531,13 +3808,20 @@
                     lastSyncSentAt = now;
                 }
             }
+            if (pendingCrowdReaction && now >= pendingCrowdReaction.fireAt) {
+                const info = pendingCrowdReaction;
+                pendingCrowdReaction = null;
+                if (phase === 'SIMULATING') {
+                    triggerCrowdNearMissNow(info, now);
+                }
+            }
         } else {
             if (phase === 'SIMULATING' || phase === 'GOAL_CELEBRATION') {
                 stepClientVisualSmoothing(dt);
             }
         }
 
-        // Actualizar partículas
+        // Actualizar partículas y textos flotantes
         for (let i = particles.length - 1; i >= 0; i--) {
             const p = particles[i];
             p.x += p.vx * dt;
@@ -3546,6 +3830,10 @@
             p.vy *= 0.96;
             p.life -= dt;
             if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            floatingTexts[i].life -= dt;
+            if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
         }
 
         render(now);
