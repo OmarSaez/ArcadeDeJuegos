@@ -829,6 +829,56 @@ input[type="text"]:focus {
     }
 }
 
+/* BANNER COMPACTO DE PASE */
+.pass-banner {
+    position: absolute;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 26;
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(9, 15, 28, 0.92);
+    border: 2px solid #fbbf24;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    text-align: center;
+    pointer-events: none;
+    animation: passPop 1.35s ease-out forwards;
+}
+
+.pass-banner-title {
+    font-family: 'Press Start 2P', cursive;
+    font-size: clamp(0.75rem, 2.5vw, 0.95rem);
+    color: #fde68a;
+    margin-bottom: 3px;
+}
+
+.pass-banner-sub {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    white-space: nowrap;
+}
+
+@keyframes passPop {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -12px) scale(0.85);
+    }
+    15% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1.04);
+    }
+    82% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -6px) scale(0.96);
+    }
+}
+
 /* =========================================================
    FIN DE PARTIDA
    ========================================================= */

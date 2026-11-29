@@ -45,10 +45,16 @@
     const RESTITUTION_POST = 0.85;
     const RESTITUTION_NET_BACK = 0.25;
 
-    // Tiempos y red
+    // Tiempos, pases y red
     const TURN_DURATION_MS = 15000;
     const SIM_DURATION_MS = 15000;
     const GOAL_CELEBRATION_MS = 1800;
+    const PASS_ALIGN_MS = 340;
+    const PASS_GAP = 10;
+    const MIN_PASS_TRAVEL = 35;
+    const MAX_PASS_CHAIN = 3;
+    const PASS_TRAP_RESTITUTION = 0.06;
+    const PASS_MAX_FINAL_DIST = TOKEN_RADIUS + BALL_RADIUS + 200;
     const SIM_MAX_DURATION_SEC = 6.5;
     const MAX_PLAYERS = 10;
     const SYNC_INTERVAL_MS = 16;
@@ -111,7 +117,7 @@
 
     // --- ESTADO DE PARTIDA ---
     let gameState = 'MENU'; // MENU | LOBBY | PLAYING | GAMEOVER
-    let phase = 'AIMING'; // AIMING | SIMULATING | GOAL_CELEBRATION | GAMEOVER
+    let phase = 'AIMING'; // AIMING | SIMULATING | PASS_ALIGN | GOAL_CELEBRATION | GAMEOVER
     let scores = { A: 0, B: 0 };
     let tokens = []; // [{ id, team, ownerId, nick, x, y, vx, vy, radius, mass, serverX, serverY, serverVx, serverVy }]
     let ball = { x: LOGICAL_W / 2, y: LOGICAL_H / 2, vx: 0, vy: 0, rollX: 0, rollY: 0, spinAngle: 0 };
@@ -119,6 +125,13 @@
     let currentTurnTeam = 'A';
     let activeTurnPlayerId = null;
     let teamTurnIndex = { A: 0, B: 0 };
+
+    // Mecánica de Pases
+    let roundPassState = null;
+    let turnPassChain = 0;
+    let passAlignAnim = null;
+    let passHighlightTokenId = null;
+    let passBannerTimer = null;
 
     let phaseEndsAt = 0; // timestamp local performance.now()
     let phaseTotalMs = TURN_DURATION_MS;
@@ -825,6 +838,10 @@
                     const mate = mates[idx % mates.length];
                     tk.ownerId = mate.id;
                     tk.nick = mate.nick;
+                    if (passAlignAnim && passAlignAnim.receiverId === tk.id) {
+                        passAlignAnim.receiverOwnerId = mate.id;
+                        passAlignAnim.receiverNick = mate.nick;
+                    }
                     idx++;
                 }
             });
@@ -918,6 +935,13 @@
             return;
         }
 
+        if (data.type === 'PASS_ALIGN') {
+            if (data.anim) {
+                startClientPassAlignment(data.anim);
+            }
+            return;
+        }
+
         if (data.type === 'AIM_STATUS') {
             visibleTeamArrows = data.teamArrows || {};
             readyFlags = data.readyFlags || {};
@@ -930,6 +954,11 @@
             phase = 'GOAL_CELEBRATION';
             phaseEndsAt = performance.now() + GOAL_CELEBRATION_MS;
             phaseTotalMs = GOAL_CELEBRATION_MS;
+            roundPassState = null;
+            turnPassChain = 0;
+            passAlignAnim = null;
+            passHighlightTokenId = null;
+            hidePassBanner();
             netPulse[data.scoringTeam === 'A' ? 'B' : 'A'] = 1.0;
             cameraShake = 14;
             spawnGoalConfetti(data.scoringTeam);
@@ -1046,6 +1075,11 @@
         teamTurnIndex = { A: 0, B: 0 };
         matchStartTime = Date.now();
         lastBallTouch = null;
+        roundPassState = null;
+        turnPassChain = 0;
+        passAlignAnim = null;
+        passHighlightTokenId = null;
+        hidePassBanner();
         syncSeq = 0;
         lastRecvSyncSeq = 0;
         particles = [];
@@ -1092,6 +1126,11 @@
         particles = [];
         ballTrail = [];
         dragState = null;
+        roundPassState = null;
+        turnPassChain = 0;
+        passAlignAnim = null;
+        passHighlightTokenId = null;
+        hidePassBanner();
 
         tokens = (data.tokens || []).map(t => ({
             id: t.id,
@@ -1122,23 +1161,35 @@
         if (data.phaseData) applyPhasePayload(data.phaseData);
     }
 
-    function setupAimingPhase(nextTeam, skipBroadcast) {
+    function setupAimingPhase(nextTeam, skipBroadcast, opts) {
         clearAITimer();
+        const prevTeam = currentTurnTeam;
         phase = 'AIMING';
         dragState = null;
         armedShots = {};
         visibleTeamArrows = {};
         readyFlags = {};
         lastTickBeepSec = -1;
+        passAlignAnim = null;
+        passHighlightTokenId = (opts && opts.passTokenId) ? opts.passTokenId : null;
 
         if (config.mode === 'TURN') {
             currentTurnTeam = nextTeam;
-            const actor = pickTeamActor(currentTurnTeam);
-            activeTurnPlayerId = actor ? actor.id : null;
+            if (nextTeam !== prevTeam && !(opts && opts.forcedPlayerId)) {
+                turnPassChain = 0;
+            }
+            const forcedId = opts && opts.forcedPlayerId;
+            if (forcedId && players[forcedId] && players[forcedId].team === currentTurnTeam) {
+                activeTurnPlayerId = forcedId;
+            } else {
+                const actor = pickTeamActor(currentTurnTeam);
+                activeTurnPlayerId = actor ? actor.id : null;
+            }
             phaseTotalMs = TURN_DURATION_MS;
         } else {
             currentTurnTeam = 'BOTH';
             activeTurnPlayerId = null;
+            turnPassChain = 0;
             phaseTotalMs = SIM_DURATION_MS;
         }
         phaseEndsAt = performance.now() + phaseTotalMs;
@@ -1160,6 +1211,8 @@
             phaseDurationMs: Math.max(0, phaseEndsAt - performance.now()),
             phaseTotalMs: phaseTotalMs,
             scores: scores,
+            passHighlightTokenId: passHighlightTokenId,
+            turnPassChain: turnPassChain,
             resetPositions: phase === 'AIMING' ? {
                 ball: { x: round1(ball.x), y: round1(ball.y) },
                 tokens: tokens.map(t => [round1(t.x), round1(t.y)])
@@ -1180,11 +1233,14 @@
         phaseTotalMs = data.phaseTotalMs || TURN_DURATION_MS;
         phaseEndsAt = performance.now() + (data.phaseDurationMs || 0);
         lastTickBeepSec = -1;
+        passHighlightTokenId = data.passHighlightTokenId || null;
+        if (typeof data.turnPassChain === 'number') turnPassChain = data.turnPassChain;
 
         if (data.scores) scores = data.scores;
 
         if (phase === 'AIMING') {
             dragState = null;
+            passAlignAnim = null;
             armedShots = {};
             visibleTeamArrows = {};
             readyFlags = {};
@@ -1205,6 +1261,8 @@
             }
         } else if (phase === 'SIMULATING') {
             dragState = null;
+            passAlignAnim = null;
+            passHighlightTokenId = null;
             simElapsedSec = 0;
             if (window.ArcadeAudio) ArcadeAudio.shoot();
         }
@@ -1231,6 +1289,20 @@
         if (Math.hypot(clamped.vx, clamped.vy) < 40) return;
 
         clearAITimer();
+        passHighlightTokenId = null;
+        passAlignAnim = null;
+        roundPassState = {
+            mode: 'TURN',
+            shotTokenId: tk.id,
+            launchedTokenIds: new Set([tk.id]),
+            activeTeam: currentTurnTeam,
+            firstBallTouchTokenId: null,
+            directKickByShooter: false,
+            touchedEnemy: false,
+            emitterTouchPos: null,
+            pendingPass: null
+        };
+
         tk.vx = clamped.vx;
         tk.vy = clamped.vy;
         phase = 'SIMULATING';
@@ -1317,14 +1389,27 @@
 
     function fireAllSimultaneousShots() {
         clearAITimer();
+        const launchedIds = new Set();
         for (let pid in armedShots) {
             const shot = armedShots[pid];
             const tk = tokens.find(t => t.id === shot.tokenId && t.ownerId === pid);
             if (tk) {
                 tk.vx = shot.vx;
                 tk.vy = shot.vy;
+                launchedIds.add(tk.id);
             }
         }
+        passHighlightTokenId = null;
+        passAlignAnim = null;
+        roundPassState = {
+            mode: 'SIMULTANEOUS',
+            shotTokenId: null,
+            launchedTokenIds: launchedIds,
+            activeTeam: 'BOTH',
+            lastEmitter: null,
+            pendingPass: null
+        };
+
         armedShots = {};
         visibleTeamArrows = {};
         readyFlags = {};
@@ -1526,6 +1611,122 @@
         }
     }
 
+    function getTokenNick(tokenId) {
+        const tk = tokens.find(t => t.id === tokenId);
+        return tk ? tk.nick : 'Aliado';
+    }
+
+    function playPassSnapSfx() {
+        if (window.ArcadeAudio && typeof ArcadeAudio.snap === 'function') {
+            ArcadeAudio.snap();
+        }
+        if (sessionKind === 'ONLINE' && isHost) {
+            broadcastAll({ type: 'SFX', sfx: 'snap' }, MAX_SYNC_BUFFER_BYTES);
+        }
+    }
+
+    function evaluateBallContactForPass(token, ballObj) {
+        if (!roundPassState || phase !== 'SIMULATING') return { isPassTrap: false };
+        // Si el balón ya entró en la boca del arco, priorizar la detección de gol
+        if (ballObj.y < 0 || ballObj.y > LOGICAL_H) return { isPassTrap: false };
+
+        if (roundPassState.mode === 'TURN') {
+            if (roundPassState.firstBallTouchTokenId === null) {
+                roundPassState.firstBallTouchTokenId = token.id;
+                if (token.id === roundPassState.shotTokenId) {
+                    roundPassState.directKickByShooter = true;
+                    roundPassState.emitterTouchPos = { x: ballObj.x, y: ballObj.y };
+                }
+                return { isPassTrap: false };
+            }
+
+            if (!roundPassState.directKickByShooter) return { isPassTrap: false };
+
+            if (token.team !== roundPassState.activeTeam) {
+                roundPassState.touchedEnemy = true;
+                roundPassState.pendingPass = null;
+                return { isPassTrap: false };
+            }
+
+            if (token.id === roundPassState.shotTokenId) {
+                if (!roundPassState.touchedEnemy) {
+                    roundPassState.emitterTouchPos = { x: ballObj.x, y: ballObj.y };
+                }
+                return { isPassTrap: false };
+            }
+
+            if (!roundPassState.touchedEnemy && token.team === roundPassState.activeTeam) {
+                if (roundPassState.pendingPass && roundPassState.pendingPass.receiverId === token.id) {
+                    return { isPassTrap: true };
+                }
+                const emPos = roundPassState.emitterTouchPos;
+                const travel = emPos ? Math.hypot(ballObj.x - emPos.x, ballObj.y - emPos.y) : 0;
+                if (travel >= MIN_PASS_TRAVEL) {
+                    roundPassState.pendingPass = {
+                        team: token.team,
+                        emitterId: roundPassState.shotTokenId,
+                        receiverId: token.id,
+                        receiverOwnerId: token.ownerId,
+                        emitterNick: getTokenNick(roundPassState.shotTokenId),
+                        receiverNick: token.nick
+                    };
+                    spawnImpactSparks(ballObj.x, ballObj.y, '#fbbf24', 9);
+                    playPassSnapSfx();
+                    return { isPassTrap: true };
+                }
+            }
+            return { isPassTrap: false };
+        }
+
+        // Modo SIMULTANEOUS: el último emisor debe ser una ficha lanzada aliada distinta
+        const tkSpeed = Math.hypot(token.vx, token.vy);
+        const ballSpeed = Math.hypot(ballObj.vx, ballObj.vy);
+        const isVolleyShot = roundPassState.launchedTokenIds.has(token.id) && tkSpeed > 520 && tkSpeed > ballSpeed * 1.4;
+
+        if (roundPassState.pendingPass && roundPassState.pendingPass.receiverId === token.id && !isVolleyShot) {
+            return { isPassTrap: true };
+        }
+
+        const em = roundPassState.lastEmitter;
+        if (em && em.wasLaunched && em.team === token.team && em.tokenId !== token.id && !isVolleyShot) {
+            const travel = Math.hypot(ballObj.x - em.touchX, ballObj.y - em.touchY);
+            if (travel >= MIN_PASS_TRAVEL) {
+                roundPassState.pendingPass = {
+                    team: token.team,
+                    emitterId: em.tokenId,
+                    receiverId: token.id,
+                    receiverOwnerId: token.ownerId,
+                    emitterNick: em.nick,
+                    receiverNick: token.nick
+                };
+                roundPassState.lastEmitter = {
+                    tokenId: token.id,
+                    team: token.team,
+                    nick: token.nick,
+                    wasLaunched: false,
+                    touchX: ballObj.x,
+                    touchY: ballObj.y
+                };
+                spawnImpactSparks(ballObj.x, ballObj.y, '#fbbf24', 9);
+                playPassSnapSfx();
+                return { isPassTrap: true };
+            }
+        }
+
+        if (roundPassState.pendingPass && (token.team !== roundPassState.pendingPass.team || isVolleyShot)) {
+            roundPassState.pendingPass = null;
+        }
+        roundPassState.lastEmitter = {
+            tokenId: token.id,
+            team: token.team,
+            nick: token.nick,
+            wasLaunched: roundPassState.launchedTokenIds.has(token.id),
+            touchX: ballObj.x,
+            touchY: ballObj.y
+        };
+        return { isPassTrap: false };
+    }
+
     function resolveCircleCollision(a, b, restitution, isBallContact) {
         const minDist = a.radius + b.radius;
         const dx = b.x - a.x;
@@ -1554,25 +1755,44 @@
         b.x += nx * overlap * (invMb / invSum);
         b.y += ny * overlap * (invMb / invSum);
 
+        let isPassTrap = false;
+        let effectiveRestitution = restitution;
+        if (isBallContact && phase === 'SIMULATING' && roundPassState) {
+            const passRes = evaluateBallContactForPass(a, b);
+            if (passRes.isPassTrap) {
+                isPassTrap = true;
+                effectiveRestitution = PASS_TRAP_RESTITUTION;
+            }
+        }
+
         const rvx = b.vx - a.vx;
         const rvy = b.vy - a.vy;
         const velAlongNormal = rvx * nx + rvy * ny;
 
         if (velAlongNormal < 0) {
-            const j = -(1 + restitution) * velAlongNormal / invSum;
+            const j = -(1 + effectiveRestitution) * velAlongNormal / invSum;
             a.vx -= j * invMa * nx;
             a.vy -= j * invMa * ny;
             b.vx += j * invMb * nx;
             b.vy += j * invMb * ny;
 
-            const impact = -velAlongNormal;
-            if (impact > 110) {
-                const cx = a.x + nx * a.radius;
-                const cy = a.y + ny * a.radius;
-                const sparkColor = isBallContact ? (teamStyles[a.team]?.color || '#ffffff') : '#f8fafc';
-                spawnImpactSparks(cx, cy, sparkColor, impact > 650 ? 8 : 4);
-                playBounceOrHitSfx(impact, isBallContact);
+            if (!isPassTrap) {
+                const impact = -velAlongNormal;
+                if (impact > 110) {
+                    const cx = a.x + nx * a.radius;
+                    const cy = a.y + ny * a.radius;
+                    const sparkColor = isBallContact ? (teamStyles[a.team]?.color || '#ffffff') : '#f8fafc';
+                    spawnImpactSparks(cx, cy, sparkColor, impact > 650 ? 8 : 4);
+                    playBounceOrHitSfx(impact, isBallContact);
+                }
             }
+        }
+
+        if (isPassTrap) {
+            b.vx *= 0.14;
+            b.vy *= 0.14;
+            a.vx *= 0.18;
+            a.vy *= 0.18;
         }
 
         if (isBallContact) {
@@ -1795,6 +2015,16 @@
                 ball.vx = 0;
                 ball.vy = 0;
                 tokens.forEach(t => { t.vx = 0; t.vy = 0; });
+
+                const pendingPass = roundPassState ? roundPassState.pendingPass : null;
+                const rec = pendingPass ? tokens.find(t => t.id === pendingPass.receiverId) : null;
+                if (pendingPass && rec && Math.hypot(rec.x - ball.x, rec.y - ball.y) <= PASS_MAX_FINAL_DIST) {
+                    startPassAlignment(pendingPass);
+                    return;
+                }
+
+                turnPassChain = 0;
+                roundPassState = null;
                 if (config.mode === 'TURN') {
                     const nextTeam = currentTurnTeam === 'A' ? 'B' : 'A';
                     setupAimingPhase(nextTeam, false);
@@ -1802,6 +2032,229 @@
                     setupAimingPhase('BOTH', false);
                 }
             }
+        }
+    }
+
+    function computePassAlignment(receiver, team) {
+        const goalX = LOGICAL_W * 0.5;
+        const goalY = team === 'A' ? LOGICAL_H : 0;
+        const dx = goalX - ball.x;
+        const dy = goalY - ball.y;
+        const dist = Math.hypot(dx, dy);
+        const ux = dist > 1e-4 ? dx / dist : 0;
+        const uy = dist > 1e-4 ? dy / dist : (team === 'A' ? 1 : -1);
+
+        const sep = TOKEN_RADIUS + BALL_RADIUS + PASS_GAP;
+        const minSep = TOKEN_RADIUS + BALL_RADIUS + 6;
+        const tokenMargin = TOKEN_RADIUS + 6;
+        const ballMargin = BALL_RADIUS + 8;
+
+        const toX = clamp(ball.x - ux * sep, tokenMargin, LOGICAL_W - tokenMargin);
+        const toY = clamp(ball.y - uy * sep, tokenMargin, LOGICAL_H - tokenMargin);
+
+        let ballToX = clamp(ball.x, ballMargin, LOGICAL_W - ballMargin);
+        let ballToY = clamp(ball.y, ballMargin, LOGICAL_H - ballMargin);
+
+        if (Math.hypot(ballToX - toX, ballToY - toY) < minSep) {
+            let candX = clamp(toX + ux * sep, ballMargin, LOGICAL_W - ballMargin);
+            let candY = clamp(toY + uy * sep, ballMargin, LOGICAL_H - ballMargin);
+            if (Math.hypot(candX - toX, candY - toY) < minSep) {
+                const cx = LOGICAL_W * 0.5 - toX;
+                const cy = LOGICAL_H * 0.5 - toY;
+                const cd = Math.max(1, Math.hypot(cx, cy));
+                candX = clamp(toX + (cx / cd) * sep, ballMargin, LOGICAL_W - ballMargin);
+                candY = clamp(toY + (cy / cd) * sep, ballMargin, LOGICAL_H - ballMargin);
+            }
+            ballToX = candX;
+            ballToY = candY;
+        }
+
+        const nudges = [];
+        const minTokenSep = TOKEN_RADIUS * 2 + 4;
+        for (let i = 0; i < tokens.length; i++) {
+            const other = tokens[i];
+            if (other.id === receiver.id) continue;
+            const ox = other.x - toX;
+            const oy = other.y - toY;
+            const od = Math.hypot(ox, oy);
+            if (od < minTokenSep) {
+                const nx = od > 1e-4 ? ox / od : -uy;
+                const ny = od > 1e-4 ? oy / od : ux;
+                let nxPos = clamp(toX + nx * minTokenSep, tokenMargin, LOGICAL_W - tokenMargin);
+                let nyPos = clamp(toY + ny * minTokenSep, tokenMargin, LOGICAL_H - tokenMargin);
+
+                const bx = nxPos - ballToX;
+                const by = nyPos - ballToY;
+                const bd = Math.hypot(bx, by);
+                if (bd < minSep) {
+                    const bnx = bd > 1e-4 ? bx / bd : nx;
+                    const bny = bd > 1e-4 ? by / bd : ny;
+                    nxPos = clamp(ballToX + bnx * (minSep + 2), tokenMargin, LOGICAL_W - tokenMargin);
+                    nyPos = clamp(ballToY + bny * (minSep + 2), tokenMargin, LOGICAL_H - tokenMargin);
+                }
+
+                nudges.push({
+                    id: other.id,
+                    fromX: round1(other.x),
+                    fromY: round1(other.y),
+                    toX: round1(nxPos),
+                    toY: round1(nyPos)
+                });
+            }
+        }
+
+        return {
+            toX: round1(toX),
+            toY: round1(toY),
+            ballToX: round1(ballToX),
+            ballToY: round1(ballToY),
+            nudges: nudges
+        };
+    }
+
+    function startPassAlignment(passInfo) {
+        const rec = tokens.find(t => t.id === passInfo.receiverId);
+        if (!rec) return;
+
+        const align = computePassAlignment(rec, passInfo.team);
+        const nextChain = config.mode === 'TURN' ? (turnPassChain + 1) : 0;
+        const grantsBonusTurn = config.mode === 'TURN' && nextChain <= MAX_PASS_CHAIN;
+        turnPassChain = nextChain;
+
+        phase = 'PASS_ALIGN';
+        phaseTotalMs = PASS_ALIGN_MS;
+        phaseEndsAt = performance.now() + PASS_ALIGN_MS;
+
+        passAlignAnim = {
+            team: passInfo.team,
+            receiverId: rec.id,
+            receiverOwnerId: passInfo.receiverOwnerId,
+            receiverNick: passInfo.receiverNick,
+            emitterNick: passInfo.emitterNick,
+            grantsBonusTurn: grantsBonusTurn,
+            fromX: round1(rec.x),
+            fromY: round1(rec.y),
+            toX: align.toX,
+            toY: align.toY,
+            ballFromX: round1(ball.x),
+            ballFromY: round1(ball.y),
+            ballToX: align.ballToX,
+            ballToY: align.ballToY,
+            nudges: align.nudges,
+            startTime: performance.now(),
+            durationMs: PASS_ALIGN_MS
+        };
+
+        if (window.ArcadeAudio && typeof ArcadeAudio.correct === 'function') {
+            ArcadeAudio.correct();
+        }
+        showPassBanner(passInfo.team, passInfo.emitterNick, passInfo.receiverNick, grantsBonusTurn);
+        updateGameHUD();
+
+        if (sessionKind === 'ONLINE' && isHost) {
+            const netAnim = Object.assign({}, passAlignAnim);
+            delete netAnim.startTime;
+            broadcastAll({ type: 'PASS_ALIGN', anim: netAnim });
+        }
+    }
+
+    function startClientPassAlignment(animData) {
+        phase = 'PASS_ALIGN';
+        phaseTotalMs = animData.durationMs || PASS_ALIGN_MS;
+        phaseEndsAt = performance.now() + phaseTotalMs;
+        dragState = null;
+
+        passAlignAnim = Object.assign({}, animData, {
+            startTime: performance.now(),
+            durationMs: phaseTotalMs
+        });
+
+        if (window.ArcadeAudio && typeof ArcadeAudio.correct === 'function') {
+            ArcadeAudio.correct();
+        }
+        showPassBanner(animData.team, animData.emitterNick, animData.receiverNick, animData.grantsBonusTurn);
+        updateGameHUD();
+    }
+
+    function updatePassAlignmentAnimation(now) {
+        if (!passAlignAnim) return;
+        const t = clamp((now - passAlignAnim.startTime) / Math.max(1, passAlignAnim.durationMs), 0, 1);
+        const ease = 1 - Math.pow(1 - t, 3);
+
+        const rec = tokens.find(tk => tk.id === passAlignAnim.receiverId);
+        if (rec) {
+            rec.x = passAlignAnim.fromX + (passAlignAnim.toX - passAlignAnim.fromX) * ease;
+            rec.y = passAlignAnim.fromY + (passAlignAnim.toY - passAlignAnim.fromY) * ease;
+            rec.serverX = rec.x;
+            rec.serverY = rec.y;
+        }
+        ball.x = passAlignAnim.ballFromX + (passAlignAnim.ballToX - passAlignAnim.ballFromX) * ease;
+        ball.y = passAlignAnim.ballFromY + (passAlignAnim.ballToY - passAlignAnim.ballFromY) * ease;
+
+        if (Array.isArray(passAlignAnim.nudges)) {
+            for (let i = 0; i < passAlignAnim.nudges.length; i++) {
+                const n = passAlignAnim.nudges[i];
+                const other = tokens.find(tk => tk.id === n.id);
+                if (other) {
+                    other.x = n.fromX + (n.toX - n.fromX) * ease;
+                    other.y = n.fromY + (n.toY - n.fromY) * ease;
+                    other.serverX = other.x;
+                    other.serverY = other.y;
+                }
+            }
+        }
+    }
+
+    function finishPassAlignment() {
+        if (!passAlignAnim) return;
+        const anim = passAlignAnim;
+
+        const rec = tokens.find(tk => tk.id === anim.receiverId);
+        if (rec) {
+            rec.x = anim.toX;
+            rec.y = anim.toY;
+            rec.vx = 0;
+            rec.vy = 0;
+            rec.serverX = anim.toX;
+            rec.serverY = anim.toY;
+        }
+        ball.x = anim.ballToX;
+        ball.y = anim.ballToY;
+        ball.vx = 0;
+        ball.vy = 0;
+        if (Array.isArray(anim.nudges)) {
+            for (let i = 0; i < anim.nudges.length; i++) {
+                const n = anim.nudges[i];
+                const other = tokens.find(tk => tk.id === n.id);
+                if (other) {
+                    other.x = n.toX;
+                    other.y = n.toY;
+                    other.vx = 0;
+                    other.vy = 0;
+                    other.serverX = n.toX;
+                    other.serverY = n.toY;
+                }
+            }
+        }
+
+        passAlignAnim = null;
+        roundPassState = null;
+
+        if (config.mode === 'TURN') {
+            if (anim.grantsBonusTurn) {
+                setupAimingPhase(anim.team, false, {
+                    forcedPlayerId: anim.receiverOwnerId,
+                    passTokenId: anim.receiverId
+                });
+            } else {
+                turnPassChain = 0;
+                const nextTeam = anim.team === 'A' ? 'B' : 'A';
+                setupAimingPhase(nextTeam, false);
+            }
+        } else {
+            setupAimingPhase('BOTH', false, {
+                passTokenId: anim.receiverId
+            });
         }
     }
 
@@ -1845,6 +2298,11 @@
         phase = 'GOAL_CELEBRATION';
         phaseTotalMs = GOAL_CELEBRATION_MS;
         phaseEndsAt = performance.now() + GOAL_CELEBRATION_MS;
+        roundPassState = null;
+        turnPassChain = 0;
+        passAlignAnim = null;
+        passHighlightTokenId = null;
+        hidePassBanner();
 
         const concededTeam = scoringTeam === 'A' ? 'B' : 'A';
         netPulse[concededTeam] = 1.0;
@@ -1931,6 +2389,11 @@
     function showGameOverScreen(winner, finalScores, stats) {
         const banner = document.getElementById('goal-banner');
         if (banner) banner.classList.add('hidden');
+        hidePassBanner();
+        roundPassState = null;
+        turnPassChain = 0;
+        passAlignAnim = null;
+        passHighlightTokenId = null;
         document.getElementById('sim-controls').classList.add('hidden');
         showScreen('screen-gameover');
 
@@ -1997,6 +2460,11 @@
         if (!isHost) return;
         stopGameLoop();
         clearAITimer();
+        hidePassBanner();
+        roundPassState = null;
+        turnPassChain = 0;
+        passAlignAnim = null;
+        passHighlightTokenId = null;
         gameState = 'LOBBY';
         if (sessionKind === 'ONLINE') {
             broadcastAll({ type: 'RETURN_LOBBY' });
@@ -2046,6 +2514,9 @@
         if (phase === 'GOAL_CELEBRATION') {
             turnEl.innerText = '¡GOOOOOL!';
             turnEl.style.color = '#4ade80';
+        } else if (phase === 'PASS_ALIGN') {
+            turnEl.innerText = '⚡ ¡PASE!';
+            turnEl.style.color = '#fbbf24';
         } else if (phase === 'SIMULATING') {
             turnEl.innerText = '⚡ ¡EN ACCIÓN!';
             turnEl.style.color = '#fbbf24';
@@ -2055,11 +2526,12 @@
         } else {
             const actor = activeTurnPlayerId && players[activeTurnPlayerId];
             const tColor = teamStyles[currentTurnTeam]?.color || '#ffffff';
+            const passTag = turnPassChain > 0 ? ' (PASE)' : '';
             if (actor) {
                 const isMine = (sessionKind !== 'LOCAL_2P' && actor.id === myId);
-                turnEl.innerText = isMine ? 'TU TURNO' : `TURNO: ${actor.nick.toUpperCase()}`;
+                turnEl.innerText = (isMine ? 'TU TURNO' : `TURNO: ${actor.nick.toUpperCase()}`) + passTag;
             } else {
-                turnEl.innerText = `TURNO ${getShortTeamName(currentTurnTeam)}`;
+                turnEl.innerText = `TURNO ${getShortTeamName(currentTurnTeam)}${passTag}`;
             }
             turnEl.style.color = tColor;
         }
@@ -2131,6 +2603,45 @@
         goalBannerTimer = setTimeout(() => {
             banner.classList.add('hidden');
         }, 1650);
+    }
+
+    function showPassBanner(team, emitterNick, receiverNick, grantsBonusTurn) {
+        const banner = document.getElementById('pass-banner');
+        const title = document.getElementById('pass-banner-title');
+        const sub = document.getElementById('pass-banner-sub');
+        if (!banner || !title || !sub) return;
+
+        const st = teamStyles[team];
+        banner.style.borderColor = st?.color || '#fbbf24';
+        if (config.mode === 'TURN') {
+            title.innerText = grantsBonusTurn ? '⚡ ¡PASE! +1 TIRO' : '⚡ ¡PASE!';
+        } else {
+            title.innerText = '⚡ ¡PASE CONTROLADO!';
+        }
+        const fromStr = emitterNick ? emitterNick : getShortTeamName(team);
+        const toStr = receiverNick ? receiverNick : 'Aliado';
+        sub.innerText = (fromStr === toStr)
+            ? `${toStr} • Alineado hacia el arco`
+            : `${fromStr} ➜ ${toStr} • Alineado al arco`;
+
+        banner.classList.remove('hidden');
+        banner.style.animation = 'none';
+        void banner.offsetWidth;
+        banner.style.animation = '';
+
+        if (passBannerTimer) clearTimeout(passBannerTimer);
+        passBannerTimer = setTimeout(() => {
+            banner.classList.add('hidden');
+        }, 1350);
+    }
+
+    function hidePassBanner() {
+        if (passBannerTimer) {
+            clearTimeout(passBannerTimer);
+            passBannerTimer = null;
+        }
+        const banner = document.getElementById('pass-banner');
+        if (banner) banner.classList.add('hidden');
     }
 
     window.toggleMuteUI = function () {
@@ -2807,8 +3318,32 @@
             }
         }
 
-        // 4. Interfaz resortera activa
+        // 4. Interfaz resortera activa + guía dorada de pase alineado
         drawSlingshotUI(now);
+
+        const activePassHighlightId = (phase === 'PASS_ALIGN' && passAlignAnim)
+            ? passAlignAnim.receiverId
+            : (phase === 'AIMING' && passHighlightTokenId && !dragState ? passHighlightTokenId : null);
+        if (activePassHighlightId) {
+            const hTk = tokens.find(t => t.id === activePassHighlightId);
+            if (hTk) {
+                const targetGoalY = hTk.team === 'A' ? LOGICAL_H : 0;
+                const gdx = LOGICAL_W * 0.5 - hTk.x;
+                const gdy = targetGoalY - hTk.y;
+                const gLen = Math.max(1, Math.hypot(gdx, gdy));
+                const guideDist = Math.min(260, gLen);
+
+                ctx.save();
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.52)';
+                ctx.lineWidth = 4;
+                ctx.setLineDash([10, 8]);
+                ctx.beginPath();
+                ctx.moveTo(hTk.x, hTk.y);
+                ctx.lineTo(hTk.x + (gdx / gLen) * guideDist, hTk.y + (gdy / gLen) * guideDist);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
 
         // 5. Fichas 3D
         const showOwnerNames = (getTeamPlayers('A').length > 1 || getTeamPlayers('B').length > 1);
@@ -2817,6 +3352,18 @@
         for (let i = 0; i < tokens.length; i++) {
             const tk = tokens[i];
             const playable = canPlayerControlToken(tk);
+
+            // Halo dorado para ficha receptora de pase
+            if (activePassHighlightId && tk.id === activePassHighlightId) {
+                ctx.save();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.globalAlpha = 0.55 + pulse * 0.4;
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(tk.x, tk.y, TOKEN_RADIUS + 10 + pulse * 4, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
 
             // Aro pulsante indicador de turno/disponibilidad
             if (playable && (!dragState || dragState.tokenId !== tk.id)) {
@@ -2948,15 +3495,23 @@
             }
         }
 
+        if (phase === 'PASS_ALIGN') {
+            updatePassAlignmentAnimation(now);
+        }
+
         if (isHost) {
             if (phase === 'AIMING' && now >= phaseEndsAt) {
                 if (config.mode === 'TURN') {
                     if (window.ArcadeAudio) ArcadeAudio.alarm();
+                    turnPassChain = 0;
+                    roundPassState = null;
                     const nextTeam = currentTurnTeam === 'A' ? 'B' : 'A';
                     setupAimingPhase(nextTeam, false);
                 } else {
                     fireAllSimultaneousShots();
                 }
+            } else if (phase === 'PASS_ALIGN' && now >= phaseEndsAt) {
+                finishPassAlignment();
             } else if (phase === 'GOAL_CELEBRATION' && now >= phaseEndsAt) {
                 finishGoalCelebration();
                 if (gameState !== 'PLAYING') return;
