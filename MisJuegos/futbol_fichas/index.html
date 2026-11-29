@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fútbol Fichas - Arcade de Juegos</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="../../p2p.js"></script>
+    <script src="../../sounds.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- PANTALLA MENÚ PRINCIPAL -->
+    <div id="screen-menu" class="screen menu-screen">
+        <div class="menu-card">
+            <div class="menu-badge">⚽ ARCADE CHAPAS • HASTA 10 JUGADORES</div>
+            <h1 class="title">FÚTBOL<br>FICHAS</h1>
+            <p class="subtitle">Apunta con resortera, elige país o sube tu propia foto y juega por turnos o todos a la vez en rondas de 15s.</p>
+
+            <div class="input-group">
+                <label for="input-nick">TU APODO</label>
+                <input type="text" id="input-nick" maxlength="16" placeholder="Ej: Omar">
+            </div>
+
+            <div class="menu-actions">
+                <button class="btn-primary" onclick="createRoom()">🌐 CREAR SALA ONLINE (HOST)</button>
+
+                <div class="join-row">
+                    <input type="text" id="input-code" maxlength="6" placeholder="CÓDIGO"
+                        style="text-transform: uppercase;">
+                    <button class="btn-cyan" onclick="joinRoom()">UNIRSE</button>
+                </div>
+
+                <div class="offline-row">
+                    <button class="btn-amber" onclick="startSoloMode()">🤖 JUGAR SOLO vs IA</button>
+                    <button class="btn-indigo" onclick="startLocal2PMode()">👥 2 JUGADORES LOCAL</button>
+                </div>
+
+                <button class="secondary btn-back" onclick="window.location.href='../../index.html'">⬅ VOLVER AL
+                    ARCADE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA LOBBY -->
+    <div id="screen-lobby" class="screen hidden lobby-screen">
+        <div class="lobby-container">
+            <header class="lobby-header">
+                <div class="lobby-title-wrap">
+                    <span class="lobby-mode-pill" id="lobby-code-badge">SALA: <strong id="lobby-code">----</strong></span>
+                    <span class="player-count-pill" id="lobby-player-count">1 / 10</span>
+                </div>
+                <button class="secondary btn-sm" onclick="leaveLobby()">⬅ SALIR</button>
+            </header>
+
+            <p id="lobby-status-msg" class="lobby-notice hidden"></p>
+
+            <!-- TARJETAS DE EQUIPOS -->
+            <div class="teams-grid">
+                <!-- EQUIPO A -->
+                <div class="team-card" id="card-team-a">
+                    <div class="team-card-head">
+                        <span class="team-tag">EQUIPO A</span>
+                        <button id="btn-join-a" class="btn-join-team" onclick="setTeam('A')">UNIRSE</button>
+                    </div>
+
+                    <div class="team-identity">
+                        <canvas id="preview-team-a" width="80" height="80" class="token-preview"></canvas>
+                        <div class="team-meta">
+                            <input type="text" id="name-team-a" class="team-name-input" maxlength="16"
+                                value="Argentina" onchange="setTeamName('A', this.value)"
+                                title="Nombre del Equipo A">
+                            <div class="team-customize-row" id="custom-controls-a">
+                                <button class="btn-xs btn-slate" onclick="openCountryModal('A')">🌍 PAÍS</button>
+                                <button class="btn-xs btn-slate" onclick="triggerPhotoUpload('A')">📷 FOTO</button>
+                                <input type="color" id="color-team-a" class="color-picker" value="#38bdf8"
+                                    onchange="setTeamColor('A', this.value)" title="Color del aro">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="team-players-box">
+                        <div class="team-players-title">JUGADORES (<span id="count-team-a">0</span>)</div>
+                        <div id="list-team-a" class="team-players-list"></div>
+                    </div>
+                </div>
+
+                <!-- EQUIPO B -->
+                <div class="team-card" id="card-team-b">
+                    <div class="team-card-head">
+                        <span class="team-tag">EQUIPO B</span>
+                        <button id="btn-join-b" class="btn-join-team" onclick="setTeam('B')">UNIRSE</button>
+                    </div>
+
+                    <div class="team-identity">
+                        <canvas id="preview-team-b" width="80" height="80" class="token-preview"></canvas>
+                        <div class="team-meta">
+                            <input type="text" id="name-team-b" class="team-name-input" maxlength="16"
+                                value="Brasil" onchange="setTeamName('B', this.value)"
+                                title="Nombre del Equipo B">
+                            <div class="team-customize-row" id="custom-controls-b">
+                                <button class="btn-xs btn-slate" onclick="openCountryModal('B')">🌍 PAÍS</button>
+                                <button class="btn-xs btn-slate" onclick="triggerPhotoUpload('B')">📷 FOTO</button>
+                                <input type="color" id="color-team-b" class="color-picker" value="#22c55e"
+                                    onchange="setTeamColor('B', this.value)" title="Color del aro">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="team-players-box">
+                        <div class="team-players-title">JUGADORES (<span id="count-team-b">0</span>)</div>
+                        <div id="list-team-b" class="team-players-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <input type="file" id="team-photo-input" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)">
+
+            <!-- CONFIGURACIÓN DE PARTIDA -->
+            <div class="config-panel">
+                <div class="config-grid">
+                    <div class="config-block">
+                        <label>MODO DE JUEGO</label>
+                        <div class="segmented" id="mode-selector">
+                            <button id="btn-mode-turn" class="seg-btn active" onclick="setGameMode('TURN')">🎯 POR
+                                TURNOS</button>
+                            <button id="btn-mode-sim" class="seg-btn" onclick="setGameMode('SIMULTANEOUS')">⚡
+                                SIMULTÁNEO (15s)</button>
+                        </div>
+                        <p id="mode-hint" class="config-hint">Un equipo dispara por turno (15s por turno).</p>
+                    </div>
+
+                    <div class="config-block">
+                        <label>GOLES PARA GANAR</label>
+                        <div class="segmented" id="goals-selector">
+                            <button class="seg-btn" data-goals="3" onclick="setMaxScore(3)">3</button>
+                            <button class="seg-btn active" data-goals="5" onclick="setMaxScore(5)">5</button>
+                            <button class="seg-btn" data-goals="7" onclick="setMaxScore(7)">7</button>
+                            <button class="seg-btn" data-goals="10" onclick="setMaxScore(10)">10</button>
+                        </div>
+                    </div>
+
+                    <div class="config-block">
+                        <label>CANTIDAD DE FICHAS</label>
+                        <div class="segmented" id="squad-selector">
+                            <button class="seg-btn active" data-squad="AUTO" onclick="setSquadMode('AUTO')">AUTO</button>
+                            <button class="seg-btn" data-squad="FIVE_PLUS" onclick="setSquadMode('FIVE_PLUS')">5+ POR
+                                EQUIPO</button>
+                            <button class="seg-btn" data-squad="ONE_EACH" onclick="setSquadMode('ONE_EACH')">1 POR
+                                JUGADOR</button>
+                        </div>
+                        <p id="squad-hint" class="config-hint">5v5 en duelos 1v1, o 1 ficha por jugador en grupos.</p>
+                    </div>
+
+                    <div class="config-block hidden" id="ai-diff-block">
+                        <label>DIFICULTAD IA</label>
+                        <div class="segmented" id="ai-selector">
+                            <button id="btn-ai-normal" class="seg-btn active"
+                                onclick="setAIDifficulty('NORMAL')">NORMAL</button>
+                            <button id="btn-ai-pro" class="seg-btn" onclick="setAIDifficulty('PRO')">PRO</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="host-start-wrap" class="start-wrap">
+                    <button id="btn-start-match" class="btn-primary btn-start" onclick="startGame()">⚽ INICIAR
+                        PARTIDA</button>
+                </div>
+                <p id="wait-msg" class="wait-msg hidden">Esperando a que el anfitrión inicie la partida...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SELECTOR DE PAÍSES -->
+    <div id="country-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeCountryModal()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>🌍 ELEGIR SELECCIÓN (<span id="modal-team-label">EQUIPO A</span>)</h3>
+                <button class="secondary btn-xs" onclick="closeCountryModal()">✕ CERRAR</button>
+            </div>
+            <div id="country-grid" class="country-grid"></div>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE JUEGO -->
+    <div id="screen-game" class="screen hidden game-screen">
+        <header id="game-hud" class="game-hud">
+            <div class="hud-team hud-left">
+                <canvas id="hud-flag-a" width="38" height="38" class="hud-flag"></canvas>
+                <span id="hud-name-a" class="hud-team-name">ARG</span>
+                <span id="score-a" class="hud-score">0</span>
+            </div>
+
+            <div class="hud-center">
+                <div class="hud-phase-row">
+                    <span id="hud-turn-label" class="hud-turn-label">TURNO A</span>
+                    <span id="hud-timer" class="hud-timer">15s</span>
+                </div>
+                <div class="hud-timer-track">
+                    <div id="hud-timer-bar" class="hud-timer-bar"></div>
+                </div>
+            </div>
+
+            <div class="hud-team hud-right">
+                <span id="score-b" class="hud-score">0</span>
+                <span id="hud-name-b" class="hud-team-name">BRA</span>
+                <canvas id="hud-flag-b" width="38" height="38" class="hud-flag"></canvas>
+            </div>
+
+            <div class="hud-actions">
+                <button id="btn-mute" class="hud-icon-btn" onclick="toggleMuteUI()" title="Sonido">🔊</button>
+                <button class="hud-icon-btn danger" onclick="exitCurrentMatch()" title="Salir">✕</button>
+            </div>
+        </header>
+
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Controles Modo Simultáneo 15s -->
+        <div id="sim-controls" class="sim-controls hidden">
+            <span id="sim-status-text" class="sim-status-text">Arrastra una ficha tuya para apuntar</span>
+            <button id="btn-sim-ready" class="btn-sim-ready hidden" onclick="confirmSimultaneousShot()">✓ ¡LISTO!</button>
+            <button id="btn-sim-clear" class="secondary btn-sim-clear hidden" onclick="clearSimultaneousShot()">✕</button>
+        </div>
+
+        <!-- Banner de Gol -->
+        <div id="goal-banner" class="goal-banner hidden">
+            <div id="goal-banner-title" class="goal-banner-title">¡GOOOOOL!</div>
+            <div id="goal-banner-sub" class="goal-banner-sub">Equipo A</div>
+        </div>
+    </div>
+
+    <!-- PANTALLA FIN DE PARTIDA -->
+    <div id="screen-gameover" class="screen hidden gameover-screen">
+        <canvas id="gameover-winner-flag" width="96" height="96" class="gameover-flag"></canvas>
+        <h1 id="winner-title" class="gameover-title">¡GANADOR!</h1>
+        <div id="gameover-final-score" class="gameover-final-score">0 - 0</div>
+
+        <div class="panel gameover-panel">
+            <h3 class="gameover-duration">DURACIÓN: <span id="stat-duration" style="color: white;">00:00</span></h3>
+
+            <div class="gameover-stats-grid">
+                <div class="gameover-col gameover-col-players">
+                    <h4 class="gameover-col-title">🏆 GOLEADORES Y MVP</h4>
+                    <div id="stats-players" class="gameover-players-list"></div>
+                </div>
+                <div class="gameover-col gameover-col-timeline">
+                    <h4 class="gameover-col-title">⏱️ LÍNEA DE TIEMPO</h4>
+                    <div id="stats-timeline" class="gameover-timeline-list"></div>
+                </div>
+            </div>
+
+            <div id="gameover-host-controls" class="gameover-controls hidden">
+                <button class="btn-primary" onclick="returnToLobby()">VOLVER AL LOBBY</button>
+                <button class="secondary" onclick="window.location.href='../../index.html'">SALIR AL ARCADE</button>
+            </div>
+            <p id="gameover-wait-msg" class="gameover-wait hidden">Esperando a que el anfitrión regrese al lobby...</p>
+        </div>
+    </div>
+
+    <script src="flags.js"></script>
+    <script src="game.js"></script>
+</body>
+
+</html>
