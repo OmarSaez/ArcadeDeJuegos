@@ -1628,6 +1628,14 @@ function startGame() {
 // ============================================================================
 // INPUT ULTRA-RESPONSIVO (POINTER EVENTS UNIFICADOS + COALESCING)
 // ============================================================================
+// Ángulo de cámara según equipo propio y orientación:
+// - Vertical (portrait): portería propia siempre ABAJO (Equipo B: 0, Equipo A: PI)
+// - Horizontal (landscape): portería propia siempre a la DERECHA (Equipo B: -PI/2, Equipo A: +PI/2)
+function getCameraAngle() {
+    const base = isLandscape ? -Math.PI / 2 : 0;
+    return myTeam === 'A' ? base + Math.PI : base;
+}
+
 function screenToLogical(clientX, clientY) {
     if (!canvasRect || canvasRect.width === 0) {
         canvasRect = canvas.getBoundingClientRect();
@@ -1638,16 +1646,15 @@ function screenToLogical(clientX, clientY) {
     const cx = sx - viewWidth * 0.5;
     const cy = sy - viewHeight * 0.5;
 
-    let lx, ly;
-    if (isLandscape) {
-        const rx = -cy;
-        const ry = cx;
-        lx = (rx / renderScale) + LOGICAL_W * 0.5;
-        ly = (ry / renderScale) + LOGICAL_H * 0.5;
-    } else {
-        lx = (cx / renderScale) + LOGICAL_W * 0.5;
-        ly = (cy / renderScale) + LOGICAL_H * 0.5;
-    }
+    // Rotación inversa exacta (-theta) para que el toque coincida siempre con lo que se ve
+    const theta = getCameraAngle();
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+    const rx = cx * cos + cy * sin;
+    const ry = -cx * sin + cy * cos;
+
+    const lx = (rx / renderScale) + LOGICAL_W * 0.5;
+    const ly = (ry / renderScale) + LOGICAL_H * 0.5;
 
     return {
         x: Math.max(MALLET_RADIUS, Math.min(LOGICAL_W - MALLET_RADIUS, lx)),
@@ -1909,8 +1916,9 @@ function render(now) {
 
     ctx.save();
     ctx.translate(viewWidth * 0.5, viewHeight * 0.5);
-    if (isLandscape) {
-        ctx.rotate(-Math.PI / 2);
+    const camAngle = getCameraAngle();
+    if (camAngle !== 0) {
+        ctx.rotate(camAngle);
     }
     ctx.scale(renderScale, renderScale);
     ctx.translate(-LOGICAL_W * 0.5, -LOGICAL_H * 0.5);
