@@ -190,3 +190,153 @@ button.secondary:active {
         transform: translate(-50%, -50%) scale(0.95);
     }
 }
+
+/* ==========================================
+   PANTALLA RESUMEN / FIN DE PARTIDA
+   ========================================== */
+.gameover-screen {
+    z-index: 30;
+    background: rgba(15, 23, 42, 0.95);
+    padding: 16px;
+}
+
+.gameover-title {
+    font-family: 'Press Start 2P', cursive;
+    font-size: clamp(1.35rem, 5vw, 3rem);
+    line-height: 1.35;
+    text-align: center;
+    margin-bottom: 20px;
+    max-width: 95%;
+    text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+}
+
+.gameover-panel {
+    max-width: 650px;
+    width: 90%;
+    display: flex;
+    flex-direction: column;
+}
+
+.gameover-duration {
+    color: var(--accent);
+    margin-bottom: 0;
+}
+
+.gameover-stats-grid {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    margin-top: 20px;
+    text-align: left;
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.gameover-col {
+    flex: 1;
+    min-width: 0;
+}
+
+.gameover-col-title {
+    color: #94a3b8;
+    border-bottom: 2px solid #334155;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    font-size: 0.95rem;
+}
+
+.gameover-players-list {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+}
+
+.gameover-timeline-list {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: #cbd5e1;
+    max-height: 170px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 4px;
+}
+
+.gameover-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 24px;
+    flex-shrink: 0;
+}
+
+.gameover-controls button {
+    margin-bottom: 0;
+}
+
+.gameover-wait {
+    color: #aaa;
+    margin-top: 18px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .gameover-title {
+        font-size: clamp(1.2rem, 6vw, 1.85rem);
+        margin-bottom: 14px;
+    }
+
+    .gameover-panel {
+        width: 94%;
+        min-width: 0;
+        height: 78dvh;
+        max-height: 700px;
+        padding: 16px 14px;
+    }
+
+    .gameover-duration {
+        font-size: 0.95rem;
+        letter-spacing: 1px;
+    }
+
+    .gameover-stats-grid {
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        gap: 16px;
+        margin-top: 14px;
+        padding: 14px;
+    }
+
+    .gameover-col-players {
+        flex: 0 0 auto;
+    }
+
+    .gameover-col-timeline {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .gameover-timeline-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        font-size: 0.9rem;
+    }
+
+    .gameover-controls {
+        margin-top: 14px;
+    }
+
+    .gameover-controls button {
+        padding: 12px 18px;
+        font-size: 0.95rem;
+    }
+
+    .gameover-wait {
+        margin-top: 14px;
+    }
+}
