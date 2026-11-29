@@ -8,7 +8,6 @@
     <!-- Librerías -->
     <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
     <script src="../../p2p.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="style.css">
@@ -86,29 +85,32 @@
     <!-- Pantalla de Dibujo -->
     <div id="screen-draw" class="screen hidden">
         <h2
-            style="color: var(--accent); margin-bottom: 10px; font-family: 'Press Start 2P', cursive; font-size: 1.2rem;">
+            style="color: var(--accent); margin-bottom: 8px; font-family: 'Press Start 2P', cursive; font-size: 1.1rem; text-align: center;">
             CREADOR DE PISTAS</h2>
-        <p style="color: #94a3b8; margin-bottom: 20px; font-size: 0.9rem;">Dibuja obstáculos en la cancha</p>
+        <p style="color: #94a3b8; margin-bottom: 14px; font-size: 0.9rem; text-align: center;">Dibuja obstáculos en la cancha (las bocas de portería quedan libres)</p>
 
-        <div
-            style="position: relative; width: 300px; height: 450px; background: #0f172a; border: 4px solid var(--accent); border-radius: 10px; overflow: hidden; touch-action: none;">
+        <div class="draw-board-wrap">
             <canvas id="draw-canvas" width="800" height="1200"
-                style="width: 100%; height: 100%; display: block;"></canvas>
+                style="width: 100%; height: 100%; display: block; cursor: crosshair;"></canvas>
         </div>
 
-        <div class="row" style="margin-top: 20px;">
+        <div class="row" style="margin-top: 16px; flex-wrap: wrap; justify-content: center;">
             <button id="btn-mirror" onclick="toggleMirror()"
-                style="background: #3b82f6; box-shadow: 0 4px 0 #2563eb;">ESPEJO: ON</button>
+                style="background: #3b82f6; color: white; box-shadow: 0 4px 0 #2563eb;">ESPEJO: ON</button>
+            <button onclick="undoDraw()" class="secondary">DESHACER</button>
             <button onclick="clearDraw()" class="secondary">BORRAR TODO</button>
         </div>
-        <button onclick="saveDraw()" style="margin-top: 10px;">GUARDAR Y VOLVER</button>
+        <button onclick="saveDraw()" style="margin-top: 6px;">GUARDAR Y VOLVER</button>
     </div>
 
     <!-- Puntaje Flotante -->
     <div id="score-display" class="hidden"
-        style="position: absolute; top: 5%; width: 100%; text-align: center; font-size: 3rem; font-family: 'Press Start 2P', cursive; z-index: 20; color: white; text-shadow: 0 0 10px black, 4px 4px 0px rgba(0,0,0,0.5); pointer-events: none;">
+        style="position: absolute; top: 4%; width: 100%; text-align: center; font-size: 2.6rem; font-family: 'Press Start 2P', cursive; z-index: 20; color: white; text-shadow: 0 0 10px black, 4px 4px 0px rgba(0,0,0,0.5); pointer-events: none;">
         <span id="score-a" style="color: #ff4757;">0</span> - <span id="score-b" style="color: #3742fa;">0</span>
     </div>
+
+    <!-- Banner Flotante de Gol -->
+    <div id="goal-banner" class="goal-banner hidden">¡GOL!</div>
 
     <!-- Pantalla Fin de Partida -->
     <div id="screen-gameover" class="screen hidden" style="z-index: 30; background: rgba(15, 23, 42, 0.95);">
