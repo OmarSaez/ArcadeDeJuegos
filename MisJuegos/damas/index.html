@@ -30,14 +30,16 @@
         }
 
         body {
-            background-color: var(--bg);
+            background: radial-gradient(circle at 50% 0%, #1e293b 0%, var(--bg) 68%);
             color: white;
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            -webkit-tap-highlight-color: transparent;
         }
 
         /* --- LOBBY STYLES --- */
@@ -50,21 +52,22 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 1rem;
         }
 
         .lobby-card {
             background: var(--glass);
             border: 1px solid var(--glass-border);
-            padding: 3rem;
+            padding: clamp(1.75rem, 5vw, 3rem);
             border-radius: 2rem;
-            width: 400px;
+            width: min(400px, calc(100vw - 2rem));
             text-align: center;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
 
         h1 {
-            font-size: 2.5rem;
-            margin-bottom: 2rem;
+            font-size: clamp(2rem, 6vw, 2.5rem);
+            margin-bottom: 1.75rem;
             background: linear-gradient(to right, #ff4d4d, #f97316);
             -webkit-background-clip: text;
             background-clip: text;
@@ -77,11 +80,11 @@
         .btn {
             display: block;
             width: 100%;
-            padding: 1rem;
-            margin: 1rem 0;
+            padding: 0.95rem 1rem;
+            margin: 0.85rem 0;
             border: none;
             border-radius: 1rem;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 600;
             cursor: pointer;
             transition: all 0.3s ease;
@@ -111,49 +114,222 @@
 
         input {
             width: 100%;
-            padding: 1rem;
+            padding: 0.95rem 1rem;
             border-radius: 1rem;
             border: 1px solid var(--glass-border);
             background: rgba(0, 0, 0, 0.3);
             color: white;
-            font-size: 1.2rem;
+            font-size: 1.15rem;
             text-align: center;
             margin-bottom: 1rem;
             outline: none;
         }
 
-        /* --- GAME UI --- */
+        /* --- GAME UI (RESPONSIVE FLEX LAYOUT) --- */
         #game-container {
+            --board-size: min(92vw, calc(100dvh - 268px), 490px);
             display: none;
             flex-direction: column;
             align-items: center;
-            gap: 20px;
+            justify-content: space-between;
             width: 100%;
-            max-width: 600px;
+            height: 100vh;
+            height: 100dvh;
+            padding: 12px 16px 14px;
+            gap: 10px;
         }
 
-        .status-bar {
+        .board-stage {
+            flex: 1;
+            min-height: 0;
             width: 100%;
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
             align-items: center;
-            padding: 1rem;
-            background: var(--glass);
+            justify-content: center;
+            gap: 8px;
+        }
+
+        /* --- CAPTURED PIECES TRAYS --- */
+        .capture-tray {
+            width: var(--board-size);
+            background: rgba(255, 255, 255, 0.045);
             border: 1px solid var(--glass-border);
-            border-radius: 1rem;
+            border-radius: 0.9rem;
+            padding: 0.48rem 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .capture-tray.tray-active-red {
+            border-color: rgba(255, 77, 77, 0.45);
+            box-shadow: 0 0 18px rgba(255, 77, 77, 0.12);
+        }
+
+        .capture-tray.tray-active-black {
+            border-color: rgba(226, 232, 240, 0.4);
+            box-shadow: 0 0 18px rgba(226, 232, 240, 0.1);
+        }
+
+        .tray-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .tray-player {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .tray-color-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .tray-color-dot.dot-red {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #b91c1c);
+            box-shadow: 0 0 6px rgba(255, 77, 77, 0.7);
+        }
+
+        .tray-color-dot.dot-black {
+            background: radial-gradient(circle at 30% 30%, #64748b, #0f172a);
+            border: 1.5px solid rgba(241, 245, 249, 0.8);
+        }
+
+        .tray-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255, 255, 255, 0.72);
+            white-space: nowrap;
+        }
+
+        .tray-advantage {
+            background: rgba(94, 234, 212, 0.16);
+            color: var(--accent);
+            border: 1px solid rgba(94, 234, 212, 0.45);
+            padding: 0.05rem 0.42rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .captured-pieces-list {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 26px;
+        }
+
+        .captured-empty {
+            font-size: 0.72rem;
+            color: rgba(255, 255, 255, 0.32);
+            font-style: italic;
+        }
+
+        .captured-token {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .captured-token::before {
+            content: '';
+            position: absolute;
+            width: 74%;
+            height: 74%;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .captured-token.red {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #b91c1c);
+            border: 1.5px solid rgba(255, 160, 160, 0.45);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        }
+
+        .captured-token.black {
+            background: radial-gradient(circle at 30% 30%, #4b5563, #0b1120);
+            border: 1.5px solid rgba(226, 232, 240, 0.65);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+
+        .captured-token.king {
+            border-color: #fbbf24;
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.65), 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .captured-token.king::after {
+            content: '👑';
+            font-size: 0.68rem;
+            line-height: 1;
+            position: relative;
+            z-index: 2;
+            filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+        }
+
+        .captured-token.just-captured {
+            animation: capture-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes capture-pop {
+            0% {
+                transform: scale(0.2) translateY(-10px);
+                opacity: 0;
+            }
+
+            65% {
+                transform: scale(1.22) translateY(0);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
         }
 
         #board {
             display: grid;
             grid-template-columns: repeat(8, 1fr);
             grid-template-rows: repeat(8, 1fr);
-            width: 90vmin;
-            height: 90vmin;
-            max-width: 500px;
-            max-height: 500px;
-            border: 8px solid #0f172a;
-            border-radius: 8px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            width: var(--board-size);
+            height: var(--board-size);
+            border: 6px solid #0f172a;
+            border-radius: 10px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+            flex-shrink: 0;
+            transition: box-shadow 0.35s ease, border-color 0.35s ease;
+        }
+
+        #board.my-turn-red {
+            border-color: rgba(255, 77, 77, 0.45);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 77, 77, 0.18);
+        }
+
+        #board.my-turn-black {
+            border-color: rgba(94, 234, 212, 0.4);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 24px rgba(94, 234, 212, 0.16);
         }
 
         .square {
@@ -171,6 +347,10 @@
 
         .square.dark {
             background-color: var(--board-dark);
+        }
+
+        .square.highlight {
+            cursor: pointer;
         }
 
         .square.highlight::after {
@@ -210,8 +390,8 @@
         .piece::before {
             content: '';
             position: absolute;
-            width: 80%;
-            height: 80%;
+            width: 78%;
+            height: 78%;
             border: 2px solid rgba(255, 255, 255, 0.2);
             border-radius: 50%;
         }
@@ -223,13 +403,55 @@
 
         .piece.black {
             background: radial-gradient(circle at 30% 30%, #4b5563, #111827);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+        }
+
+        .piece.king::before {
+            border-color: rgba(251, 191, 36, 0.65);
         }
 
         .piece.king::after {
             content: '👑';
-            font-size: 1.2rem;
-            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+            font-size: clamp(0.95rem, 3.2vw, 1.25rem);
+            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.65));
+            position: relative;
+            z-index: 2;
+        }
+
+        .piece.just-moved {
+            animation: piece-land 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .piece.just-crowned {
+            animation: crown-flash 0.65s ease;
+        }
+
+        @keyframes piece-land {
+            0% {
+                transform: scale(1.16);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes crown-flash {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.9);
+            }
+
+            45% {
+                transform: scale(1.22);
+                box-shadow: 0 0 26px 8px rgba(251, 191, 36, 0.75);
+            }
+
+            100% {
+                transform: scale(1);
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            }
         }
 
         .piece.help-hint {
@@ -257,106 +479,226 @@
             z-index: 3;
         }
 
-        /* HUD */
+        /* HUD TOP BAR */
         .hud-top {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            right: 20px;
+            width: 100%;
+            max-width: 960px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            pointer-events: none;
+            gap: 10px;
+            flex-shrink: 0;
         }
 
         .hud-card {
             background: var(--glass);
             backdrop-filter: blur(10px);
-            padding: 0.8rem 1.5rem;
-            border-radius: 1rem;
+            padding: 0.45rem 0.95rem;
+            border-radius: 999px;
             border: 1px solid var(--glass-border);
-            pointer-events: auto;
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .hud-divider {
+            width: 1px;
+            height: 16px;
+            background: var(--glass-border);
+            flex-shrink: 0;
         }
 
         .btn-back {
             background: var(--glass);
             border: 1px solid var(--glass-border);
             color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 0.5rem;
+            padding: 0.5rem 0.95rem;
+            border-radius: 999px;
             text-decoration: none;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 600;
-            transition: all 0.3s ease;
+            letter-spacing: 0.4px;
+            transition: all 0.25s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .btn-back:hover {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: white;
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.65);
         }
 
         .turn-indicator {
-            font-weight: 600;
+            font-weight: 700;
             color: var(--accent);
             text-transform: uppercase;
-            letter-spacing: 1px;
-            font-size: 0.9rem;
+            letter-spacing: 0.6px;
+            font-size: 0.82rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .turn-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        .turn-indicator.is-my-turn .turn-dot {
+            animation: pulse-dot 1.4s infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.45);
+                opacity: 0.5;
+            }
+        }
+
+        /* BOTTOM CONTROLS BAR */
+        .controls-bar {
+            width: 100%;
+            max-width: var(--board-size);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--glass-border);
+            color: rgba(255, 255, 255, 0.9);
+            padding: 0.5rem 0.95rem;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            transition: all 0.25s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.13);
+            border-color: rgba(255, 255, 255, 0.45);
+        }
+
+        .control-btn.on {
+            color: #fbbf24;
+            border-color: #fbbf24;
+            background: rgba(251, 191, 36, 0.12);
+        }
+
+        .control-btn.muted {
+            color: rgba(255, 255, 255, 0.5);
+            border-color: rgba(255, 255, 255, 0.1);
         }
 
         /* Notifications */
         #notification {
             position: fixed;
-            top: 100px;
+            top: 74px;
             left: 50%;
-            transform: translateX(-50%);
-            background: #ff4d4d;
+            transform: translateX(-50%) translateY(-8px);
+            background: rgba(239, 68, 68, 0.95);
             color: white;
-            padding: 1rem 2rem;
-            border-radius: 2rem;
-            font-weight: bold;
+            padding: 0.7rem 1.4rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.86rem;
             z-index: 1000;
             opacity: 0;
-            transition: opacity 0.3s;
+            transition: opacity 0.28s ease, transform 0.28s ease;
             pointer-events: none;
+            text-align: center;
+            max-width: calc(100vw - 2rem);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
         }
 
         #notification.show {
             opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
 
-        /* WIN MODAL */
-        #modal {
+        /* WIN & RULES MODALS */
+        #modal,
+        #rules-modal {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.98);
+            background: rgba(15, 23, 42, 0.92);
             display: none;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             z-index: 2000;
-            backdrop-filter: blur(15px);
+            backdrop-filter: blur(14px);
+            padding: 1rem;
         }
 
         .modal-content {
-            background: var(--glass);
-            border: 1px solid var(--glass-border);
-            padding: 3rem;
-            border-radius: 2rem;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: clamp(1.5rem, 5vw, 2.5rem);
+            border-radius: 1.75rem;
             text-align: center;
-            max-width: 500px;
-            width: 90%;
+            max-width: 480px;
+            width: 100%;
+            max-height: 92dvh;
+            overflow-y: auto;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+        }
+
+        .rules-list {
+            list-style: none;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            margin: 1.25rem 0 1.5rem;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .rules-list li {
+            background: rgba(0, 0, 0, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0.85rem;
+            padding: 0.7rem 0.9rem;
+        }
+
+        .rules-list strong {
+            color: var(--accent);
         }
 
         .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 1.5rem;
-            margin: 2rem 0;
-            padding: 1.5rem;
-            background: rgba(0, 0, 0, 0.2);
+            gap: 1.2rem;
+            margin: 1.5rem 0;
+            padding: 1.2rem;
+            background: rgba(0, 0, 0, 0.25);
             border-radius: 1rem;
         }
 
@@ -366,7 +708,7 @@
 
         .stat-label {
             font-size: 0.7rem;
-            opacity: 0.6;
+            opacity: 0.65;
             text-transform: uppercase;
             letter-spacing: 1px;
         }
@@ -375,35 +717,6 @@
             font-size: 1.2rem;
             font-weight: 600;
             color: var(--accent);
-        }
-
-        .help-toggle {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: var(--glass);
-            border: 1px solid var(--glass-border);
-            padding: 0.5rem 1.5rem;
-            border-radius: 2rem;
-            cursor: pointer;
-            z-index: 50;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            transition: all 0.3s ease;
-        }
-
-        .help-toggle:hover {
-            background: rgba(255, 255, 255, 0.1);
-            border-color: #fbbf24;
-        }
-
-        .help-toggle.on {
-            color: #fbbf24;
-            border-color: #fbbf24;
         }
 
         .stat-team {
@@ -417,15 +730,16 @@
         }
 
         .my-color-badge {
-            font-size: 0.78rem;
+            font-size: 0.75rem;
             font-weight: 700;
-            letter-spacing: 0.8px;
+            letter-spacing: 0.6px;
             text-transform: uppercase;
-            padding: 0.25rem 0.65rem;
+            padding: 0.22rem 0.62rem;
             border-radius: 999px;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
+            white-space: nowrap;
         }
 
         .my-color-badge.badge-red {
@@ -439,6 +753,104 @@
             color: #090d16;
             border: 1px solid #ffffff;
             box-shadow: 0 0 12px rgba(241, 245, 249, 0.25);
+        }
+
+        /* --- MOBILE RESPONSIVENESS --- */
+        @media (max-width: 600px) {
+            #game-container {
+                --board-size: min(calc(100vw - 24px), calc(100dvh - 256px), 440px);
+                padding: 10px 12px 12px;
+                gap: 8px;
+            }
+
+            .hud-top {
+                gap: 6px;
+            }
+
+            .btn-back {
+                padding: 0.42rem 0.72rem;
+                font-size: 0.72rem;
+            }
+
+            .hud-card {
+                padding: 0.36rem 0.68rem;
+                gap: 7px;
+            }
+
+            .my-color-badge {
+                font-size: 0.68rem;
+                padding: 0.18rem 0.5rem;
+            }
+
+            .turn-indicator {
+                font-size: 0.72rem;
+                letter-spacing: 0.4px;
+            }
+
+            .capture-tray {
+                padding: 0.4rem 0.62rem;
+                border-radius: 0.75rem;
+            }
+
+            .tray-header {
+                font-size: 0.68rem;
+            }
+
+            .captured-pieces-list {
+                gap: 4px;
+                min-height: 22px;
+            }
+
+            .captured-token {
+                width: 21px;
+                height: 21px;
+            }
+
+            .captured-token.king::after {
+                font-size: 0.6rem;
+            }
+
+            #board {
+                border-width: 4px;
+                border-radius: 8px;
+            }
+
+            .controls-bar {
+                gap: 6px;
+            }
+
+            .control-btn {
+                padding: 0.45rem 0.5rem;
+                font-size: 0.72rem;
+                flex: 1;
+            }
+
+            #notification {
+                top: 60px;
+                font-size: 0.78rem;
+                padding: 0.55rem 1.1rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .btn-back .back-label-full {
+                display: none;
+            }
+
+            .hud-card {
+                padding: 0.32rem 0.55rem;
+                gap: 5px;
+            }
+
+            .my-color-badge,
+            .turn-indicator {
+                font-size: 0.64rem;
+            }
+
+            .control-btn {
+                font-size: 0.66rem;
+                padding: 0.42rem 0.5rem;
+            }
         }
 
         /* --- START MATCH TRANSITION --- */
@@ -532,6 +944,7 @@
                 transform: scale(0.4) rotate(-20deg);
                 opacity: 0;
             }
+
             100% {
                 transform: scale(1) rotate(0deg);
                 opacity: 1;
@@ -627,31 +1040,94 @@
     <!-- GAME UI -->
     <div id="game-container">
         <div class="hud-top">
-            <div class="hud-item" style="pointer-events: auto;">
-                <a href="https://omarsaez.github.io/ArcadeDeJuegos/" class="btn-back">VOLVER AL ARCADE</a>
-            </div>
+            <a href="https://omarsaez.github.io/ArcadeDeJuegos/" class="btn-back">
+                <span>←</span><span class="back-label-full">ARCADE</span>
+            </a>
             <div class="hud-card">
                 <div class="my-color-badge badge-red" id="my-color-badge">TÚ: ROJO</div>
-                <div class="turn-indicator" id="turn-display">TURNO: ROJO</div>
+                <div class="hud-divider"></div>
+                <div class="turn-indicator" id="turn-display">
+                    <span class="turn-dot"></span>
+                    <span id="turn-text">TURNO: ROJO</span>
+                </div>
             </div>
         </div>
 
-        <div id="board"></div>
+        <div class="board-stage">
+            <!-- BANDEJA SUPERIOR: FICHAS QUE COMIÓ EL RIVAL -->
+            <div class="capture-tray" id="tray-top">
+                <div class="tray-header">
+                    <div class="tray-player">
+                        <span class="tray-color-dot" id="tray-top-dot"></span>
+                        <span id="tray-top-label">RIVAL</span>
+                    </div>
+                    <div class="tray-meta">
+                        <span class="tray-advantage" id="tray-top-adv" style="display: none;"></span>
+                        <span>En juego: <strong id="count-top">12</strong></span>
+                    </div>
+                </div>
+                <div class="captured-pieces-list" id="captured-top">
+                    <span class="captured-empty">Sin capturas aún</span>
+                </div>
+            </div>
 
-        <div class="status-bar" style="margin-top: 20px;">
-            <div>Fichas Rojas: <span id="count-red">12</span></div>
-            <div>Fichas Negras: <span id="count-black">12</span></div>
+            <div id="board"></div>
+
+            <!-- BANDEJA INFERIOR: FICHAS QUE COMISTE TÚ -->
+            <div class="capture-tray" id="tray-bottom">
+                <div class="tray-header">
+                    <div class="tray-player">
+                        <span class="tray-color-dot" id="tray-bottom-dot"></span>
+                        <span id="tray-bottom-label">TÚ</span>
+                    </div>
+                    <div class="tray-meta">
+                        <span class="tray-advantage" id="tray-bottom-adv" style="display: none;"></span>
+                        <span>En juego: <strong id="count-bottom">12</strong></span>
+                    </div>
+                </div>
+                <div class="captured-pieces-list" id="captured-bottom">
+                    <span class="captured-empty">Sin capturas aún</span>
+                </div>
+            </div>
         </div>
 
-        <button class="help-toggle" id="help-toggle" onclick="toggleHelp()">
-            <span>MODO AYUDA:</span> <span id="help-status">OFF</span>
-        </button>
+        <div class="controls-bar">
+            <button class="control-btn" id="help-toggle" onclick="toggleHelp()">
+                <span>💡 AYUDA:</span> <span id="help-status">OFF</span>
+            </button>
+            <button class="control-btn" id="sound-toggle" onclick="toggleSound()">
+                <span id="sound-icon">🔊</span> <span id="sound-status">SONIDO</span>
+            </button>
+            <button class="control-btn" id="rules-btn" onclick="openRulesModal()">
+                <span>?</span> <span>REGLAS</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- RULES MODAL -->
+    <div id="rules-modal" onclick="if (event.target === this) closeRulesModal()">
+        <div class="modal-content">
+            <h1 style="font-size: clamp(1.6rem, 5vw, 2.1rem); margin-bottom: 0.4rem;">REGLAS DE DAMAS</h1>
+            <ul class="rules-list">
+                <li><strong>Peones:</strong> Avanzan y capturan en diagonal hacia adelante.</li>
+                <li><strong>Dama (👑):</strong> Al llegar al final, se corona y se mueve y captura
+                    <strong>libremente</strong> a cualquier distancia por las 4 diagonales.
+                </li>
+                <li><strong>Captura obligatoria:</strong> Si alguna de tus fichas puede comer, debes realizar la
+                    captura.</li>
+                <li><strong>Capturas múltiples:</strong> Si al comer puedes seguir capturando con la misma ficha, sigues
+                    saltando en el mismo turno (excepto al coronar).</li>
+                <li><strong>Victoria:</strong> Gana quien capture todas las fichas rivales o deje al oponente sin
+                    movimientos legales.</li>
+            </ul>
+            <button class="btn btn-primary" onclick="closeRulesModal()" style="margin: 0;">ENTENDIDO</button>
+        </div>
     </div>
 
     <!-- WIN MODAL -->
     <div id="modal">
         <div class="modal-content">
-            <h1 id="win-title" style="font-size: 3rem; margin-bottom: 0.5rem;">¡VICTORIA!</h1>
+            <h1 id="win-title" style="font-size: clamp(2rem, 6vw, 3rem); margin-bottom: 0.5rem;">¡VICTORIA!</h1>
             <p id="win-message" style="opacity: 0.7;"></p>
 
             <div id="game-stats" class="stats-grid">
@@ -690,6 +1166,14 @@
         let startTransitionTimer = null;
         let notificationTimer = null;
 
+        // Fichas comidas por cada jugador: capturedPieces.red = fichas que comió el Rojo (son negras)
+        let capturedPieces = { red: [], black: [] };
+        let prevCapturedCounts = { red: 0, black: 0 };
+
+        // Último movimiento para resaltado y animación
+        let lastMove = null; // { from: { r, c }, to: { r, c }, crowned: boolean }
+        let animatedMoveKey = '';
+
         // Estadísticas de partida actual
         let startTime = null;
         let stats = {
@@ -708,6 +1192,17 @@
                     }
                 }
             }
+        }
+
+        function resetMatchTracking() {
+            gameOver = false;
+            selectedSquare = null;
+            validMoves = [];
+            mustContinueCapture = null;
+            capturedPieces = { red: [], black: [] };
+            prevCapturedCounts = { red: 0, black: 0 };
+            lastMove = null;
+            animatedMoveKey = '';
         }
 
         // --- TRANSICIÓN DE INICIO DE PARTIDA ---
@@ -816,12 +1311,10 @@
             conn.on('open', () => {
                 document.getElementById('lobby').style.display = 'none';
                 document.getElementById('game-container').style.display = 'flex';
+                syncSoundUI();
 
                 if (isHost) {
-                    gameOver = false;
-                    selectedSquare = null;
-                    validMoves = [];
-                    mustContinueCapture = null;
+                    resetMatchTracking();
                     currentTurn = 'red';
                     initBoard();
                     startTime = Date.now(); // Iniciar tiempo
@@ -842,6 +1335,10 @@
                         stats = data.stats;
                         totalWins = data.totalWins;
                         mustContinueCapture = data.mustContinueCapture || null;
+                        capturedPieces = data.capturedPieces
+                            ? { red: data.capturedPieces.red || [], black: data.capturedPieces.black || [] }
+                            : { red: [], black: [] };
+                        lastMove = data.lastMove || null;
                         if (!isHost) myColor = data.guestColor; // Recibir mi color si soy el guest
 
                         if (data.isNewGame) {
@@ -849,6 +1346,8 @@
                             selectedSquare = null;
                             validMoves = [];
                             mustContinueCapture = null;
+                            prevCapturedCounts = { red: 0, black: 0 };
+                            animatedMoveKey = '';
                             startTime = data.startTime || Date.now();
                             document.getElementById('modal').style.display = 'none';
                             renderBoard();
@@ -875,6 +1374,13 @@
                             currentTurn = data.turn;
                             stats = data.stats;
                             mustContinueCapture = data.mustContinueCapture || null;
+                            if (data.capturedPieces) {
+                                capturedPieces = {
+                                    red: data.capturedPieces.red || [],
+                                    black: data.capturedPieces.black || []
+                                };
+                            }
+                            lastMove = data.lastMove || null;
                             if (currentTurn !== myColor) {
                                 selectedSquare = null;
                                 validMoves = [];
@@ -908,6 +1414,8 @@
                 startTime: startTime,
                 guestColor: guestColor,
                 mustContinueCapture: mustContinueCapture,
+                capturedPieces: capturedPieces,
+                lastMove: lastMove,
                 isNewGame: !!isNewGame
             };
             if (conn && conn.open) {
@@ -925,6 +1433,103 @@
             badge.className = `my-color-badge ${isRed ? 'badge-red' : 'badge-black'}`;
         }
 
+        function renderCapturedList(containerEl, list, prevCount) {
+            containerEl.innerHTML = '';
+            if (!list || list.length === 0) {
+                const empty = document.createElement('span');
+                empty.className = 'captured-empty';
+                empty.innerText = 'Sin capturas aún';
+                containerEl.appendChild(empty);
+                return;
+            }
+
+            list.forEach((item, idx) => {
+                const token = document.createElement('div');
+                token.className = `captured-token ${item.color}${item.king ? ' king' : ''}`;
+                if (idx >= prevCount) {
+                    token.classList.add('just-captured');
+                }
+                token.title = item.king
+                    ? `Dama ${item.color === 'red' ? 'roja' : 'negra'} capturada`
+                    : `Ficha ${item.color === 'red' ? 'roja' : 'negra'} capturada`;
+                containerEl.appendChild(token);
+            });
+        }
+
+        function renderCapturedTrays(redCount, blackCount) {
+            const myCol = myColor || 'red';
+            const rivalCol = (myCol === 'red') ? 'black' : 'red';
+
+            const myCaptures = capturedPieces[myCol] || [];
+            const rivalCaptures = capturedPieces[rivalCol] || [];
+
+            const myRemaining = myCol === 'red' ? redCount : blackCount;
+            const rivalRemaining = rivalCol === 'red' ? redCount : blackCount;
+
+            // Encabezado bandeja superior (Rival)
+            const topDot = document.getElementById('tray-top-dot');
+            const topLabel = document.getElementById('tray-top-label');
+            const topCount = document.getElementById('count-top');
+            const topAdv = document.getElementById('tray-top-adv');
+            const topTray = document.getElementById('tray-top');
+
+            topDot.className = `tray-color-dot ${rivalCol === 'red' ? 'dot-red' : 'dot-black'}`;
+            topLabel.innerText = `RIVAL (${rivalCol === 'red' ? 'ROJO' : 'NEGRO'})`;
+            topCount.innerText = rivalRemaining;
+
+            // Encabezado bandeja inferior (Tú)
+            const bottomDot = document.getElementById('tray-bottom-dot');
+            const bottomLabel = document.getElementById('tray-bottom-label');
+            const bottomCount = document.getElementById('count-bottom');
+            const bottomAdv = document.getElementById('tray-bottom-adv');
+            const bottomTray = document.getElementById('tray-bottom');
+
+            bottomDot.className = `tray-color-dot ${myCol === 'red' ? 'dot-red' : 'dot-black'}`;
+            bottomLabel.innerText = `TÚ (${myCol === 'red' ? 'ROJO' : 'NEGRO'})`;
+            bottomCount.innerText = myRemaining;
+
+            // Indicador de ventaja de capturas (+N)
+            const diff = myCaptures.length - rivalCaptures.length;
+            if (diff > 0) {
+                bottomAdv.innerText = `+${diff}`;
+                bottomAdv.style.display = 'inline-block';
+                topAdv.style.display = 'none';
+            } else if (diff < 0) {
+                topAdv.innerText = `+${Math.abs(diff)}`;
+                topAdv.style.display = 'inline-block';
+                bottomAdv.style.display = 'none';
+            } else {
+                bottomAdv.style.display = 'none';
+                topAdv.style.display = 'none';
+            }
+
+            // Resaltar bandeja del turno activo
+            topTray.className = 'capture-tray';
+            bottomTray.className = 'capture-tray';
+            if (!gameOver) {
+                if (currentTurn === rivalCol) {
+                    topTray.classList.add(rivalCol === 'red' ? 'tray-active-red' : 'tray-active-black');
+                } else if (currentTurn === myCol) {
+                    bottomTray.classList.add(myCol === 'red' ? 'tray-active-red' : 'tray-active-black');
+                }
+            }
+
+            // Renderizar fichas capturadas: arriba las que comió el rival, abajo las que comiste tú
+            renderCapturedList(
+                document.getElementById('captured-top'),
+                rivalCaptures,
+                prevCapturedCounts[rivalCol]
+            );
+            renderCapturedList(
+                document.getElementById('captured-bottom'),
+                myCaptures,
+                prevCapturedCounts[myCol]
+            );
+
+            prevCapturedCounts.red = (capturedPieces.red || []).length;
+            prevCapturedCounts.black = (capturedPieces.black || []).length;
+        }
+
         function renderBoard() {
             const boardEl = document.getElementById('board');
             boardEl.innerHTML = "";
@@ -933,6 +1538,17 @@
 
             // Orientación física del tablero: siempre las fichas propias abajo
             const isFlipped = (myColor === 'black');
+
+            const moveKey = lastMove
+                ? `${lastMove.from.r},${lastMove.from.c}-${lastMove.to.r},${lastMove.to.c}-${stats.host.moves + stats.guest.moves}`
+                : '';
+            const shouldAnimateMove = Boolean(moveKey && moveKey !== animatedMoveKey);
+
+            // Brillo sutil del tablero cuando es tu turno
+            boardEl.classList.remove('my-turn-red', 'my-turn-black');
+            if (!gameOver && myColor && currentTurn === myColor) {
+                boardEl.classList.add(myColor === 'red' ? 'my-turn-red' : 'my-turn-black');
+            }
 
             for (let vr = 0; vr < 8; vr++) {
                 for (let vc = 0; vc < 8; vc++) {
@@ -950,6 +1566,10 @@
                         piece.className = `piece ${pieceData.color} ${pieceData.king ? 'king' : ''}`;
                         if (selectedSquare && selectedSquare.r === r && selectedSquare.c === c) {
                             piece.classList.add('selected');
+                        }
+
+                        if (shouldAnimateMove && lastMove && lastMove.to.r === r && lastMove.to.c === c) {
+                            piece.classList.add(lastMove.crowned ? 'just-crowned' : 'just-moved');
                         }
 
                         // Permitir clic solo si es mi color, mi turno y no terminó la partida
@@ -982,22 +1602,33 @@
                         }
                         square.onclick = () => executeMove(r, c);
                     } else {
-                        square.onclick = null;
+                        square.onclick = () => {
+                            if (selectedSquare && !mustContinueCapture) {
+                                selectedSquare = null;
+                                validMoves = [];
+                                renderBoard();
+                            }
+                        };
                     }
 
                     boardEl.appendChild(square);
                 }
             }
 
-            document.getElementById('count-red').innerText = redCount;
-            document.getElementById('count-black').innerText = blackCount;
+            if (shouldAnimateMove) {
+                animatedMoveKey = moveKey;
+            }
 
             const turnEl = document.getElementById('turn-display');
-            const turnLabel = currentTurn === 'red' ? 'ROJO' : 'NEGRO';
-            turnEl.innerText = `TURNO: ${turnLabel}`;
-            turnEl.style.color = currentTurn === 'red' ? '#ff4d4d' : '#cbd5e1';
+            const turnTextEl = document.getElementById('turn-text');
+            const isMyTurn = Boolean(myColor && currentTurn === myColor && !gameOver);
+            const turnLabel = isMyTurn ? 'TU TURNO' : `TURNO ${currentTurn === 'red' ? 'ROJO' : 'NEGRO'}`;
+            turnTextEl.innerText = turnLabel;
+            turnEl.classList.toggle('is-my-turn', isMyTurn);
+            turnEl.style.color = currentTurn === 'red' ? '#ff6b6b' : '#cbd5e1';
 
             updatePlayerHUD();
+            renderCapturedTrays(redCount, blackCount);
         }
 
         function selectPiece(r, c) {
@@ -1170,7 +1801,9 @@
             const move = validMoves.find(m => m.r === nr && m.c === nc);
             if (!move) return;
 
-            const piece = boardState[selectedSquare.r][selectedSquare.c];
+            const fromR = selectedSquare.r;
+            const fromC = selectedSquare.c;
+            const piece = boardState[fromR][fromC];
             const movingColor = piece.color;
 
             // Identificar si el que mueve es el host o guest basado en su color actual
@@ -1181,11 +1814,18 @@
 
             // Mover pieza
             boardState[nr][nc] = piece;
-            boardState[selectedSquare.r][selectedSquare.c] = null;
+            boardState[fromR][fromC] = null;
 
-            // Si es captura, eliminar pieza comida
+            // Si es captura, registrar la ficha comida (conservando si era Dama/corona) y eliminarla del tablero
             let crowned = false;
             if (move.type === 'capture') {
+                const capturedPiece = boardState[move.capR][move.capC];
+                if (capturedPiece) {
+                    capturedPieces[movingColor].push({
+                        color: capturedPiece.color,
+                        king: !!capturedPiece.king
+                    });
+                }
                 boardState[move.capR][move.capC] = null;
                 stats[roleKey].captured++; // Estadísticas: Capturas
             }
@@ -1201,6 +1841,13 @@
                 stats[roleKey].kings++; // Estadísticas: Damas
                 crowned = true;
             }
+
+            // Guardar último movimiento para resaltado y animación
+            lastMove = {
+                from: { r: fromR, c: fromC },
+                to: { r: nr, c: nc },
+                crowned: crowned
+            };
 
             if (window.ArcadeAudio) {
                 if (crowned) ArcadeAudio.snap();
@@ -1341,10 +1988,7 @@
             // Invertir colores para la revancha
             myColor = (myColor === 'red' ? 'black' : 'red');
 
-            gameOver = false;
-            selectedSquare = null;
-            validMoves = [];
-            mustContinueCapture = null;
+            resetMatchTracking();
             initBoard();
 
             // Estadísticas limpias
@@ -1370,6 +2014,44 @@
             renderBoard();
         }
 
+        function syncSoundUI() {
+            const btn = document.getElementById('sound-toggle');
+            const icon = document.getElementById('sound-icon');
+            const label = document.getElementById('sound-status');
+            if (!btn || !icon || !label) return;
+            const muted = window.ArcadeAudio && typeof ArcadeAudio.isMuted === 'function'
+                ? ArcadeAudio.isMuted()
+                : false;
+            btn.classList.toggle('muted', muted);
+            icon.innerText = muted ? '🔇' : '🔊';
+            label.innerText = muted ? 'MUDO' : 'SONIDO';
+        }
+
+        function toggleSound() {
+            if (window.ArcadeAudio && typeof ArcadeAudio.toggleMute === 'function') {
+                ArcadeAudio.toggleMute();
+                syncSoundUI();
+                if (!ArcadeAudio.isMuted()) ArcadeAudio.click();
+            }
+        }
+
+        function openRulesModal() {
+            const modal = document.getElementById('rules-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeRulesModal() {
+            const modal = document.getElementById('rules-modal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeRulesModal();
+                hideStartTransition();
+            }
+        });
+
         function showNotification(msg) {
             const el = document.getElementById('notification');
             el.innerText = msg;
@@ -1380,6 +2062,7 @@
 
         // Iniciar vacío por si acaso
         initBoard();
+        syncSoundUI();
 
     </script>
 </body>
