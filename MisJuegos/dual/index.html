@@ -119,15 +119,33 @@
             box-shadow: 0 0 10px #0f0;
         }
 
-        #ios-sensor-btn {
+        #gyro-control-box {
             display: none;
-            /* Se mostrará solo si es necesario */
-            margin-top: 20px;
-            background: #ff00ff;
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0, 255, 255, 0.25);
+        }
+
+        #gyro-toggle-btn {
+            width: 100%;
+            margin: 6px 0 4px 0;
+            padding: 11px 14px;
+            font-size: 0.85rem;
             border-color: #ff00ff;
-            color: white;
-            font-size: 0.9rem;
-            padding: 10px;
+            color: #ff00ff;
+            background: rgba(255, 0, 255, 0.08);
+        }
+
+        #gyro-toggle-btn.active {
+            background: #ff00ff;
+            color: #000;
+            box-shadow: 0 0 12px rgba(255, 0, 255, 0.6);
+        }
+
+        #gyro-status {
+            font-size: 0.72rem;
+            color: #aaa;
+            margin: 4px 0 6px 0;
         }
 
         .status-msg {
@@ -274,7 +292,10 @@
             <br>
             <button onclick="joinGame()">UNIRSE</button>
 
-            <button id="ios-sensor-btn" onclick="requestSensorPermission()">📱 Activar Sensores (iOS)</button>
+            <div id="gyro-control-box">
+                <button id="gyro-toggle-btn" onclick="toggleGyroscope()">📱 GIROSCOPIO: OFF (TÁCTIL)</button>
+                <div id="gyro-status">Opcional: inclina tu móvil para mover la nave</div>
+            </div>
             <button onclick="window.location.href='https://omarsaez.github.io/ArcadeDeJuegos/'"
                 style="width: 100%; padding: 15px; font-size: 1rem; border-color:#777; color:#aaa; margin-top:10px;">VOLVER
                 AL ARCADE</button>
@@ -444,33 +465,123 @@
         window.addEventListener('resize', resize);
         resize();
 
-        // --- CONTROLES (GYRO + MOUSE) ---
+        // --- CONTROLES (TÁCTIL / MOUSE + GIROSCOPIO OPCIONAL iOS/ANDROID) ---
         let gyroActive = false;
-        let baseBeta = 0;
+        let gyroListenerBound = false;
+        let gyroCalibrated = false;
+        let baseBeta = 45;
         let baseGamma = 0;
+        let gyroTiltX = 0;
+        let gyroTiltY = 0;
 
         function handleOrientation(event) {
             if (!gyroActive) return;
-            // Gamma: Inclinación Izq/Der (-90 a 90)
-            // Beta: Inclinación Adelante/Atrás (-180 a 180)
+            if (event.gamma === null || event.beta === null) return;
 
-            // Simplificamos: Usamos Gamma para mover eje X
-            // Sensibilidad
-            const tiltX = event.gamma;
-            const tiltY = event.beta;
+            // Calibrar ángulo base la primera vez (se adapta a cómo sostiene el teléfono el jugador)
+            if (!gyroCalibrated) {
+                baseGamma = event.gamma;
+                baseBeta = event.beta;
+                gyroCalibrated = true;
+            }
 
-            // Zona muerta y velocidad
-            if (Math.abs(tiltX) > 2) player.vx += tiltX * 0.0005;
-            if (Math.abs(tiltY - 45) > 2) player.vy += (tiltY - 45) * 0.0005; // 45 grados inclinación base
+            // Diferencia respecto al ángulo base, acotada para evitar saltos bruscos
+            let dx = event.gamma - baseGamma;
+            let dy = event.beta - baseBeta;
+
+            if (dx > 45) dx = 45;
+            else if (dx < -45) dx = -45;
+            if (dy > 45) dy = 45;
+            else if (dy < -45) dy = -45;
+
+            // Zona muerta pequeña para estabilidad
+            gyroTiltX = Math.abs(dx) > 2.5 ? dx : 0;
+            gyroTiltY = Math.abs(dy) > 2.5 ? dy : 0;
         }
-        window.addEventListener('deviceorientation', handleOrientation);
+
+        function bindGyroListener() {
+            if (!gyroListenerBound) {
+                window.addEventListener('deviceorientation', handleOrientation);
+                gyroListenerBound = true;
+            }
+        }
+
+        function updateGyroUI(statusMsg) {
+            const btn = document.getElementById('gyro-toggle-btn');
+            const status = document.getElementById('gyro-status');
+            if (!btn || !status) return;
+
+            if (gyroActive) {
+                btn.classList.add('active');
+                btn.innerText = '📱 GIROSCOPIO: ON ✓';
+                status.innerText = statusMsg || 'Inclina para mover • Toca para disparar';
+                status.style.color = '#0ff';
+            } else {
+                btn.classList.remove('active');
+                btn.innerText = '📱 GIROSCOPIO: OFF (TÁCTIL)';
+                status.innerText = statusMsg || 'Opcional: inclina tu móvil para mover la nave';
+                status.style.color = '#aaa';
+            }
+        }
+
+        async function toggleGyroscope() {
+            // Si ya está activo, desactivar y volver a modo táctil
+            if (gyroActive) {
+                gyroActive = false;
+                gyroTiltX = 0;
+                gyroTiltY = 0;
+                player.vx = 0;
+                player.vy = 0;
+                updateGyroUI();
+                return;
+            }
+
+            if (typeof DeviceOrientationEvent === 'undefined') {
+                updateGyroUI('Este dispositivo no soporta giroscopio.');
+                return;
+            }
+
+            if (!window.isSecureContext) {
+                updateGyroUI('Requiere HTTPS para usar el giroscopio.');
+                return;
+            }
+
+            // iOS 13+ requiere pedir permiso explícito dentro de un gesto del usuario
+            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const permissionState = await DeviceOrientationEvent.requestPermission();
+                    if (permissionState !== 'granted') {
+                        updateGyroUI('Permiso denegado. Puedes jugar en modo táctil.');
+                        return;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    updateGyroUI('No se pudo activar el sensor en iOS.');
+                    return;
+                }
+            }
+
+            // Activar en iOS (con permiso) y Android
+            gyroCalibrated = false;
+            gyroTiltX = 0;
+            gyroTiltY = 0;
+            gyroActive = true;
+            bindGyroListener();
+            updateGyroUI();
+        }
+
+        // Mostrar opción de giroscopio en dispositivos móviles (iOS y Android)
+        const isMobileDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0) &&
+            typeof DeviceOrientationEvent !== 'undefined';
+        if (isMobileDevice) {
+            document.getElementById('gyro-control-box').style.display = 'block';
+        }
 
         // Fallback Mouse/Touch Drag
         CANVAS.addEventListener('pointermove', (e) => {
             if (!gyroActive) {
-                // Mover nave directamente al dedo/mouse (más fácil para pruebas PC)
-                player.x = e.clientX / W;
-                player.y = e.clientY / H;
+                player.x = Math.max(0.05, Math.min(0.95, e.clientX / W));
+                player.y = Math.max(0.2, Math.min(0.92, e.clientY / H));
             }
         });
 
@@ -492,29 +603,6 @@
         window.addEventListener('keydown', (e) => {
             if (['Space', 'KeyW', 'KeyS'].includes(e.code) && gameState === 'PLAYING') shoot();
         });
-
-        function requestSensorPermission() {
-            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-                DeviceOrientationEvent.requestPermission()
-                    .then(permissionState => {
-                        if (permissionState === 'granted') {
-                            gyroActive = true;
-                            alert("Sensores Activados! Inclina para moverte.");
-                            document.getElementById('ios-sensor-btn').style.display = 'none';
-                        }
-                    })
-                    .catch(console.error);
-            } else {
-                // Android / No-iOS
-                gyroActive = true;
-                alert("Intentando activar sensores (Android/PC)...");
-            }
-        }
-
-        // Detectar si es iOS para mostrar botón
-        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-            document.getElementById('ios-sensor-btn').style.display = 'block';
-        }
 
 
         // --- LÓGICA DE JUEGO ---
@@ -626,14 +714,21 @@
             // Interpolar posición del rival para movimiento fluido con 20Hz de red
             enemy.x += (enemy.targetX - enemy.x) * Math.min(1, 0.28 * dt);
 
-            // Físicas Jugador (Inercia Gyro)
+            // Físicas Jugador (Inercia Gyro independiente de frecuencia del sensor y FPS)
             if (gyroActive) {
-                player.x += player.vx * dt;
-                player.vx *= Math.pow(0.9, dt); // Fricción independiente de FPS
+                const friction = Math.pow(0.86, dt);
+                player.vx = (player.vx + gyroTiltX * 0.00045 * dt) * friction;
+                player.vy = (player.vy + gyroTiltY * 0.00035 * dt) * friction;
 
-                // Limites
-                if (player.x < 0) { player.x = 0; player.vx = 0; }
-                if (player.x > 1) { player.x = 1; player.vx = 0; }
+                player.x += player.vx * dt;
+                player.y += player.vy * dt;
+
+                // Límites de pantalla
+                if (player.x < 0.05) { player.x = 0.05; player.vx = 0; }
+                else if (player.x > 0.95) { player.x = 0.95; player.vx = 0; }
+
+                if (player.y < 0.25) { player.y = 0.25; player.vy = 0; }
+                else if (player.y > 0.92) { player.y = 0.92; player.vy = 0; }
             }
 
             // Networking: Enviar movimiento con throttle (20Hz) y paquete compacto
@@ -1086,6 +1181,9 @@
         function startGame() {
             gameState = 'PLAYING';
             player.hp = 100;
+            player.vx = 0;
+            player.vy = 0;
+            gyroCalibrated = false; // Recalibrar ángulo cómodo al iniciar partida
             bullets = [];
             CTX.fillStyle = '#000';
             CTX.fillRect(0, 0, W, H);
