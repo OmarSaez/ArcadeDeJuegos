@@ -39,13 +39,12 @@
         }
 
         .menu-screen {
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(0, 0, 0, 0.9);
             padding: 20px;
             border-radius: 10px;
             border: 2px solid #0ff;
             text-align: center;
             pointer-events: auto;
-            backdrop-filter: blur(5px);
             box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
         }
 
@@ -163,29 +162,22 @@
         }
 
         @keyframes criticalPulse {
-            0% {
-                box-shadow: 0 0 0 #f00;
-                border-color: #555;
+            0%, 100% {
+                opacity: 0.75;
                 transform: translateX(-50%) scale(1);
             }
 
             50% {
-                box-shadow: 0 0 10px #f00;
-                /* Reducido de 20px */
-                border-color: #f00;
+                opacity: 1;
                 transform: translateX(-50%) scale(1.05);
-            }
-
-            100% {
-                box-shadow: 0 0 0 #f00;
-                border-color: #555;
-                transform: translateX(-50%) scale(1);
             }
         }
 
         .critical {
+            border-color: #f00 !important;
+            box-shadow: 0 0 10px #f00;
             animation: criticalPulse 0.5s infinite;
-            /* Mas lento (0.2 -> 0.5) */
+            will-change: transform, opacity;
         }
 
         .event-text {
@@ -240,13 +232,11 @@
 
         @keyframes pulseText {
             from {
-                opacity: 0.7;
-                filter: brightness(0.8);
+                opacity: 0.65;
             }
 
             to {
                 opacity: 1;
-                filter: brightness(1.2);
             }
         }
     </style>
@@ -346,10 +336,43 @@
     <script src="../../sounds.js"></script>
     <script>
         if (window.ArcadeAudio) ArcadeAudio.bindUI();
-        // --- CONSTANTES ---
+        // --- CONSTANTES Y CACHE DOM ---
         const CANVAS = document.getElementById('game-canvas');
-        const CTX = CANVAS.getContext('2d');
+        const CTX = CANVAS.getContext('2d', { alpha: false });
+        const DOM = {
+            healthBar: document.getElementById('health-bar'),
+            healthFill: document.getElementById('health-fill'),
+            bonusTimer: document.getElementById('bonus-timer'),
+            eventScore: document.getElementById('event-score-display'),
+            eventOverlay: document.getElementById('event-overlay'),
+            eventTitle: document.getElementById('event-title'),
+            eventReward: document.getElementById('event-reward'),
+            eventDesc: document.getElementById('event-desc'),
+            eventCount: document.getElementById('event-count')
+        };
         let W, H;
+
+        // Sprite pre-renderizado para el brillo del rival (evita createRadialGradient cada frame)
+        const enemyGlowCanvas = document.createElement('canvas');
+        const enemyGlowCtx = enemyGlowCanvas.getContext('2d');
+        let enemyGlowColor = '';
+        let enemyGlowRadius = 0;
+
+        function updateEnemyGlowSprite() {
+            const r = Math.max(16, Math.round(W * 0.1));
+            if (enemyGlowColor === enemy.color && enemyGlowRadius === r) return;
+            enemyGlowColor = enemy.color;
+            enemyGlowRadius = r;
+            const size = r * 2;
+            enemyGlowCanvas.width = size;
+            enemyGlowCanvas.height = size;
+            enemyGlowCtx.clearRect(0, 0, size, size);
+            const grad = enemyGlowCtx.createRadialGradient(r, r, 2, r, r, r);
+            grad.addColorStop(0, enemy.color);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            enemyGlowCtx.fillStyle = grad;
+            enemyGlowCtx.fillRect(0, 0, size, size);
+        }
 
         // --- ESTADO DEL JUEGO ---
         let gameState = 'MENU'; // MENU, WAITING, PLAYING, GAMEOVER
@@ -399,7 +422,8 @@
         // Rival (Fantasma)
         const enemy = {
             x: 0.5,
-            y: 0.2, // El rival aparece "arriba" en espejo? No, solo mostramos su sombra si queremos
+            targetX: 0.5,
+            y: 0.2,
             active: false,
             color: '#ff00ff' // Magenta
         };
@@ -413,6 +437,9 @@
             CANVAS.width = W;
             CANVAS.height = H;
             player.widthPx = W * player.width;
+            CTX.fillStyle = '#000';
+            CTX.fillRect(0, 0, W, H);
+            updateEnemyGlowSprite();
         }
         window.addEventListener('resize', resize);
         resize();
@@ -538,15 +565,38 @@
             }
         }
 
-        function updateBonuses() {
+        // --- PROTOCOLO DE RED COMPACTO ---
+        const PKT = {
+            MOVE: 0,        // [0, xInt]
+            BULLET: 1,      // [1, xInt, size, speedInt]
+            HIT: 2,         // [2]
+            SYNC_MODE: 3,   // [3, 0|1]
+            EVENT_START: 4, // [4, mgIdx, bnIdx, seed]
+            EVENT_WIN: 5,   // [5, bnIdx]
+            DEBUFF: 6,      // [6, bnIdx]
+            GAME_OVER: 7,   // [7]
+            RESTART: 8      // [8]
+        };
+        let lastMoveSentAt = 0;
+        const MOVE_SEND_INTERVAL_MS = 50; // Máx 20 paquetes/seg en vez de 60
+
+        function sendPacket(pkt) {
+            if (conn && conn.open) conn.send(pkt);
+        }
+
+        function updateBonuses(dt) {
             // Decrementar timers
             for (let key in player.bonuses) {
-                if (player.bonuses[key] > 0) player.bonuses[key]--;
+                if (player.bonuses[key] > 0) {
+                    player.bonuses[key] = Math.max(0, player.bonuses[key] - dt);
+                }
             }
 
             // Auto Fire
             if (player.bonuses.auto > 0) {
-                if (player.bonuses.auto % 6 === 0) shoot();
+                const prev = Math.floor((player.bonuses.auto + dt) / 6);
+                const curr = Math.floor(player.bonuses.auto / 6);
+                if (curr !== prev) shoot();
             }
         }
 
@@ -569,38 +619,41 @@
             // --- LÓGICA MODO NUEVO (EVENTOS) ---
             if (gameMode === 'new') {
                 updateEventManager();
-                updateBonuses();
-                updateBonusUI(); // Update the bonus timer UI
+                updateBonuses(dt);
+                updateBonusUI(dt);
             }
+
+            // Interpolar posición del rival para movimiento fluido con 20Hz de red
+            enemy.x += (enemy.targetX - enemy.x) * Math.min(1, 0.28 * dt);
 
             // Físicas Jugador (Inercia Gyro)
             if (gyroActive) {
-                player.x += player.vx;
-                player.vx *= 0.9; // Fricción
+                player.x += player.vx * dt;
+                player.vx *= Math.pow(0.9, dt); // Fricción independiente de FPS
 
                 // Limites
                 if (player.x < 0) { player.x = 0; player.vx = 0; }
                 if (player.x > 1) { player.x = 1; player.vx = 0; }
             }
 
-            // Networking: Enviar movimiento si cambió
-            if (Math.abs(player.x - (player.lastSentX || 0.5)) > 0.001) {
-                if (conn && conn.open) conn.send({ type: 'PLAYER_MOVE', x: player.x });
+            // Networking: Enviar movimiento con throttle (20Hz) y paquete compacto
+            const now = performance.now();
+            if (now - lastMoveSentAt >= MOVE_SEND_INTERVAL_MS && Math.abs(player.x - (player.lastSentX || 0.5)) > 0.005) {
+                sendPacket([PKT.MOVE, Math.round(player.x * 1000)]);
                 player.lastSentX = player.x;
+                lastMoveSentAt = now;
             }
 
             // Balas
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const b = bullets[i];
-                b.x += b.vx;
-                b.y += b.vy;
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
 
                 // 1. Bala mía sale de la pantalla por ARRIBA
                 if (b.isMine && b.y < -0.05) {
-                    // Enviar al rival (Incluyendo velocidad para sincronizar bonus)
-                    if (conn && conn.open) {
-                        conn.send({ type: 'INCOMING_BULLET', x: b.x, size: b.size, speed: Math.abs(b.vy) });
-                    }
+                    // Enviar al rival en formato compacto
+                    sendPacket([PKT.BULLET, Math.round(b.x * 1000), b.size, Math.round(Math.abs(b.vy) * 10000)]);
                     bullets.splice(i, 1);
                     continue;
                 }
@@ -640,7 +693,7 @@
                         if (window.ArcadeAudio) ArcadeAudio.hit();
 
                         // Enviar hit confirm al enemigo (por si tiene Robo de Vida)
-                        if (conn) conn.send({ type: 'HIT_CONFIRM' });
+                        sendPacket([PKT.HIT]);
 
                         bullets.splice(i, 1);
                         updateHealthUI();
@@ -656,94 +709,103 @@
         }
 
         function draw() {
-            // Fondo / Trail effect
-            CTX.shadowBlur = 0; // Resetear sombra para evitar artifacts (pantalla amarilla)
+            if (gameState !== 'PLAYING') return;
+
+            // Fondo / Trail effect (sin shadowBlur)
             CTX.fillStyle = 'rgba(0, 0, 0, 0.2)';
             CTX.fillRect(0, 0, W, H);
 
-            if (gameState !== 'PLAYING') return;
-
-            // Indicador Rival (Brillo sutil superior)
+            // Indicador Rival (Sprite pre-renderizado, 0 allocaciones por frame)
             if (conn && conn.open) {
+                if (enemyGlowColor !== enemy.color) updateEnemyGlowSprite();
                 const ex = enemy.x * W;
-                const r = W * 0.1; // Mas pequeño
-                const yOffset = -r * 0.6; // 60% afuera
-
-                const grad = CTX.createRadialGradient(ex, yOffset, 2, ex, yOffset, r);
-                grad.addColorStop(0, enemy.color);
-                grad.addColorStop(1, 'transparent');
-
-                CTX.save();
-                CTX.globalAlpha = 0.8; // Brillo 80%
-                CTX.globalCompositeOperation = 'screen';
-                CTX.fillStyle = grad;
-                CTX.beginPath();
-                CTX.arc(ex, yOffset, r, 0, Math.PI * 2);
-                CTX.fill();
-                CTX.restore();
+                const r = enemyGlowRadius;
+                const yOffset = -r * 0.6;
+                CTX.globalAlpha = 0.8;
+                CTX.drawImage(enemyGlowCanvas, ex - r, yOffset - r);
+                CTX.globalAlpha = 1;
             }
 
-            // Jugador
+            // Jugador (Triángulo con brillo geométrico en capas en vez de shadowBlur)
             const px = player.x * W;
             const py = player.y * H;
+            const scale = player.isGiant ? 2 : 1;
 
             CTX.fillStyle = player.color;
-            CTX.shadowBlur = 15; // Reducido de 20
-            CTX.shadowColor = player.color;
 
-            // Dibujar nave (Triángulo)
-            const scale = player.isGiant ? 2 : 1;
+            // Halo exterior suave (reemplaza shadowBlur=15)
+            CTX.globalAlpha = 0.22;
+            CTX.beginPath();
+            CTX.moveTo(px, py - (26 * scale));
+            CTX.lineTo(px - (21 * scale), py + (24 * scale));
+            CTX.lineTo(px + (21 * scale), py + (24 * scale));
+            CTX.fill();
+
+            // Halo medio
+            CTX.globalAlpha = 0.4;
+            CTX.beginPath();
+            CTX.moveTo(px, py - (23 * scale));
+            CTX.lineTo(px - (18 * scale), py + (22 * scale));
+            CTX.lineTo(px + (18 * scale), py + (22 * scale));
+            CTX.fill();
+
+            // Nave sólida
+            CTX.globalAlpha = 1;
             CTX.beginPath();
             CTX.moveTo(px, py - (20 * scale));
             CTX.lineTo(px - (15 * scale), py + (20 * scale));
             CTX.lineTo(px + (15 * scale), py + (20 * scale));
             CTX.fill();
-            CTX.shadowBlur = 0;
 
-            // Balas
-            bullets.forEach(b => {
+            // Balas (sin shadowBlur; glow geométrico para balas grandes)
+            const bLen = bullets.length;
+            for (let i = 0; i < bLen; i++) {
+                const b = bullets[i];
+                const bx = b.x * W;
+                const by = b.y * H;
+                const r = b.size * 6;
                 CTX.fillStyle = b.color;
 
-                // Optimización: Sombra solo si es grande/especial
                 if (b.size > 1) {
-                    CTX.shadowBlur = 10;
-                    CTX.shadowColor = b.color;
-                } else {
-                    CTX.shadowBlur = 0; // Sin sombra para balas comunes (mejora FPS)
+                    CTX.globalAlpha = 0.28;
+                    CTX.beginPath();
+                    CTX.arc(bx, by, r + 7, 0, Math.PI * 2);
+                    CTX.fill();
+                    CTX.globalAlpha = 1;
                 }
 
                 CTX.beginPath();
-                // Bala Gigante (size 1 -> r=6, size 3 -> r=18)
-                let r = b.size * 6;
-                CTX.arc(b.x * W, b.y * H, r, 0, Math.PI * 2);
+                CTX.arc(bx, by, r, 0, Math.PI * 2);
                 CTX.fill();
-                CTX.shadowBlur = 0;
-            });
+            }
 
             // Efectos Visuales Bonus
             if (player.bonuses.shield > 0) {
                 CTX.strokeStyle = '#0ff';
                 CTX.lineWidth = 3;
                 CTX.beginPath();
-                CTX.arc(player.x * W, player.y * H, 40, 0, Math.PI * 2);
+                CTX.arc(px, py, 40, 0, Math.PI * 2);
                 CTX.stroke();
             }
+
             // Dibujar Eventos
             if (currentEvent && currentEvent.active) {
                 drawEvent();
             }
         }
 
-        function gameLoop() {
-            update();
+        let lastFrameTime = performance.now();
+        function gameLoop(now) {
+            const elapsed = now - lastFrameTime;
+            lastFrameTime = now;
+            // Normalizado a 60fps (1.0 = 16.67ms), acotado para evitar saltos al cambiar de pestaña
+            const dt = Math.min(elapsed / 16.6667, 2.5);
+
+            update(dt);
             draw();
             requestAnimationFrame(gameLoop);
-
-            // Sync Posición (Opcional, para ver 'fantasma' o solo para lógica de red)
-            // Por ahora DUAL clásico no muestra al rival, solo las balas que llegan.
-            // Asi que ahorramos red.
         }
-        gameLoop();
+        requestAnimationFrame(gameLoop);
 
         function updateHealthUI() {
             const fill = document.getElementById('health-fill');
@@ -818,7 +880,7 @@
                 title.innerText = "DERROTA";
                 title.style.color = "#f00";
                 // Avisar al otro que ganó
-                if (conn) conn.send({ type: 'GAME_OVER_YOU_WIN' });
+                sendPacket([PKT.GAME_OVER]);
             }
         }
 
@@ -829,7 +891,7 @@
             updateHealthUI();
 
             // Enviar solicitud de reinicio
-            if (conn) conn.send({ type: 'REQUEST_RESTART' });
+            sendPacket([PKT.RESTART]);
 
             // Esperar confirmación o reiniciar directo?
             // Vamos a reiniciar directo y esperar que el otro acepte
@@ -915,43 +977,40 @@
 
                 // HOST: Sincronizar Modo de Juego con el Cliente
                 if (isHost) {
-                    conn.send({ type: 'SYNC_MODE', mode: gameMode });
+                    sendPacket([PKT.SYNC_MODE, gameMode === 'new' ? 1 : 0]);
                 }
             });
 
             conn.on('data', (data) => {
-                switch (data.type) {
-                    case 'SYNC_MODE':
-                        gameMode = data.mode;
-                        console.log("Modo sincronizado:", gameMode);
+                if (!Array.isArray(data)) return;
+                switch (data[0]) {
+                    case PKT.SYNC_MODE:
+                        gameMode = data[1] === 1 ? 'new' : 'classic';
                         break;
-                    case 'PLAYER_MOVE':
-                        // Movimiento rival espejado
-                        enemy.x = 1.0 - data.x;
+                    case PKT.MOVE:
+                        // Movimiento rival espejado (interpolado en update)
+                        enemy.targetX = 1.0 - (data[1] / 1000);
                         break;
-                    case 'INCOMING_BULLET':
-                        // Espejo de X: Si rival disparó en 0.2, aquí entra en 0.2 o 0.8?
-                        // Si estamos frente a frente, mi derecha es tu izquierda.
-                        // Así que x = 1.0 - data.x
-                        spawnEnemyBullet(1.0 - data.x, data.size, data.speed);
+                    case PKT.BULLET:
+                        spawnEnemyBullet(1.0 - (data[1] / 1000), data[2], data[3] / 10000);
                         break;
-                    case 'EVENT_START':
+                    case PKT.EVENT_START: {
                         gameMode = 'new'; // Asegurar modo
-                        startEventSequence(data.minigameId, data.bonusId, data.eventSeed);
+                        const mgObj = MINIGAME_TYPES[data[1]];
+                        const bnObj = BONUS_TYPES[data[2]];
+                        if (mgObj && bnObj) startEventSequence(mgObj.id, bnObj.id, data[3]);
                         break;
-                    case 'EVENT_WIN':
+                    }
+                    case PKT.EVENT_WIN: {
                         // El otro ganó el evento
                         endEvent(false); // Detener minijuego inmediatamente
 
                         // Mostrar aviso "RIVAL GANÓ"
-                        const title = document.getElementById('event-title');
-                        const overlay = document.getElementById('event-overlay');
-
-                        let bName = "BONUS";
-                        if (data.bonusId) {
-                            const bOb = BONUS_TYPES.find(b => b.id === data.bonusId);
-                            if (bOb) bName = bOb.name;
-                        }
+                        const title = DOM.eventTitle;
+                        const overlay = DOM.eventOverlay;
+                        const bObj = BONUS_TYPES[data[1]];
+                        const bName = bObj ? bObj.name : "BONUS";
+                        const bonusId = bObj ? bObj.id : null;
 
                         title.innerText = "RIVAL GANÓ: " + bName;
                         title.style.color = "#f00";
@@ -964,30 +1023,28 @@
                             title.innerText = "¡EVENTO DE BONUS!";
                             title.style.color = "#fff";
 
-                            if (data.bonusId) {
-                                const bObj = BONUS_TYPES.find(b => b.id === data.bonusId);
-                                if (bObj && bObj.duration > 0) {
-                                    let txt = `RIVAL: ${bObj.name}`;
-                                    let col = '#ff0';
-                                    if (['DOUBLE', 'BIG', 'SHOTGUN', 'AUTO', 'FAST', 'VAMP'].includes(data.bonusId)) {
-                                        txt = "¡SOBREVIVE!";
-                                        col = '#f00';
-                                    } else if (data.bonusId === 'GIANT') {
-                                        txt = "ERES GIGANTE";
-                                        col = '#f00';
-                                    } else if (data.bonusId === 'EMPTY') {
-                                        txt = "¡SIN MUNICIÓN!";
-                                        col = '#f00';
-                                    } else if (data.bonusId === 'BROKEN') {
-                                        txt = "¡ARMA ROTA!";
-                                        col = '#f00';
-                                    }
-                                    startBonusUI(bObj.duration, txt, col);
+                            if (bObj && bObj.duration > 0) {
+                                let txt = `RIVAL: ${bObj.name}`;
+                                let col = '#ff0';
+                                if (['DOUBLE', 'BIG', 'SHOTGUN', 'AUTO', 'FAST', 'VAMP'].includes(bonusId)) {
+                                    txt = "¡SOBREVIVE!";
+                                    col = '#f00';
+                                } else if (bonusId === 'GIANT') {
+                                    txt = "ERES GIGANTE";
+                                    col = '#f00';
+                                } else if (bonusId === 'EMPTY') {
+                                    txt = "¡SIN MUNICIÓN!";
+                                    col = '#f00';
+                                } else if (bonusId === 'BROKEN') {
+                                    txt = "¡ARMA ROTA!";
+                                    col = '#f00';
                                 }
+                                startBonusUI(bObj.duration, txt, col);
                             }
                         }, 3000);
                         break;
-                    case 'HIT_CONFIRM':
+                    }
+                    case PKT.HIT:
                         // Le di al enemigo
                         matchStats.hits++;
                         if (window.ArcadeAudio) ArcadeAudio.place();
@@ -999,26 +1056,25 @@
                             updateHealthUI();
                         }
                         break;
-                    case 'APPLY_DEBUFF':
-                        // Buscar duración real desde la configuración
-                        let debDuration = 10; // Default
-                        const debObj = BONUS_TYPES.find(b => b.id === data.debuff);
-                        if (debObj) debDuration = debObj.duration;
+                    case PKT.DEBUFF: {
+                        const debObj = BONUS_TYPES[data[1]];
+                        const debDuration = debObj ? debObj.duration : 10;
+                        const debId = debObj ? debObj.id : '';
 
-                        if (data.debuff === 'GIANT') {
+                        if (debId === 'GIANT') {
                             player.isGiant = true;
-                            // Resetear despues de duración configurada
                             setTimeout(() => { player.isGiant = false; }, debDuration * 1000);
-                        } else if (data.debuff === 'EMPTY') {
+                        } else if (debId === 'EMPTY') {
                             player.bonuses.jammed = debDuration * 60;
-                        } else if (data.debuff === 'BROKEN') {
+                        } else if (debId === 'BROKEN') {
                             player.bonuses.broken = debDuration * 60;
                         }
                         break;
-                    case 'GAME_OVER_YOU_WIN':
+                    }
+                    case PKT.GAME_OVER:
                         gameOver(true);
                         break;
-                    case 'REQUEST_RESTART':
+                    case PKT.RESTART:
                         startGame(); // Reiniciar si el otro lo pide
                         break;
                 }
@@ -1031,6 +1087,9 @@
             gameState = 'PLAYING';
             player.hp = 100;
             bullets = [];
+            CTX.fillStyle = '#000';
+            CTX.fillRect(0, 0, W, H);
+            updateEnemyGlowSprite();
             updateHealthUI();
 
             // Ocultar UI overlay
@@ -1208,8 +1267,10 @@
 
             const eventSeed = Math.floor(Math.random() * 10000);
 
-            // Avisar a red
-            if (conn) conn.send({ type: 'EVENT_START', minigameId: mg.id, bonusId: bonus.id, eventSeed: eventSeed });
+            // Avisar a red en formato compacto (índices en vez de strings)
+            const mgIdx = MINIGAME_TYPES.findIndex(m => m.id === mg.id);
+            const bnIdx = BONUS_TYPES.findIndex(b => b.id === bonus.id);
+            sendPacket([PKT.EVENT_START, mgIdx, bnIdx, eventSeed]);
 
             // Iniciar local
             startEventSequence(mg.id, bonus.id, eventSeed);
@@ -1348,12 +1409,9 @@
 
                     const dx = b.x - t.x;
                     const dy = b.y - t.y;
-                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    const rSum = t.r + 0.01; // 0.01 margen bala
 
-                    // Radio objetivo (Orbe o Nucleo)
-                    const radius = (currentEvent.type === 'CORE') ? t.r : t.r;
-
-                    if (dist < radius + 0.01) { // 0.01 margen bala
+                    if (dx * dx + dy * dy < rSum * rSum) {
                         hit = true;
                         if (window.ArcadeAudio) ArcadeAudio.coin();
 
@@ -1410,39 +1468,47 @@
                 }
             } else if (currentEvent.type === 'CORE') {
                 const t = currentEvent.targets[0];
-                CTX.fillStyle = '#ff0000'; // Rojo nucleo
-                CTX.shadowColor = '#ff4444';
-                CTX.shadowBlur = 20;
+                const cx = t.x * W;
+                const cr = t.r * W;
 
+                // Glow geométrico (sin shadowBlur)
+                CTX.fillStyle = 'rgba(255, 68, 68, 0.3)';
                 CTX.beginPath();
-                CTX.arc(t.x * W, t.y * H, t.r * W, 0, Math.PI, true); // Medio circulo superior? no, PI a 2PI es arriba.
-                // 0 es derecha, PI es izquierda. Arc dibuja clockwise.
-                // Queremos semicirculo abajo de la linea base?
-                // Vamos a dibujar circulo completo cortado por borde pantalla mejor
-                CTX.arc(t.x * W, 0, t.r * W, 0, Math.PI * 2); // Centrado en borde superior
+                CTX.arc(cx, 0, cr + 14, 0, Math.PI * 2);
+                CTX.fill();
+
+                CTX.fillStyle = '#ff0000'; // Rojo nucleo
+                CTX.beginPath();
+                CTX.arc(cx, 0, cr, 0, Math.PI * 2); // Centrado en borde superior
                 CTX.fill();
 
                 // Texto HP
                 CTX.fillStyle = '#fff';
-                CTX.shadowBlur = 0;
                 CTX.font = "bold 20px Orbitron";
                 CTX.textAlign = "center";
-                CTX.fillText((t.hp).toString(), t.x * W, (t.r * W) + 30);
+                CTX.fillText((t.hp).toString(), cx, cr + 30);
             } else if (currentEvent.type === 'TARGET') {
                 if (currentEvent.targets.length > 0) {
                     const t = currentEvent.targets[0];
-                    CTX.fillStyle = '#00ff00'; // Neon Green
-                    CTX.shadowColor = '#00ff00';
-                    CTX.shadowBlur = 10; // Reducido de 20
+                    const tx = t.x * W;
+                    const ty = t.y * H;
+                    const tr = t.r * W;
+
+                    // Glow geométrico (sin shadowBlur)
+                    CTX.fillStyle = 'rgba(0, 255, 0, 0.28)';
                     CTX.beginPath();
-                    CTX.arc(t.x * W, t.y * H, t.r * W, 0, Math.PI * 2);
+                    CTX.arc(tx, ty, tr + 8, 0, Math.PI * 2);
+                    CTX.fill();
+
+                    CTX.fillStyle = '#00ff00'; // Neon Green
+                    CTX.beginPath();
+                    CTX.arc(tx, ty, tr, 0, Math.PI * 2);
                     CTX.fill();
 
                     // Centro blanco
                     CTX.fillStyle = '#fff';
-                    CTX.shadowBlur = 10;
                     CTX.beginPath();
-                    CTX.arc(t.x * W, t.y * H, t.r * W * 0.5, 0, Math.PI * 2);
+                    CTX.arc(tx, ty, tr * 0.5, 0, Math.PI * 2);
                     CTX.fill();
                 }
             }
@@ -1463,7 +1529,8 @@
             currentEvent.active = false;
 
             // Enviar VICTORIA al rival inmediatamente para que pare su juego
-            if (conn) conn.send({ type: 'EVENT_WIN', bonusId: bonusId });
+            const bnIdx = BONUS_TYPES.findIndex(b => b.id === bonusId);
+            sendPacket([PKT.EVENT_WIN, bnIdx]);
 
             // Detener lógica evento local (esto pone currentEvent = null)
             endEvent(true);
@@ -1508,14 +1575,9 @@
                 else if (id === 'SHOTGUN') player.bonuses.shotgun = durationFrames;
                 else if (id === 'AUTO') player.bonuses.auto = durationFrames;
                 else if (id === 'FAST') player.bonuses.rapid = durationFrames;
-                else if (id === 'GIANT') {
-                    if (conn) conn.send({ type: 'APPLY_DEBUFF', debuff: 'GIANT' });
-                }
-                else if (id === 'EMPTY') {
-                    if (conn) conn.send({ type: 'APPLY_DEBUFF', debuff: 'EMPTY' });
-                }
-                else if (id === 'BROKEN') {
-                    if (conn) conn.send({ type: 'APPLY_DEBUFF', debuff: 'BROKEN' });
+                else if (id === 'GIANT' || id === 'EMPTY' || id === 'BROKEN') {
+                    const debIdx = BONUS_TYPES.findIndex(b => b.id === id);
+                    sendPacket([PKT.DEBUFF, debIdx]);
                 }
 
                 // Iniciar UI Timer propio
@@ -1530,23 +1592,34 @@
             }
         }
 
+        let lastBonusSec = -1;
+        let bonusTimerVisible = false;
+
         function startBonusUI(seconds, text, color) {
             activeTimer.frames = seconds * 60;
             activeTimer.text = text;
             activeTimer.color = color;
+            lastBonusSec = -1;
+            DOM.bonusTimer.style.color = color;
+            DOM.bonusTimer.style.textShadow = `0 0 12px ${color}`;
         }
 
-        function updateBonusUI() {
+        function updateBonusUI(dt) {
             if (activeTimer.frames > 0) {
-                activeTimer.frames--;
-                const seconds = Math.ceil(activeTimer.frames / 60);
-                const el = document.getElementById('bonus-timer');
-                el.style.display = 'block';
-                el.style.color = activeTimer.color;
-                el.style.textShadow = `0 0 20px ${activeTimer.color}`;
-                el.innerText = `${activeTimer.text}\n${seconds}s`;
-            } else {
-                document.getElementById('bonus-timer').style.display = 'none';
+                activeTimer.frames -= dt;
+                const seconds = Math.max(0, Math.ceil(activeTimer.frames / 60));
+                if (!bonusTimerVisible) {
+                    DOM.bonusTimer.style.display = 'block';
+                    bonusTimerVisible = true;
+                }
+                if (seconds !== lastBonusSec) {
+                    lastBonusSec = seconds;
+                    DOM.bonusTimer.innerText = `${activeTimer.text}\n${seconds}s`;
+                }
+            } else if (bonusTimerVisible) {
+                DOM.bonusTimer.style.display = 'none';
+                bonusTimerVisible = false;
+                lastBonusSec = -1;
             }
         }
 
