@@ -577,18 +577,32 @@
             document.getElementById('gyro-control-box').style.display = 'block';
         }
 
-        // Fallback Mouse/Touch Drag
-        CANVAS.addEventListener('pointermove', (e) => {
-            if (!gyroActive) {
-                player.x = Math.max(0.05, Math.min(0.95, e.clientX / W));
-                player.y = Math.max(0.2, Math.min(0.92, e.clientY / H));
-            }
-        });
+        // Control Multi-touch y Mouse (evita que un 2do dedo al disparar teletransporte la nave)
+        let movePointerId = null;
 
-        // Disparo: Tap en pantalla
         CANVAS.addEventListener('pointerdown', (e) => {
+            if (e.pointerType !== 'mouse' && movePointerId === null) {
+                movePointerId = e.pointerId;
+            }
             if (gameState === 'PLAYING') shoot();
         });
+
+        CANVAS.addEventListener('pointermove', (e) => {
+            if (gyroActive) return;
+            // En táctil, solo mueve la nave el dedo asignado al movimiento
+            if (e.pointerType !== 'mouse' && e.pointerId !== movePointerId) return;
+
+            player.x = Math.max(0.05, Math.min(0.95, e.clientX / W));
+            player.y = Math.max(0.2, Math.min(0.92, e.clientY / H));
+        });
+
+        function releaseMovePointer(e) {
+            if (e.pointerId === movePointerId) {
+                movePointerId = null;
+            }
+        }
+        window.addEventListener('pointerup', releaseMovePointer);
+        window.addEventListener('pointercancel', releaseMovePointer);
 
         // Evitar zoom por toques rápidos en iPhone durante la partida
         CANVAS.addEventListener('touchstart', (e) => {
@@ -1183,6 +1197,7 @@
             player.hp = 100;
             player.vx = 0;
             player.vy = 0;
+            movePointerId = null;
             gyroCalibrated = false; // Recalibrar ángulo cómodo al iniciar partida
             bullets = [];
             CTX.fillStyle = '#000';
