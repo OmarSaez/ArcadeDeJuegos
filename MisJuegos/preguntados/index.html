@@ -913,6 +913,58 @@
             border-color: #4ade80;
             color: #bbf7d0;
         }
+        .life-btn.used-round,
+        .life-btn.used-round:disabled {
+            border: 2px solid #fbbf24;
+            background: rgba(251, 191, 36, 0.16);
+            color: #fde047;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.2);
+            opacity: 0.88;
+        }
+
+        /* ANIMACIÓN RÁPIDA DE COMODÍN (1 SEGUNDO) */
+        .lifeline-fx-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 110;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .lifeline-fx-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 18px 28px;
+            border-radius: 24px;
+            background: rgba(10, 17, 34, 0.9);
+            border: 2.5px solid #fbbf24;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75), 0 0 32px rgba(251, 191, 36, 0.55);
+            backdrop-filter: blur(8px);
+        }
+        .lifeline-fx-overlay.active .lifeline-fx-badge {
+            animation: lifelinePop1s 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .lifeline-fx-icon {
+            font-size: clamp(3.4rem, 9vw, 4.8rem);
+            line-height: 1;
+            filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.65));
+        }
+        .lifeline-fx-label {
+            font-weight: 900;
+            font-size: 1.05rem;
+            color: #fde047;
+            letter-spacing: 0.5px;
+        }
+        @keyframes lifelinePop1s {
+            0%   { opacity: 0; transform: scale(0.45) translateY(14px); }
+            18%  { opacity: 1; transform: scale(1.14) translateY(0); }
+            34%  { opacity: 1; transform: scale(1) translateY(0); }
+            75%  { opacity: 1; transform: scale(1.04) translateY(-4px); }
+            100% { opacity: 0; transform: scale(1.22) translateY(-18px); }
+        }
 
         /* AVISO INLINE PARA FALLO INDIVIDUAL MIENTRAS OTROS ROBAN */
         .inline-wait-banner {
@@ -1232,6 +1284,7 @@
                         </div>
                         <ul class="crowns-info-list">
                             <li><strong>Cómo ganarlas:</strong> Acertando una casilla <strong>👑 Corona (x2)</strong> o logrando una <strong>racha de 3 aciertos seguidos</strong>.</li>
+                            <li><strong>Comodín extra:</strong> Cada corona nueva te suma <strong>+1 comodín aleatorio</strong>.</li>
                             <li><strong>Bonus activo:</strong> Cada corona te da <strong>+10% de puntos</strong> en tus aciertos (hasta <strong>+60%</strong>).</li>
                             <li><strong>Colección completa:</strong> Conseguir las <strong>6/6</strong> otorga <strong>+300 pts</strong> extra al final.</li>
                         </ul>
@@ -1290,6 +1343,14 @@
                     <strong id="inline-wait-title">Aviso</strong>
                     <small id="inline-wait-sub"></small>
                 </div>
+            </div>
+        </div>
+
+        <!-- ANIMACIÓN RÁPIDA DE COMODÍN USADO -->
+        <div id="lifeline-fx-overlay" class="lifeline-fx-overlay hidden" aria-hidden="true">
+            <div class="lifeline-fx-badge">
+                <span id="lifeline-fx-icon" class="lifeline-fx-icon">💣</span>
+                <span id="lifeline-fx-label" class="lifeline-fx-label">50/50</span>
             </div>
         </div>
 
@@ -1886,6 +1947,7 @@
             eliminatedOpts: [],
             doubleArmedLocal: false,
             shieldArmedLocal: false,
+            usedLifelinesThisQ: { '5050': false, 'time': false, 'special': false },
             lifelines: { '5050': 2, 'time': 2, 'special': 2 }
         };
 
@@ -2527,6 +2589,7 @@
             matchState.eliminatedOpts = [];
             matchState.doubleArmedLocal = false;
             matchState.shieldArmedLocal = false;
+            matchState.usedLifelinesThisQ = { '5050': false, 'time': false, 'special': false };
 
             Object.values(matchState.players).forEach(p => {
                 p.attemptedThisQ = false;
@@ -2620,16 +2683,106 @@
         // =========================================================================
         // COMODINES (50/50, +10s, DOBLE OPORTUNIDAD / ESCUDO)
         // =========================================================================
+        function getLifelineLabel(kind) {
+            if (kind === '5050') return '💣 50/50';
+            if (kind === 'time') return '❄️ +10s';
+            return currentMode === 'competitive' ? '🛡️ Escudo' : '🔄 Doble';
+        }
+
+        function pickRandomLifelineKind() {
+            const kinds = ['5050', 'time', 'special'];
+            return kinds[Math.floor(Math.random() * kinds.length)];
+        }
+
+        function resolveCrownAndStreakReward(crownsArr, currentCat, streak, isCrownQ, allowLifeline = true) {
+            const hitStreak = streak > 0 && streak % 3 === 0;
+            if (!isCrownQ && !hitStreak) {
+                return { earnedCrown: false, earnedCat: null, bonusLifelineKind: null };
+            }
+
+            let earnedCat = null;
+            if (!crownsArr.includes(currentCat)) {
+                earnedCat = currentCat;
+            } else {
+                const missing = CAT_KEYS.filter(k => !crownsArr.includes(k));
+                if (missing.length > 0) {
+                    earnedCat = missing[Math.floor(Math.random() * missing.length)];
+                }
+            }
+
+            let earnedCrown = false;
+            if (earnedCat) {
+                crownsArr.push(earnedCat);
+                earnedCrown = true;
+            }
+
+            const bonusLifelineKind = (allowLifeline && (earnedCrown || hitStreak))
+                ? pickRandomLifelineKind()
+                : null;
+
+            return { earnedCrown, earnedCat, bonusLifelineKind };
+        }
+
+        function formatRewardSuffix(earnedCrown, earnedCat, bonusLifelineKind, currentCat) {
+            if (!earnedCrown && !bonusLifelineKind) return '';
+            const lifeTxt = bonusLifelineKind ? ` +1 ${getLifelineLabel(bonusLifelineKind)}` : '';
+            if (earnedCrown) {
+                const catIcon = (earnedCat && earnedCat !== currentCat && CATEGORIES[earnedCat])
+                    ? ` ${CATEGORIES[earnedCat].icon}`
+                    : '';
+                return ` • 👑${catIcon}${lifeTxt}`;
+            }
+            return ` • 🔥${lifeTxt}`;
+        }
+
+        let lifelineFxTimer = null;
+        function triggerLifelineAnimation(kind, userNick) {
+            const ov = document.getElementById('lifeline-fx-overlay');
+            const iconEl = document.getElementById('lifeline-fx-icon');
+            const labelEl = document.getElementById('lifeline-fx-label');
+            if (!ov || !iconEl || !labelEl) return;
+
+            let icon = '💣';
+            let label = '50/50';
+            if (kind === 'time') {
+                icon = '❄️';
+                label = '+10s';
+            } else if (kind === 'special') {
+                if (currentMode === 'competitive') {
+                    icon = '🛡️';
+                    label = 'Escudo';
+                } else {
+                    icon = '🔄';
+                    label = 'Doble';
+                }
+            }
+
+            iconEl.innerText = icon;
+            labelEl.innerText = userNick ? `${label} • ${userNick}` : label;
+
+            clearTimeout(lifelineFxTimer);
+            ov.classList.remove('hidden', 'active');
+            void ov.offsetWidth;
+            ov.classList.add('active');
+            lifelineFxTimer = setTimeout(() => {
+                ov.classList.remove('active');
+                ov.classList.add('hidden');
+            }, 1000);
+        }
+
         function updateLifelineButtons() {
             const b50 = document.getElementById('life-5050');
             const bTime = document.getElementById('life-time');
             const bSpec = document.getElementById('life-special');
+            const used = matchState.usedLifelinesThisQ || {};
 
             b50.innerText = `💣 50/50 (${matchState.lifelines['5050']})`;
-            b50.disabled = matchState.lifelines['5050'] <= 0 || matchState.qResolved;
+            b50.classList.toggle('used-round', !!used['5050']);
+            b50.disabled = matchState.lifelines['5050'] <= 0 || matchState.qResolved || !!used['5050'];
 
             bTime.innerText = `❄️ +10s (${matchState.lifelines['time']})`;
-            bTime.disabled = matchState.lifelines['time'] <= 0 || matchState.qResolved;
+            bTime.classList.toggle('used-round', !!used['time']);
+            bTime.disabled = matchState.lifelines['time'] <= 0 || matchState.qResolved || !!used['time'];
 
             if (currentMode === 'competitive') {
                 bSpec.innerText = matchState.shieldArmedLocal
@@ -2642,15 +2795,19 @@
                     : `🔄 Doble (${matchState.lifelines['special']})`;
                 bSpec.classList.toggle('armed', matchState.doubleArmedLocal);
             }
-            bSpec.disabled = matchState.lifelines['special'] <= 0 || matchState.qResolved || matchState.doubleArmedLocal || matchState.shieldArmedLocal;
+            bSpec.classList.toggle('used-round', !!used['special']);
+            bSpec.disabled = matchState.lifelines['special'] <= 0 || matchState.qResolved || matchState.doubleArmedLocal || matchState.shieldArmedLocal || !!used['special'];
         }
 
         function useLifeline(kind) {
             if (!gameActive || matchState.qResolved || matchState.lifelines[kind] <= 0) return;
             if (matchState.players[myId]?.attemptedThisQ) return;
+            if (matchState.usedLifelinesThisQ?.[kind]) return;
 
             matchState.lifelines[kind]--;
+            matchState.usedLifelinesThisQ[kind] = true;
             if (window.ArcadeAudio) ArcadeAudio.click();
+            triggerLifelineAnimation(kind);
 
             if (kind === '5050') {
                 const wrongIndices = [0, 1, 2, 3].filter(i => i !== matchState.currentQ.a && !matchState.eliminatedOpts.includes(i));
@@ -2662,14 +2819,14 @@
                     if (btn) btn.classList.add('eliminated');
                 }
                 if (currentMode === 'coop' && isOnlineRoom) {
-                    const msg = { type: 'COOP_LIFELINE_5050', eliminated: matchState.eliminatedOpts };
+                    const msg = { type: 'COOP_LIFELINE_5050', eliminated: matchState.eliminatedOpts, byId: myId, byNick: myNick };
                     if (isHost) hostBroadcast(msg);
                     else if (hostConn && hostConn.open) hostConn.send(msg);
                 }
             } else if (kind === 'time') {
                 matchState.qTimeLeft += 10;
                 if (currentMode === 'coop' && isOnlineRoom) {
-                    const msg = { type: 'COOP_LIFELINE_TIME', add: 10 };
+                    const msg = { type: 'COOP_LIFELINE_TIME', add: 10, byId: myId, byNick: myNick };
                     if (isHost) hostBroadcast(msg);
                     else if (hostConn && hostConn.open) hostConn.send(msg);
                 }
@@ -2755,16 +2912,18 @@
                 me.score += pts;
                 me.streak++;
                 me.correct++;
-                if ((matchState.isCrownQ || me.streak % 3 === 0) && !me.crowns.includes(matchState.currentCat)) {
-                    me.crowns.push(matchState.currentCat);
+                const reward = resolveCrownAndStreakReward(me.crowns, matchState.currentCat, me.streak, matchState.isCrownQ, true);
+                if (reward.bonusLifelineKind) {
+                    matchState.lifelines[reward.bonusLifelineKind] = (matchState.lifelines[reward.bonusLifelineKind] || 0) + 1;
                 }
+                const crownBonusText = formatRewardSuffix(reward.earnedCrown, reward.earnedCat, reward.bonusLifelineKind, matchState.currentCat);
                 if (window.ArcadeAudio) ArcadeAudio.coin();
                 showResultModal({
                     icon: '✅',
                     who: me.nick,
                     chosenLabel: `${letters[optionIdx]} - ${q.options[optionIdx]}`,
                     correctLabel: '',
-                    ptsText: `+${pts} pts`,
+                    ptsText: `+${pts} pts${crownBonusText}`,
                     fact: q.fact,
                     borderColor: '#4ade80'
                 });
@@ -2809,6 +2968,8 @@
             let pts = 0;
             let penaltyApplied = 0;
             let earnedCrown = false;
+            let earnedCat = null;
+            let bonusLifelineKind = null;
             const picker = matchState.players[pickerId];
             if (isCorrect) {
                 const totalDur = matchState.qTotalDuration || 20;
@@ -2821,10 +2982,10 @@
                     picker.score += pts;
                     picker.correct++;
                 }
-                if ((matchState.isCrownQ || matchState.coop.streak % 3 === 0) && !matchState.coop.crowns.includes(matchState.currentCat)) {
-                    matchState.coop.crowns.push(matchState.currentCat);
-                    earnedCrown = true;
-                }
+                const reward = resolveCrownAndStreakReward(matchState.coop.crowns, matchState.currentCat, matchState.coop.streak, matchState.isCrownQ, true);
+                earnedCrown = reward.earnedCrown;
+                earnedCat = reward.earnedCat;
+                bonusLifelineKind = reward.bonusLifelineKind;
             } else {
                 matchState.coop.streak = 0;
                 matchState.coop.wrong++;
@@ -2847,6 +3008,8 @@
                 pts,
                 penaltyApplied,
                 earnedCrown,
+                earnedCat,
+                bonusLifelineKind,
                 coopState: matchState.coop,
                 playersSnapshot: matchState.players,
                 fact: q.fact
@@ -2887,13 +3050,17 @@
             const rightTxt = matchState.currentQ ? matchState.currentQ.options[payload.correctIdx] : '';
 
             if (payload.isCorrect) {
+                if (payload.bonusLifelineKind) {
+                    matchState.lifelines[payload.bonusLifelineKind] = (matchState.lifelines[payload.bonusLifelineKind] || 0) + 1;
+                }
+                const crownBonusText = formatRewardSuffix(payload.earnedCrown, payload.earnedCat, payload.bonusLifelineKind, matchState.currentCat);
                 if (window.ArcadeAudio) ArcadeAudio.coin();
                 showResultModal({
                     icon: '✅',
                     who: payload.pickerNick,
                     chosenLabel: `${letters[payload.optionIdx]} - ${chosenTxt}`,
                     correctLabel: '',
-                    ptsText: `+${payload.pts} pts`,
+                    ptsText: `+${payload.pts} pts${crownBonusText}`,
                     fact: payload.fact,
                     borderColor: '#4ade80'
                 });
@@ -2937,9 +3104,7 @@
                 player.streak++;
                 player.correct++;
                 player.wonLastQ = true;
-                if ((matchState.isCrownQ || player.streak % 3 === 0) && !player.crowns.includes(matchState.currentCat)) {
-                    player.crowns.push(matchState.currentCat);
-                }
+                const reward = resolveCrownAndStreakReward(player.crowns, matchState.currentCat, player.streak, matchState.isCrownQ, !player.isBot);
 
                 const claimPayload = {
                     type: 'COMP_CLAIMED',
@@ -2949,6 +3114,9 @@
                     correctIdx: q.a,
                     reactionSec: clampedReact.toFixed(1),
                     pts,
+                    earnedCrown: reward.earnedCrown,
+                    earnedCat: reward.earnedCat,
+                    bonusLifelineKind: reward.bonusLifelineKind,
                     earlyFails: matchState.wrongAttemptsThisQ,
                     playersSnapshot: matchState.players,
                     fact: q.fact
@@ -3009,13 +3177,20 @@
             const letters = ['A', 'B', 'C', 'D'];
             const rightTxt = matchState.currentQ ? matchState.currentQ.options[payload.correctIdx] : '';
             const failsList = (payload.earlyFails || []).map(f => `${f.nick} (-${f.penalty})`).join(', ');
+            let crownBonusText = '';
+            if (payload.winnerId === myId) {
+                if (payload.bonusLifelineKind) {
+                    matchState.lifelines[payload.bonusLifelineKind] = (matchState.lifelines[payload.bonusLifelineKind] || 0) + 1;
+                }
+                crownBonusText = formatRewardSuffix(payload.earnedCrown, payload.earnedCat, payload.bonusLifelineKind, matchState.currentCat);
+            }
 
             showResultModal({
                 icon: '✅',
                 who: payload.winnerNick,
                 chosenLabel: `${letters[payload.correctIdx]} - ${rightTxt}`,
                 correctLabel: '',
-                ptsText: `+${payload.pts} pts`,
+                ptsText: `+${payload.pts} pts${crownBonusText}`,
                 earlyFailsText: failsList ? `💥 Fallaron: ${failsList}` : '',
                 fact: payload.fact,
                 borderColor: '#4ade80'
@@ -3274,10 +3449,10 @@
                 hostEvaluateCompetitivePick(conn.peer, data.pickerNick, data.optionIdx, data.reactionSec, data.shieldActive);
             } else if (data.type === 'COOP_LIFELINE_5050' && currentMode === 'coop') {
                 hostBroadcast(data);
-                applyCoop5050Local(data.eliminated);
+                applyCoop5050Local(data.eliminated, data.byId, data.byNick);
             } else if (data.type === 'COOP_LIFELINE_TIME' && currentMode === 'coop') {
                 hostBroadcast(data);
-                matchState.qTimeLeft += (data.add || 10);
+                applyCoopTimeLocal(data.add, data.byId, data.byNick);
             }
         }
 
@@ -3337,20 +3512,34 @@
             } else if (data.type === 'QUESTION_TIMEOUT') {
                 applyTimeoutLocal(data);
             } else if (data.type === 'COOP_LIFELINE_5050') {
-                applyCoop5050Local(data.eliminated);
+                applyCoop5050Local(data.eliminated, data.byId, data.byNick);
             } else if (data.type === 'COOP_LIFELINE_TIME') {
-                matchState.qTimeLeft += (data.add || 10);
+                applyCoopTimeLocal(data.add, data.byId, data.byNick);
             } else if (data.type === 'MATCH_OVER') {
                 showGameOverScreen(data);
             }
         }
 
-        function applyCoop5050Local(eliminatedArr) {
+        function applyCoop5050Local(eliminatedArr, byId, byNick) {
             (eliminatedArr || []).forEach(idx => {
                 if (!matchState.eliminatedOpts.includes(idx)) matchState.eliminatedOpts.push(idx);
                 const btn = document.getElementById(`opt-btn-${idx}`);
                 if (btn) btn.classList.add('eliminated');
             });
+            if (byId !== myId) {
+                matchState.usedLifelinesThisQ['5050'] = true;
+                updateLifelineButtons();
+                triggerLifelineAnimation('5050', byNick);
+            }
+        }
+
+        function applyCoopTimeLocal(addSec, byId, byNick) {
+            if (byId !== myId) {
+                matchState.qTimeLeft += (addSec || 10);
+                matchState.usedLifelinesThisQ['time'] = true;
+                updateLifelineButtons();
+                triggerLifelineAnimation('time', byNick);
+            }
         }
 
         // =========================================================================
