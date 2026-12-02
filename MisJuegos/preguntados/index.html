@@ -364,6 +364,86 @@
             margin-top: 14px;
         }
 
+        .coop-preview-box {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(24, 39, 72, 0.92));
+            border: 1.5px solid rgba(251, 191, 36, 0.5);
+            border-radius: 14px;
+            padding: 11px 14px;
+            margin: 10px 0 4px 0;
+            text-align: center;
+            font-size: 0.86rem;
+            line-height: 1.45;
+            color: #e2e8f0;
+        }
+        .coop-preview-box strong { color: #fde047; }
+        .coop-preview-note {
+            display: block;
+            margin-top: 4px;
+            font-size: 0.76rem;
+            color: #7dd3fc;
+            font-weight: 700;
+        }
+
+        .coop-result-banner {
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            border: 2px solid #38bdf8;
+            background: rgba(11, 19, 38, 0.95);
+            text-align: center;
+        }
+        .coop-result-banner.win {
+            border-color: #4ade80;
+            background: linear-gradient(180deg, rgba(22, 101, 52, 0.3), rgba(11, 19, 38, 0.95));
+        }
+        .coop-result-banner.lose {
+            border-color: #f43f5e;
+            background: linear-gradient(180deg, rgba(159, 18, 57, 0.28), rgba(11, 19, 38, 0.95));
+        }
+        .coop-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .coop-metric-box {
+            background: rgba(7, 12, 24, 0.85);
+            border: 1px solid #263b60;
+            border-radius: 11px;
+            padding: 8px 10px;
+        }
+        .coop-metric-label {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #94a3b8;
+            font-weight: 800;
+            margin-bottom: 2px;
+        }
+        .coop-metric-val {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #ffffff;
+        }
+        .coop-progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: #070c18;
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 8px 0;
+            border: 1px solid #24365a;
+        }
+        .coop-progress-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+        .coop-diff-verdict {
+            font-weight: 900;
+            font-size: 0.96rem;
+        }
+
         /* =========================================================================
            ESTRUCTURA DE JUEGO EN PARTIDA (100% RESPONSIVO EN MÓVIL Y PC)
            ========================================================================= */
@@ -1002,7 +1082,7 @@
             <h1 class="game-title">🎡 PREGUNTADOS ARCADE</h1>
             <p class="subtitle">Ruleta de 6 géneros, duelos de velocidad al instante y partidas cooperativas desde el móvil</p>
 
-            <div class="db-badge" id="db-status-badge">📚 Cargando banco de 720 preguntas...</div>
+            <div class="db-badge" id="db-status-badge">📚 Cargando banco de 1200 preguntas...</div>
 
             <div class="profile-bar">
                 <input type="text" id="input-nick" class="nick-input" maxlength="12" placeholder="Tu Nombre">
@@ -1018,7 +1098,7 @@
                 <div class="mode-card" onclick="openLobby('coop')">
                     <div class="m-icon">🤝</div>
                     <div class="m-title">Cooperativo (Equipo)</div>
-                    <div class="m-desc">Cada amigo ve la misma pregunta en su móvil; el primero que responde responde por todos</div>
+                    <div class="m-desc">Juega entre humanos en equipo para superar la meta grupal de puntaje</div>
                 </div>
                 <div class="mode-card" onclick="openLobby('competitive')">
                     <div class="m-icon">⚡</div>
@@ -1076,7 +1156,7 @@
                     </select>
                 </div>
 
-                <div class="config-box" id="cfg-bots-box">
+                <div class="config-box hidden" id="cfg-bots-box">
                     <label>Rivales IA (Bots)</label>
                     <select id="sel-bots" class="config-select" onchange="rebuildRoster()">
                         <option value="0">Sin Bots (Solo Humanos)</option>
@@ -1086,7 +1166,7 @@
                     </select>
                 </div>
 
-                <div class="config-box" id="cfg-diff-box">
+                <div class="config-box hidden" id="cfg-diff-box">
                     <label>Velocidad / Nivel IA</label>
                     <select id="sel-diff" class="config-select" onchange="syncLobbyConfig()">
                         <option value="easy">🤪 Casual (Lenta)</option>
@@ -1094,7 +1174,39 @@
                         <option value="hard">⚡ Relámpago (Experto)</option>
                     </select>
                 </div>
+
+                <div class="config-box hidden" id="cfg-coop-diff-box">
+                    <label>Dificultad de Meta</label>
+                    <select id="sel-coop-diff" class="config-select" onchange="onCoopConfigChange()">
+                        <option value="easy">😌 Relajada (~65% aciertos)</option>
+                        <option value="normal" selected>🎯 Normal (~75% aciertos)</option>
+                        <option value="hard">🔥 Difícil (~85% aciertos)</option>
+                        <option value="expert">💀 Experto (~92% aciertos)</option>
+                        <option value="legend">👑 Imposible (Casi perfecto)</option>
+                    </select>
+                </div>
+
+                <div class="config-box hidden" id="cfg-coop-time-box">
+                    <label>Tiempo por Pregunta</label>
+                    <select id="sel-coop-time" class="config-select" onchange="onCoopConfigChange()">
+                        <option value="20" selected>⏱️ 20 segundos (Clásico)</option>
+                        <option value="15">⚡ 15 segundos (Ágil)</option>
+                        <option value="12">🔥 12 segundos (Presión)</option>
+                        <option value="8">💀 8 segundos (Relámpago)</option>
+                    </select>
+                </div>
+
+                <div class="config-box hidden" id="cfg-coop-rules-box">
+                    <label>Penalización y Comodines</label>
+                    <select id="sel-coop-rules" class="config-select" onchange="onCoopConfigChange()">
+                        <option value="standard" selected>🛡️ Estándar (0 penal. • 2 comod.)</option>
+                        <option value="strict">⚠️ Estricto (-50 pts fallo • 1 comod.)</option>
+                        <option value="hardcore">💀 Hardcore (-100 pts fallo • 0 comod.)</option>
+                    </select>
+                </div>
             </div>
+
+            <div id="coop-target-preview" class="coop-preview-box hidden"></div>
 
             <div id="lobby-players" class="player-list"></div>
 
@@ -1388,7 +1500,10 @@
             format: 'q_15',
             wheelMode: 'wheel',
             bots: 2,
-            diff: 'normal'
+            diff: 'normal',
+            coopDiff: 'normal',
+            coopQTime: 20,
+            coopRules: 'standard'
         };
 
         let lobbyRoster = [];
@@ -1402,28 +1517,74 @@
             if (backBtn) backBtn.classList.toggle('hidden', screenId !== 'screen-menu');
         }
 
-        const COOP_TIME_TARGETS = { 300: 1800, 600: 4000, 900: 6500 };
+        const COOP_DIFFICULTIES = {
+            easy:   { label: '😌 Relajada',  ptsPerQ: 120, timeTargets: { 300: 2400, 600: 5200,  900: 8400  } },
+            normal: { label: '🎯 Normal',    ptsPerQ: 155, timeTargets: { 300: 3200, 600: 7000,  900: 11200 } },
+            hard:   { label: '🔥 Difícil',   ptsPerQ: 185, timeTargets: { 300: 4000, 600: 8800,  900: 14000 } },
+            expert: { label: '💀 Experto',   ptsPerQ: 215, timeTargets: { 300: 4800, 600: 10500, 900: 16800 } },
+            legend: { label: '👑 Imposible', ptsPerQ: 245, timeTargets: { 300: 5600, 600: 12400, 900: 19800 } }
+        };
+
+        const COOP_RULES = {
+            standard: { label: '🛡️ Estándar', wrongPenalty: 0,   lifelines: 2 },
+            strict:   { label: '⚠️ Estricto', wrongPenalty: 50,  lifelines: 1 },
+            hardcore: { label: '💀 Hardcore', wrongPenalty: 100, lifelines: 0 }
+        };
+
+        const FORMAT_BASE_LABELS = {
+            q_10:   '🎯 10 Preguntas',
+            q_15:   '🎯 15 Preguntas',
+            q_20:   '🎯 20 Preguntas',
+            q_rand: '🎲 Aleatorio (Entre 10 y 20)',
+            t_300:  '⏱️ Por Tiempo: 5 Minutos',
+            t_600:  '⏱️ Por Tiempo: 10 Minutos',
+            t_900:  '⏱️ Por Tiempo: 15 Minutos'
+        };
+
+        function fmtPts(n) {
+            return Number(n || 0).toLocaleString('es-AR');
+        }
+
+        function calcCoopTargetScore(durationType, countOrSeconds, diffKey) {
+            const cfg = COOP_DIFFICULTIES[diffKey] || COOP_DIFFICULTIES.normal;
+            if (durationType === 'time') {
+                return cfg.timeTargets[countOrSeconds] || cfg.timeTargets[300];
+            }
+            const n = Math.max(1, countOrSeconds || 15);
+            const crownScale = 1 + Math.max(0, n - 10) * 0.01;
+            return Math.round((n * cfg.ptsPerQ * crownScale) / 50) * 50;
+        }
 
         function configureFormatDropdownForMode(mode) {
             const sel = document.getElementById('sel-format');
             const timeOpts = ['t_300', 't_600', 't_900'];
             const allowTime = (mode === 'competitive' || mode === 'coop');
-            const labelsCoop = {
-                t_300: '⏱️ 5 Min (Meta: 1.800 pts)',
-                t_600: '⏱️ 10 Min (Meta: 4.000 pts)',
-                t_900: '⏱️ 15 Min (Meta: 6.500 pts)'
-            };
-            const labelsComp = {
-                t_300: '⏱️ Por Tiempo: 5 Minutos',
-                t_600: '⏱️ Por Tiempo: 10 Minutos',
-                t_900: '⏱️ Por Tiempo: 15 Minutos'
-            };
+            const coopDiffEl = document.getElementById('sel-coop-diff');
+            const diffKey = (coopDiffEl && coopDiffEl.value) || matchConfig.coopDiff || 'normal';
+
             Array.from(sel.options).forEach(opt => {
-                const isTimeOpt = timeOpts.includes(opt.value);
+                const val = opt.value;
+                const isTimeOpt = timeOpts.includes(val);
                 opt.hidden = isTimeOpt && !allowTime;
                 opt.disabled = isTimeOpt && !allowTime;
-                if (isTimeOpt) {
-                    opt.text = mode === 'coop' ? labelsCoop[opt.value] : labelsComp[opt.value];
+
+                if (mode === 'coop') {
+                    if (val === 'q_10' || val === 'q_15' || val === 'q_20') {
+                        const n = parseInt(val.split('_')[1], 10);
+                        const meta = calcCoopTargetScore('questions', n, diffKey);
+                        opt.text = `🎯 ${n} Preguntas (Meta: ${fmtPts(meta)} pts)`;
+                    } else if (val === 'q_rand') {
+                        const minM = calcCoopTargetScore('questions', 10, diffKey);
+                        const maxM = calcCoopTargetScore('questions', 20, diffKey);
+                        opt.text = `🎲 Aleatorio 10–20 (Meta: ${fmtPts(minM)}–${fmtPts(maxM)})`;
+                    } else if (isTimeOpt) {
+                        const secs = parseInt(val.split('_')[1], 10);
+                        const mins = Math.round(secs / 60);
+                        const meta = calcCoopTargetScore('time', secs, diffKey);
+                        opt.text = `⏱️ ${mins} Min (Meta: ${fmtPts(meta)} pts)`;
+                    }
+                } else {
+                    opt.text = FORMAT_BASE_LABELS[val] || opt.text;
                 }
             });
             if (!allowTime && timeOpts.includes(sel.value)) {
@@ -1431,8 +1592,77 @@
             }
         }
 
+        function updateCoopPreviewBanner() {
+            const box = document.getElementById('coop-target-preview');
+            if (!box) return;
+            if (currentMode !== 'coop') {
+                box.classList.add('hidden');
+                return;
+            }
+            const formatVal = document.getElementById('sel-format').value || matchConfig.format || 'q_15';
+            const diffKey = document.getElementById('sel-coop-diff').value || matchConfig.coopDiff || 'normal';
+            const qTime = parseInt(document.getElementById('sel-coop-time').value || matchConfig.coopQTime || '20', 10);
+            const rulesKey = document.getElementById('sel-coop-rules').value || matchConfig.coopRules || 'standard';
+            const diffInfo = COOP_DIFFICULTIES[diffKey] || COOP_DIFFICULTIES.normal;
+            const ruleInfo = COOP_RULES[rulesKey] || COOP_RULES.standard;
+
+            let targetLabel = '';
+            if (formatVal === 'q_rand') {
+                const minM = calcCoopTargetScore('questions', 10, diffKey);
+                const maxM = calcCoopTargetScore('questions', 20, diffKey);
+                targetLabel = `${fmtPts(minM)} – ${fmtPts(maxM)} pts (según cantidad)`;
+            } else if (formatVal.startsWith('t_')) {
+                const secs = parseInt(formatVal.split('_')[1], 10);
+                targetLabel = `${fmtPts(calcCoopTargetScore('time', secs, diffKey))} pts`;
+            } else {
+                const n = parseInt(formatVal.split('_')[1] || '15', 10);
+                targetLabel = `${fmtPts(calcCoopTargetScore('questions', n, diffKey))} pts`;
+            }
+
+            const penaltyTxt = ruleInfo.wrongPenalty > 0 ? `-${ruleInfo.wrongPenalty} pts por fallo` : 'sin resta por fallo';
+            box.innerHTML = `
+                🎯 Meta del Equipo: <strong>${targetLabel}</strong> • ${diffInfo.label}<br>
+                ⏱️ ${qTime}s por pregunta • ${ruleInfo.label} (${penaltyTxt} • ${ruleInfo.lifelines} comodines)
+                <span class="coop-preview-note">🤝 Solo jugadores humanos — sin bots ni IA</span>
+            `;
+            box.classList.remove('hidden');
+        }
+
+        function applyLobbyUIForMode(mode) {
+            const botsBox = document.getElementById('cfg-bots-box');
+            const diffBox = document.getElementById('cfg-diff-box');
+            const coopDiffBox = document.getElementById('cfg-coop-diff-box');
+            const coopTimeBox = document.getElementById('cfg-coop-time-box');
+            const coopRulesBox = document.getElementById('cfg-coop-rules-box');
+            const coopPreview = document.getElementById('coop-target-preview');
+
+            const isComp = (mode === 'competitive');
+            const isCoop = (mode === 'coop');
+
+            if (botsBox) botsBox.classList.toggle('hidden', !isComp);
+            if (diffBox) diffBox.classList.toggle('hidden', !isComp);
+            if (!isComp) {
+                const selBots = document.getElementById('sel-bots');
+                if (selBots) selBots.value = '0';
+            }
+
+            if (coopDiffBox) coopDiffBox.classList.toggle('hidden', !isCoop);
+            if (coopTimeBox) coopTimeBox.classList.toggle('hidden', !isCoop);
+            if (coopRulesBox) coopRulesBox.classList.toggle('hidden', !isCoop);
+            if (coopPreview) coopPreview.classList.toggle('hidden', !isCoop);
+
+            if (isCoop) updateCoopPreviewBanner();
+        }
+
         function onFormatChange() {
             syncLobbyConfig();
+            if (currentMode === 'coop') updateCoopPreviewBanner();
+        }
+
+        function onCoopConfigChange() {
+            configureFormatDropdownForMode(currentMode);
+            syncLobbyConfig();
+            updateCoopPreviewBanner();
         }
 
         function openLobby(mode) {
@@ -1447,36 +1677,28 @@
             document.getElementById('host-config-panel').style.opacity = '1';
             document.getElementById('btn-start-match').classList.remove('hidden');
 
-            const botsBox = document.getElementById('cfg-bots-box');
-            const diffBox = document.getElementById('cfg-diff-box');
-
             if (mode === 'solo') {
                 isOnlineRoom = false;
                 document.getElementById('lobby-title').innerText = '🎯 MODO SOLITARIO';
                 document.getElementById('lobby-sub').innerText = 'Elige cuántas preguntas jugar (10, 15, 20 o aleatorio entre 10 y 20)';
                 document.getElementById('room-code-box').classList.add('hidden');
-                botsBox.classList.add('hidden');
-                diffBox.classList.add('hidden');
-                document.getElementById('sel-bots').value = '0';
+                applyLobbyUIForMode('solo');
                 lobbyRoster = [{ id: myId, nick: myNick, color: myColor, isBot: false }];
                 renderLobbyPlayers();
                 showScreen('screen-lobby');
             } else if (mode === 'coop') {
                 isOnlineRoom = true;
                 document.getElementById('lobby-title').innerText = '🤝 MODO COOPERATIVO (EQUIPO)';
-                document.getElementById('lobby-sub').innerText = 'Todos ven la misma pregunta desde su móvil; cuando responde uno, responde todo el equipo';
-                botsBox.classList.add('hidden');
-                diffBox.classList.add('hidden');
-                document.getElementById('sel-bots').value = '0';
+                document.getElementById('lobby-sub').innerText = 'Solo humanos en equipo: superen juntos la meta de puntaje ajustando la dificultad';
+                applyLobbyUIForMode('coop');
                 initOnlineHost();
                 showScreen('screen-lobby');
             } else if (mode === 'competitive') {
                 isOnlineRoom = true;
                 document.getElementById('lobby-title').innerText = '⚡ COMPETITIVO DE VELOCIDAD';
                 document.getElementById('lobby-sub').innerText = 'Misma pregunta para todos: ¡el que responda antes se la lleva! (Amigos + Bots opcionales)';
-                botsBox.classList.remove('hidden');
-                diffBox.classList.remove('hidden');
                 document.getElementById('sel-bots').value = '2';
+                applyLobbyUIForMode('competitive');
                 initOnlineHost();
                 showScreen('screen-lobby');
             }
@@ -1531,6 +1753,7 @@
                     myId = assignedId;
                     hostConn = conn;
                     showScreen('screen-lobby');
+                    applyLobbyUIForMode('solo');
                     document.getElementById('lobby-title').innerText = `🌐 SALA ${code}`;
                     document.getElementById('lobby-sub').innerText = 'Esperando a que el anfitrión inicie la trivia...';
                     document.getElementById('room-code-box').classList.remove('hidden');
@@ -1559,8 +1782,13 @@
         function syncLobbyConfig() {
             matchConfig.format = document.getElementById('sel-format').value;
             matchConfig.wheelMode = document.getElementById('sel-wheel').value;
-            matchConfig.bots = parseInt(document.getElementById('sel-bots').value || '0', 10);
+            matchConfig.bots = (currentMode === 'competitive')
+                ? parseInt(document.getElementById('sel-bots').value || '0', 10)
+                : 0;
             matchConfig.diff = document.getElementById('sel-diff').value || 'normal';
+            matchConfig.coopDiff = document.getElementById('sel-coop-diff').value || 'normal';
+            matchConfig.coopQTime = parseInt(document.getElementById('sel-coop-time').value || '20', 10);
+            matchConfig.coopRules = document.getElementById('sel-coop-rules').value || 'standard';
             broadcastLobby();
         }
 
@@ -1646,12 +1874,13 @@
             sectorCounts: { historia: 0, geografia: 0, ciencia: 0, arte: 0, entretenimiento: 0, deportes: 0, corona: 0 },
             lastSectorKey: null,
             players: {},
-            coop: { score: 0, streak: 0, correct: 0, wrong: 0, crowns: [] },
+            coop: { score: 0, streak: 0, correct: 0, wrong: 0, crowns: [], targetScore: 0, diffKey: 'normal', qDuration: 20, rulesKey: 'standard', wrongPenalty: 0, lifelinesInitial: 2 },
             currentQ: null,
             currentCat: 'historia',
             isCrownQ: false,
             qResolved: false,
             qTimeLeft: 20,
+            qTotalDuration: 20,
             qStartMs: 0,
             wrongAttemptsThisQ: [],
             eliminatedOpts: [],
@@ -1790,7 +2019,7 @@
 
             let candidates = list.filter(q => !matchState.matchUsedIds.has(q.id) && !seenIds.has(q.id));
             if (candidates.length === 0) {
-                // Reiniciar historial visto de esta categoría una vez completadas las 120
+                // Reiniciar historial visto de esta categoría una vez completadas todas las preguntas
                 list.forEach(q => seenIds.delete(q.id));
                 saveSeenIds();
                 candidates = list.filter(q => !matchState.matchUsedIds.has(q.id));
@@ -1827,19 +2056,28 @@
                 targetQuestions = 9999;
             }
 
-            const coopTargetScore = (currentMode === 'coop' && durationType === 'time')
-                ? (COOP_TIME_TARGETS[totalSeconds] || 1800)
+            const coopDiffKey = matchConfig.coopDiff || 'normal';
+            const coopQTime = Math.max(5, parseInt(matchConfig.coopQTime || '20', 10));
+            const coopRulesKey = matchConfig.coopRules || 'standard';
+            const coopTargetScore = (currentMode === 'coop')
+                ? calcCoopTargetScore(durationType, durationType === 'time' ? totalSeconds : targetQuestions, coopDiffKey)
                 : 0;
+            const cleanRoster = (currentMode === 'competitive')
+                ? lobbyRoster
+                : lobbyRoster.filter(p => !p.isBot);
 
             const initPayload = {
                 type: 'START_MATCH',
                 mode: currentMode,
                 config: matchConfig,
-                roster: lobbyRoster,
+                roster: cleanRoster,
                 durationType,
                 targetQuestions,
                 totalSeconds,
-                coopTargetScore
+                coopTargetScore,
+                coopDiffKey,
+                coopQTime,
+                coopRulesKey
             };
 
             if (isOnlineRoom) hostBroadcast(initPayload);
@@ -1854,7 +2092,14 @@
             clearTimers();
             currentMode = payload.mode;
             matchConfig = payload.config;
-            lobbyRoster = payload.roster;
+            lobbyRoster = (currentMode === 'competitive')
+                ? payload.roster
+                : (payload.roster || []).filter(p => !p.isBot);
+
+            const coopDiffKey = payload.coopDiffKey || matchConfig.coopDiff || 'normal';
+            const coopQTime = Math.max(5, parseInt(payload.coopQTime || matchConfig.coopQTime || '20', 10));
+            const coopRulesKey = payload.coopRulesKey || matchConfig.coopRules || 'standard';
+            const coopRuleCfg = COOP_RULES[coopRulesKey] || COOP_RULES.standard;
 
             matchState.durationType = payload.durationType;
             matchState.targetQuestions = payload.targetQuestions;
@@ -1864,8 +2109,21 @@
             matchState.matchUsedIds = new Set();
             matchState.sectorCounts = { historia: 0, geografia: 0, ciencia: 0, arte: 0, entretenimiento: 0, deportes: 0, corona: 0 };
             matchState.lastSectorKey = null;
-            matchState.coop = { score: 0, streak: 0, correct: 0, wrong: 0, crowns: [], targetScore: payload.coopTargetScore || 0 };
-            matchState.lifelines = { '5050': 2, 'time': 2, 'special': 2 };
+            matchState.coop = {
+                score: 0,
+                streak: 0,
+                correct: 0,
+                wrong: 0,
+                crowns: [],
+                targetScore: payload.coopTargetScore || 0,
+                diffKey: coopDiffKey,
+                qDuration: coopQTime,
+                rulesKey: coopRulesKey,
+                wrongPenalty: coopRuleCfg.wrongPenalty,
+                lifelinesInitial: coopRuleCfg.lifelines
+            };
+            const lifeInit = (currentMode === 'coop') ? coopRuleCfg.lifelines : 2;
+            matchState.lifelines = { '5050': lifeInit, 'time': lifeInit, 'special': lifeInit };
 
             matchState.players = {};
             lobbyRoster.forEach(p => {
@@ -1920,8 +2178,10 @@
         function updateModeTagHUD() {
             const tag = document.getElementById('hud-mode-tag');
             if (currentMode === 'solo') tag.innerText = '🎯 Solitario';
-            else if (currentMode === 'coop') tag.innerText = '🤝 Cooperativo';
-            else tag.innerText = '⚡ Velocidad';
+            else if (currentMode === 'coop') {
+                const diffInfo = COOP_DIFFICULTIES[matchState.coop.diffKey] || COOP_DIFFICULTIES.normal;
+                tag.innerText = `🤝 Coop • ${diffInfo.label}`;
+            } else tag.innerText = '⚡ Velocidad';
         }
 
         function updateProgressHUD() {
@@ -2010,11 +2270,12 @@
                 const teamPill = document.createElement('div');
                 teamPill.className = 'p-chip is-me';
                 const target = matchState.coop.targetScore || 0;
-                if (matchState.durationType === 'time' && target > 0) {
+                if (target > 0) {
                     const reached = matchState.coop.score >= target;
-                    teamPill.innerHTML = `🤝 <span>Meta:</span> <strong style="color:${reached ? '#4ade80' : '#fbbf24'};">${matchState.coop.score} / ${target} pts</strong> <span>🔥${matchState.coop.streak}</span>`;
+                    const overTag = reached ? ` <span style="color:#4ade80;">✅ +${fmtPts(matchState.coop.score - target)}</span>` : '';
+                    teamPill.innerHTML = `🤝 <span>Meta:</span> <strong style="color:${reached ? '#4ade80' : '#fbbf24'};">${fmtPts(matchState.coop.score)} / ${fmtPts(target)} pts</strong>${overTag} <span>🔥${matchState.coop.streak}</span>`;
                 } else {
-                    teamPill.innerHTML = `🤝 <span>Equipo:</span> <strong style="color:#fbbf24;">${matchState.coop.score} pts</strong> <span>🔥${matchState.coop.streak}</span>`;
+                    teamPill.innerHTML = `🤝 <span>Equipo:</span> <strong style="color:#fbbf24;">${fmtPts(matchState.coop.score)} pts</strong> <span>🔥${matchState.coop.streak}</span>`;
                 }
                 strip.appendChild(teamPill);
 
@@ -2226,6 +2487,7 @@
             if (!qObj) return hostEndMatch();
 
             matchState.questionIndex++;
+            const qDur = (currentMode === 'coop') ? (matchState.coop.qDuration || 20) : 20;
             const payload = {
                 type: 'SHOW_QUESTION',
                 questionIndex: matchState.questionIndex,
@@ -2233,7 +2495,7 @@
                 catKey,
                 isCrown,
                 qData: qObj,
-                qDuration: 20
+                qDuration: qDur
             };
 
             if (isOnlineRoom) hostBroadcast(payload);
@@ -2259,6 +2521,7 @@
             matchState.currentQ = payload.qData;
             matchState.qResolved = false;
             matchState.qTimeLeft = payload.qDuration || 20;
+            matchState.qTotalDuration = payload.qDuration || 20;
             matchState.qStartMs = performance.now();
             matchState.wrongAttemptsThisQ = [];
             matchState.eliminatedOpts = [];
@@ -2486,7 +2749,8 @@
 
             const letters = ['A', 'B', 'C', 'D'];
             if (isCorrect) {
-                const speedBonus = Math.round((matchState.qTimeLeft / 20) * 50);
+                const totalDur = matchState.qTotalDuration || 20;
+                const speedBonus = Math.min(50, Math.max(0, Math.round((matchState.qTimeLeft / totalDur) * 50)));
                 const pts = calcTriviaPoints(speedBonus, me.streak, me.crowns.length, matchState.isCrownQ);
                 me.score += pts;
                 me.streak++;
@@ -2543,10 +2807,12 @@
             clearInterval(questionInterval);
 
             let pts = 0;
+            let penaltyApplied = 0;
             let earnedCrown = false;
             const picker = matchState.players[pickerId];
             if (isCorrect) {
-                const speedBonus = Math.round((matchState.qTimeLeft / 20) * 50);
+                const totalDur = matchState.qTotalDuration || 20;
+                const speedBonus = Math.min(50, Math.max(0, Math.round((matchState.qTimeLeft / totalDur) * 50)));
                 pts = calcTriviaPoints(speedBonus, matchState.coop.streak, matchState.coop.crowns.length, matchState.isCrownQ);
                 matchState.coop.score += pts;
                 matchState.coop.streak++;
@@ -2562,6 +2828,12 @@
             } else {
                 matchState.coop.streak = 0;
                 matchState.coop.wrong++;
+                const wrongPen = matchState.coop.wrongPenalty || 0;
+                if (wrongPen > 0) {
+                    const prevScore = matchState.coop.score;
+                    matchState.coop.score = Math.max(0, prevScore - wrongPen);
+                    penaltyApplied = prevScore - matchState.coop.score;
+                }
                 if (picker) picker.wrong++;
             }
 
@@ -2573,6 +2845,7 @@
                 pickerNick,
                 isCorrect,
                 pts,
+                penaltyApplied,
                 earnedCrown,
                 coopState: matchState.coop,
                 playersSnapshot: matchState.players,
@@ -2627,12 +2900,13 @@
             } else {
                 if (chosenBtn) chosenBtn.classList.add('wrong');
                 if (window.ArcadeAudio) ArcadeAudio.hit();
+                const penTxt = payload.penaltyApplied > 0 ? `-${payload.penaltyApplied} pts` : '0 pts';
                 showResultModal({
                     icon: '❌',
                     who: payload.pickerNick,
                     chosenLabel: `${letters[payload.optionIdx]} - ${chosenTxt}`,
                     correctLabel: `${letters[payload.correctIdx]} - ${rightTxt}`,
-                    ptsText: `0 pts`,
+                    ptsText: penTxt,
                     fact: payload.fact,
                     borderColor: '#f43f5e'
                 });
@@ -2784,11 +3058,24 @@
             matchState.qResolved = true;
             clearTimersOnQuestion();
 
+            let penaltyApplied = 0;
+            if (currentMode === 'coop') {
+                matchState.coop.streak = 0;
+                matchState.coop.wrong++;
+                const wrongPen = matchState.coop.wrongPenalty || 0;
+                if (wrongPen > 0) {
+                    const prevScore = matchState.coop.score;
+                    matchState.coop.score = Math.max(0, prevScore - wrongPen);
+                    penaltyApplied = prevScore - matchState.coop.score;
+                }
+            }
+
             const q = matchState.currentQ;
             const timeoutPayload = {
                 type: 'QUESTION_TIMEOUT',
                 correctIdx: q ? q.a : 0,
                 fact: q ? q.fact : '',
+                penaltyApplied,
                 earlyFails: matchState.wrongAttemptsThisQ,
                 playersSnapshot: matchState.players,
                 coopState: matchState.coop
@@ -2805,7 +3092,8 @@
             lockAllOptionButtons();
 
             if (currentMode === 'coop') {
-                matchState.coop.streak = 0;
+                if (payload.coopState) matchState.coop = payload.coopState;
+                else matchState.coop.streak = 0;
             } else if (payload.playersSnapshot) {
                 matchState.players = payload.playersSnapshot;
                 if (matchState.players[myId]) matchState.players[myId].streak = 0;
@@ -2818,13 +3106,14 @@
             const letters = ['A', 'B', 'C', 'D'];
             const ansText = matchState.currentQ ? matchState.currentQ.options[payload.correctIdx] : '';
             const failsList = (payload.earlyFails || []).map(f => `${f.nick} (-${f.penalty})`).join(', ');
+            const ptsText = (currentMode === 'coop' && payload.penaltyApplied > 0) ? `-${payload.penaltyApplied} pts` : '0 pts';
 
             showResultModal({
                 icon: '❌',
                 who: failsList ? 'Todos fallaron' : 'Tiempo agotado',
                 chosenLabel: '',
                 correctLabel: `${letters[payload.correctIdx]} - ${ansText}`,
-                ptsText: '0 pts',
+                ptsText,
                 earlyFailsText: failsList ? `💥 Fallaron: ${failsList}` : '',
                 fact: payload.fact,
                 borderColor: '#f43f5e'
@@ -2835,6 +3124,7 @@
         }
 
         function scheduleBotsForCurrentQuestion() {
+            if (currentMode !== 'competitive') return;
             const cfg = {
                 easy:   { minMs: 12500, maxMs: 18000, acc: 0.52 },
                 normal: { minMs: 10000, maxMs: 15500, acc: 0.74 },
@@ -2994,8 +3284,34 @@
         function handleClientData(data) {
             if (data.type === 'LOBBY_SYNC') {
                 currentMode = data.mode;
-                lobbyRoster = data.roster;
-                matchConfig = data.config;
+                matchConfig = data.config || matchConfig;
+                lobbyRoster = (currentMode === 'competitive')
+                    ? (data.roster || [])
+                    : (data.roster || []).filter(p => !p.isBot);
+
+                const cfg = matchConfig;
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el && val !== undefined && val !== null) el.value = String(val);
+                };
+                setVal('sel-coop-diff', cfg.coopDiff || 'normal');
+                setVal('sel-coop-time', cfg.coopQTime || 20);
+                setVal('sel-coop-rules', cfg.coopRules || 'standard');
+                configureFormatDropdownForMode(currentMode);
+                setVal('sel-format', cfg.format || 'q_15');
+                setVal('sel-wheel', cfg.wheelMode || 'wheel');
+                setVal('sel-bots', currentMode === 'competitive' ? (cfg.bots ?? 2) : 0);
+                setVal('sel-diff', cfg.diff || 'normal');
+                applyLobbyUIForMode(currentMode);
+
+                const code = document.getElementById('room-code-text').innerText;
+                if (currentMode === 'coop') {
+                    document.getElementById('lobby-title').innerText = `🤝 SALA COOPERATIVA ${code}`;
+                    document.getElementById('lobby-sub').innerText = 'Modo equipo (solo humanos): esperando a que el anfitrión inicie...';
+                } else if (currentMode === 'competitive') {
+                    document.getElementById('lobby-title').innerText = `⚡ SALA COMPETITIVA ${code}`;
+                    document.getElementById('lobby-sub').innerText = 'Duelo de velocidad: esperando a que el anfitrión inicie...';
+                }
                 renderLobbyPlayers();
             } else if (data.type === 'START_MATCH') {
                 startMatchLocal(data);
@@ -3069,6 +3385,7 @@
             const endPayload = {
                 type: 'MATCH_OVER',
                 mode: currentMode,
+                durationType: matchState.durationType,
                 questionIndex: matchState.questionIndex,
                 coop: matchState.coop,
                 standings: Object.values(matchState.players).sort((a, b) => b.score - a.score)
@@ -3088,38 +3405,64 @@
             let didIWin = true;
 
             if (payload.mode === 'coop') {
-                const c = payload.coop;
-                const total = c.correct + c.wrong;
+                const c = payload.coop || {};
+                const total = (c.correct || 0) + (c.wrong || 0);
                 const acc = total > 0 ? Math.round((c.correct / total) * 100) : 0;
-                if (c.targetScore > 0) {
-                    const reached = c.score >= c.targetScore;
-                    const diff = c.score - c.targetScore;
-                    const diffText = reached ? `+${diff} sobre la meta` : `Faltaron ${Math.abs(diff)} pts`;
-                    document.getElementById('gameover-icon').innerText = reached ? '🏆' : '⌛';
-                    document.getElementById('gameover-title').innerText = reached ? '¡META ALCANZADA!' : '¡TIEMPO AGOTADO!';
-                    document.getElementById('gameover-sub').innerText = `${c.score} / ${c.targetScore} pts (${diffText}) • ${c.correct}/${total} correctas (${acc}%) • ${c.crowns.length}/6 Coronas${c.fullCrownBonus ? ' (+300 pts bonus)' : ''}`;
-                    didIWin = reached;
+                const diffInfo = COOP_DIFFICULTIES[c.diffKey] || COOP_DIFFICULTIES.normal;
+                const ruleInfo = COOP_RULES[c.rulesKey] || COOP_RULES.standard;
+                const target = c.targetScore || 0;
+                const score = c.score || 0;
+                const reached = target > 0 ? (score >= target) : (acc >= 50);
+                const diff = score - target;
+                didIWin = reached;
+
+                document.getElementById('gameover-icon').innerText = reached ? '🏆' : (payload.durationType === 'time' ? '⌛' : '💔');
+                document.getElementById('gameover-title').innerText = reached ? '¡VICTORIA! META SUPERADA' : '¡DERROTA! META NO ALCANZADA';
+                document.getElementById('gameover-sub').innerText = `${diffInfo.label} (${c.qDuration || 20}s • ${ruleInfo.label}) • ${c.correct}/${total} correctas (${acc}%) • ${(c.crowns || []).length}/6 Coronas${c.fullCrownBonus ? ' (+300 pts bonus)' : ''}`;
+
+                if (target > 0) {
+                    const pct = Math.min(100, Math.round((score / target) * 100));
+                    let diffMsg = '';
+                    let diffColor = reached ? '#4ade80' : '#fda4af';
+                    if (diff > 0) diffMsg = `✅ ¡Superaron la meta por +${fmtPts(diff)} pts!`;
+                    else if (diff === 0) diffMsg = `✅ ¡Alcanzaron la meta exacta!`;
+                    else diffMsg = `❌ Faltaron ${fmtPts(Math.abs(diff))} pts para superar la meta`;
+
+                    const banner = document.createElement('div');
+                    banner.className = `coop-result-banner ${reached ? 'win' : 'lose'}`;
+                    banner.innerHTML = `
+                        <div class="coop-metrics-grid">
+                            <div class="coop-metric-box">
+                                <span class="coop-metric-label">Puntaje del Equipo</span>
+                                <span class="coop-metric-val" style="color:${reached ? '#4ade80' : '#fbbf24'};">${fmtPts(score)} pts</span>
+                            </div>
+                            <div class="coop-metric-box">
+                                <span class="coop-metric-label">Meta a Superar</span>
+                                <span class="coop-metric-val" style="color:#7dd3fc;">${fmtPts(target)} pts</span>
+                            </div>
+                        </div>
+                        <div class="coop-progress-bar-bg">
+                            <div class="coop-progress-bar-fill" style="width:${pct}%;background:${reached ? 'linear-gradient(90deg,#22c55e,#4ade80)' : 'linear-gradient(90deg,#f59e0b,#f43f5e)'};"></div>
+                        </div>
+                        <div class="coop-diff-verdict" style="color:${diffColor};">${diffMsg} (${pct}%)</div>
+                    `;
+                    box.appendChild(banner);
                 } else {
-                    document.getElementById('gameover-icon').innerText = '🤝';
-                    document.getElementById('gameover-title').innerText = `¡EQUIPO: ${c.score} PTS!`;
-                    document.getElementById('gameover-sub').innerText = `${c.correct}/${total} correctas (${acc}%) • ${c.crowns.length}/6 Coronas${c.fullCrownBonus ? ' (+300 pts bonus)' : ''}`;
-                    didIWin = acc >= 50;
+                    const row = document.createElement('div');
+                    row.className = 'player-row';
+                    row.style.borderLeft = '4px solid #38bdf8';
+                    row.innerHTML = `<span>🤝 Total del Equipo</span><strong style="color:#fbbf24;">${fmtPts(score)} pts</strong>`;
+                    box.appendChild(row);
                 }
 
-                const row = document.createElement('div');
-                row.className = 'player-row';
-                row.style.borderLeft = '4px solid #38bdf8';
-                row.innerHTML = `<span>🤝 Total del Equipo</span><strong style="color:#fbbf24;">${c.score} pts</strong>`;
-                box.appendChild(row);
-
-                const list = payload.standings || [];
+                const list = (payload.standings || []).filter(p => !p.isBot);
                 list.forEach((p, idx) => {
                     const pRow = document.createElement('div');
                     pRow.className = 'player-row';
                     pRow.style.borderLeft = `4px solid ${p.color}`;
                     pRow.innerHTML = `
                         <span>#${idx + 1} ${p.nick} <small style="color:#94a3b8;">(✅${p.correct} ❌${p.wrong})</small></span>
-                        <strong style="color:#93c5fd;">${p.score} pts</strong>
+                        <strong style="color:#93c5fd;">${fmtPts(p.score)} pts</strong>
                     `;
                     box.appendChild(pRow);
                 });
