@@ -14,16 +14,37 @@
 </head>
 
 <body>
+    <!-- PANTALLA NOMBRE -->
+    <div id="screen-nickname" class="screen menu-screen">
+        <div class="menu-card">
+            <div class="menu-badge">⚽ ARCADE CHAPAS • HASTA 10 JUGADORES</div>
+            <h1 class="title">FÚTBOL<br>FICHAS</h1>
+            <p class="subtitle">Ingresa tu apodo para entrar a la cancha</p>
+
+            <div class="input-group">
+                <label for="input-nick">TU APODO</label>
+                <input type="text" id="input-nick" maxlength="16" placeholder="Ej: Omar">
+                <p id="nick-error" class="hidden" style="color:#fb7185; font-size:0.85rem; font-weight:700; margin-top:6px;">Ingresa tu nombre para continuar</p>
+            </div>
+
+            <div class="menu-actions">
+                <button class="btn-primary" onclick="confirmNickname()">CONTINUAR</button>
+                <button class="secondary btn-back" onclick="window.location.href='../../index.html'">⬅ VOLVER AL
+                    ARCADE</button>
+            </div>
+        </div>
+    </div>
+
     <!-- PANTALLA MENÚ PRINCIPAL -->
-    <div id="screen-menu" class="screen menu-screen">
+    <div id="screen-menu" class="screen menu-screen hidden">
         <div class="menu-card">
             <div class="menu-badge">⚽ ARCADE CHAPAS • HASTA 10 JUGADORES</div>
             <h1 class="title">FÚTBOL<br>FICHAS</h1>
             <p class="subtitle">Apunta con resortera, elige país o sube tu propia foto y juega por turnos o todos a la vez en rondas de 15s.</p>
 
-            <div class="input-group">
-                <label for="input-nick">TU APODO</label>
-                <input type="text" id="input-nick" maxlength="16" placeholder="Ej: Omar">
+            <div style="display:inline-flex; align-items:center; gap:10px; background:rgba(11,19,32,0.75); border:1px solid var(--panel-border); padding:8px 14px; border-radius:12px; margin-bottom:14px;">
+                <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+                <button type="button" class="secondary btn-xs" onclick="openNicknameScreen()">Cambiar</button>
             </div>
 
             <div class="menu-actions">

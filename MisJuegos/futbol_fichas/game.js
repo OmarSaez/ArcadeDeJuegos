@@ -90,8 +90,37 @@
     if (window.ArcadeAudio) ArcadeAudio.bindUI();
 
     // --- ESTADO GENERAL ---
-    let myNick = localStorage.getItem('futbol_fichas_nick') || ('Jugador' + Math.floor(10 + Math.random() * 89));
+    let myNick = (localStorage.getItem('futbol_fichas_nick') || '').trim();
     document.getElementById('input-nick').value = myNick;
+    document.getElementById('welcome-nick').innerText = myNick;
+
+    window.confirmNickname = function () {
+        const input = document.getElementById('input-nick');
+        const errEl = document.getElementById('nick-error');
+        const val = (input.value || '').trim();
+        if (!val) {
+            errEl.classList.remove('hidden');
+            input.focus();
+            return;
+        }
+        errEl.classList.add('hidden');
+        myNick = val;
+        localStorage.setItem('futbol_fichas_nick', myNick);
+        document.getElementById('welcome-nick').innerText = myNick;
+        showScreen('screen-menu');
+    };
+
+    window.openNicknameScreen = function () {
+        const input = document.getElementById('input-nick');
+        document.getElementById('nick-error').classList.add('hidden');
+        input.value = myNick;
+        showScreen('screen-nickname');
+        setTimeout(() => input.focus(), 40);
+    };
+
+    document.getElementById('input-nick').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') window.confirmNickname();
+    });
 
     let sessionKind = 'ONLINE'; // 'ONLINE' | 'SOLO_AI' | 'LOCAL_2P'
     let myId = 'HOST';
@@ -289,8 +318,13 @@
     // ========================================================================
     function saveNickInput() {
         const val = (document.getElementById('input-nick').value || '').trim();
-        myNick = val || ('Jugador' + Math.floor(10 + Math.random() * 89));
+        if (val) myNick = val;
+        if (!myNick) {
+            window.openNicknameScreen();
+            return false;
+        }
         localStorage.setItem('futbol_fichas_nick', myNick);
+        return true;
     }
 
     function resetDefaultTeamStyles() {
@@ -302,7 +336,7 @@
     }
 
     window.createRoom = function () {
-        saveNickInput();
+        if (!saveNickInput()) return;
         closeP2P();
         sessionKind = 'ONLINE';
         isHost = true;
@@ -344,7 +378,7 @@
     };
 
     window.joinRoom = function () {
-        saveNickInput();
+        if (!saveNickInput()) return;
         const code = (document.getElementById('input-code').value || '').trim().toUpperCase();
         if (!code) {
             alert('Ingresa el código de sala.');
@@ -384,7 +418,7 @@
     };
 
     window.startSoloMode = function () {
-        saveNickInput();
+        if (!saveNickInput()) return;
         closeP2P();
         sessionKind = 'SOLO_AI';
         isHost = true;
@@ -405,7 +439,7 @@
     };
 
     window.startLocal2PMode = function () {
-        saveNickInput();
+        if (!saveNickInput()) return;
         closeP2P();
         sessionKind = 'LOCAL_2P';
         isHost = true;

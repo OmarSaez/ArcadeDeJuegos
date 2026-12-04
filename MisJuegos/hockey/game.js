@@ -41,7 +41,7 @@ const ctx = canvas.getContext('2d', { alpha: false });
 if (window.ArcadeAudio) ArcadeAudio.bindUI();
 
 // --- ESTADO GLOBAL ---
-let myNick = localStorage.getItem('hockey_nick') || 'Jugador' + Math.floor(Math.random() * 100);
+let myNick = (localStorage.getItem('hockey_nick') || '').trim();
 let myId = null;
 let isHost = false;
 let peer = null;
@@ -120,6 +120,35 @@ function showScreen(id) {
 }
 
 document.getElementById('input-nick').value = myNick;
+document.getElementById('welcome-nick').innerText = myNick;
+
+function confirmNickname() {
+    const input = document.getElementById('input-nick');
+    const errEl = document.getElementById('nick-error');
+    const val = input.value.trim();
+    if (!val) {
+        errEl.classList.remove('hidden');
+        input.focus();
+        return;
+    }
+    errEl.classList.add('hidden');
+    myNick = val;
+    localStorage.setItem('hockey_nick', myNick);
+    document.getElementById('welcome-nick').innerText = myNick;
+    showScreen('screen-menu');
+}
+
+function openNicknameScreen() {
+    const input = document.getElementById('input-nick');
+    document.getElementById('nick-error').classList.add('hidden');
+    input.value = myNick;
+    showScreen('screen-nickname');
+    setTimeout(() => input.focus(), 40);
+}
+
+document.getElementById('input-nick').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') confirmNickname();
+});
 
 function round1(n) {
     return Math.round(n * 10) / 10;
@@ -274,7 +303,8 @@ function sendLobbyUpdate() {
 // RED: INICIALIZACIÓN
 // ============================================================================
 function createRoom() {
-    myNick = document.getElementById('input-nick').value || myNick;
+    myNick = myNick || document.getElementById('input-nick').value.trim();
+    if (!myNick) { openNicknameScreen(); return; }
     localStorage.setItem('hockey_nick', myNick);
 
     ArcadeP2P.createHost({
@@ -310,7 +340,8 @@ function createRoom() {
 }
 
 function joinRoom() {
-    myNick = document.getElementById('input-nick').value || myNick;
+    myNick = myNick || document.getElementById('input-nick').value.trim();
+    if (!myNick) { openNicknameScreen(); return; }
     localStorage.setItem('hockey_nick', myNick);
     const code = document.getElementById('input-code').value.trim().toUpperCase();
     if (!code) return;

@@ -153,6 +153,37 @@
             border-color: var(--green-neon);
             box-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
         }
+        .nick-card {
+            max-width: 440px;
+        }
+        .nick-error {
+            color: #f87171;
+            font-size: 0.86rem;
+            font-weight: 700;
+            margin: 6px 0 0 0;
+        }
+        .welcome-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(6, 11, 20, 0.85);
+            border: 1px solid rgba(74, 222, 128, 0.32);
+            padding: 8px 14px;
+            border-radius: 14px;
+            margin-bottom: 14px;
+            font-size: 0.95rem;
+        }
+        .change-nick-btn {
+            background: rgba(74, 222, 128, 0.14);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.45);
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
 
         .mode-grid {
             display: grid;
@@ -1056,14 +1087,28 @@
 
     <!-- CAPA DE MENÚS -->
     <div id="ui-layer">
+        <!-- PANTALLA 0: NOMBRE DEL JUGADOR -->
+        <div id="nickname-screen" class="menu-screen">
+            <div class="glass-card nick-card">
+                <h1 class="title-hero">🚜 TANQUES DESTRUCTORES</h1>
+                <p class="subtitle">Ingresa tu nombre de comandante para entrar al campo de batalla</p>
+                <div style="display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:10px;">
+                    <input type="text" id="player-name" class="text-input" placeholder="TU NOMBRE" maxlength="16" style="width:100%; max-width:290px;">
+                    <p id="nick-error" class="nick-error" style="display:none;">Ingresa tu nombre para continuar</p>
+                    <button class="btn-action" style="width:100%; max-width:290px;" onclick="confirmNickname()">CONTINUAR</button>
+                </div>
+            </div>
+        </div>
+
         <!-- PANTALLA 1: MENÚ PRINCIPAL -->
-        <div id="login-screen" class="menu-screen">
+        <div id="login-screen" class="menu-screen" style="display:none;">
             <div class="glass-card">
                 <h1 class="title-hero">🚜 TANQUES DESTRUCTORES</h1>
                 <p class="subtitle">Artillería pesada, terreno destructible, viento, 11 armas especiales y batallas por equipos</p>
 
-                <div style="margin-bottom: 14px;">
-                    <input type="text" id="player-name" class="text-input" placeholder="TU NOMBRE" maxlength="16">
+                <div class="welcome-chip">
+                    <span>🎖️ <strong id="welcome-nick">Comandante</strong></span>
+                    <button type="button" class="change-nick-btn" onclick="openNicknameScreen()">Cambiar</button>
                 </div>
 
                 <div class="mode-grid">
@@ -1574,8 +1619,37 @@
         let solidMask = new Uint8Array(2500 * T_HEIGHT); // 0 = aire, 1 = tierra, 2 = roca madre
 
         // --- ESTADO GLOBAL ---
-        let myName = localStorage.getItem('tank_nick') || ('Comandante' + Math.floor(Math.random() * 90 + 10));
+        let myName = (localStorage.getItem('tank_nick') || '').trim();
         document.getElementById('player-name').value = myName;
+        document.getElementById('welcome-nick').innerText = myName;
+
+        function confirmNickname() {
+            const input = document.getElementById('player-name');
+            const errEl = document.getElementById('nick-error');
+            const val = input.value.trim();
+            if (!val) {
+                errEl.style.display = 'block';
+                input.focus();
+                return;
+            }
+            errEl.style.display = 'none';
+            myName = val;
+            localStorage.setItem('tank_nick', myName);
+            document.getElementById('welcome-nick').innerText = myName;
+            showScreen('login-screen');
+        }
+
+        function openNicknameScreen() {
+            const input = document.getElementById('player-name');
+            document.getElementById('nick-error').style.display = 'none';
+            input.value = myName;
+            showScreen('nickname-screen');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        document.getElementById('player-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmNickname();
+        });
         let myPeerId = 'local_host';
         let isTurnTransition = false;
         let matchMode = 'solo_bots'; // 'solo_bots' | 'local_pass' | 'online'
@@ -1666,11 +1740,12 @@
                 myName = v;
                 localStorage.setItem('tank_nick', myName);
             }
+            return !!myName;
         }
 
         // Modo 1: Batalla rápida contra Bots IA
         function startQuickSoloBots() {
-            savePlayerName();
+            if (!savePlayerName()) { openNicknameScreen(); return; }
             matchMode = 'solo_bots';
             isHost = true;
             myPeerId = 'local_host';
@@ -1694,7 +1769,7 @@
 
         // Modo 2: Pasa y Juega en el mismo PC o Móvil
         function startLocalPassAndPlay() {
-            savePlayerName();
+            if (!savePlayerName()) { openNicknameScreen(); return; }
             matchMode = 'local_pass';
             isHost = true;
             myPeerId = 'local_host';
@@ -1716,7 +1791,7 @@
 
         // Modo 3: Crear Sala Online P2P (Código de 4 caracteres)
         function createRoom() {
-            savePlayerName();
+            if (!savePlayerName()) { openNicknameScreen(); return; }
             matchMode = 'online';
             isHost = true;
             document.getElementById('lobby-code-label').style.display = 'inline-block';
@@ -1732,7 +1807,7 @@
             const code = input.value.toUpperCase().trim();
             if (!code || code.length < 3) return alert("Ingresa el código de 4 caracteres de la sala.");
 
-            savePlayerName();
+            if (!savePlayerName()) { openNicknameScreen(); return; }
             matchMode = 'online';
             isHost = false;
             document.getElementById('lobby-code-label').style.display = 'inline-block';

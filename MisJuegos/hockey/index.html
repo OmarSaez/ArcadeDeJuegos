@@ -14,12 +14,27 @@
 </head>
 
 <body>
+    <!-- Pantalla Nombre -->
+    <div id="screen-nickname" class="screen">
+        <h1 class="title">HOCKEY ARCADE<br><span style="font-size: 1rem; color: white;">Ingresa tu nombre para
+                entrar</span></h1>
+
+        <input type="text" id="input-nick" placeholder="TU NOMBRE (Ej: Omar)" maxlength="16">
+        <p id="nick-error" class="hidden" style="color:#ff4757; font-size:0.9rem; font-weight:bold; margin:-4px 0 10px 0;">Ingresa tu nombre para continuar</p>
+        <button onclick="confirmNickname()">CONTINUAR</button>
+        <button class="secondary" onclick="window.location.href='../../index.html'" style="margin-top: 20px;">VOLVER AL
+            ARCADE</button>
+    </div>
+
     <!-- Pantalla Menú Principal -->
-    <div id="screen-menu" class="screen">
+    <div id="screen-menu" class="screen hidden">
         <h1 class="title">HOCKEY ARCADE<br><span style="font-size: 1rem; color: white;">Puedes dibujar tu propia
                 pista</span></h1>
 
-        <input type="text" id="input-nick" placeholder="TU NOMBRE (Ej: Omar)">
+        <div style="display:inline-flex; align-items:center; gap:10px; background:var(--panel); padding:8px 16px; border-radius:12px; margin-bottom:16px; border:1px solid rgba(74,222,128,0.3);">
+            <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+            <button type="button" onclick="openNicknameScreen()" class="secondary" style="padding:5px 10px; font-size:0.8rem; margin:0;">Cambiar</button>
+        </div>
         <button onclick="createRoom()">CREAR SALA (HOST)</button>
 
         <div class="row">

@@ -1,9 +1,9 @@
 // Variables Globales de UI
 if (window.ArcadeAudio) ArcadeAudio.bindUI();
-let currentView = 'view-main';
+let currentView = 'view-nickname';
 
 // Variables de Jugador y P2P
-let myNickname = localStorage.getItem('arcade_nickname') || "";
+let myNickname = (localStorage.getItem('arcade_nickname') || "").trim();
 let peer = null;
 let isHost = false;
 let connections = []; // Array de conexiones si soy Host
@@ -55,11 +55,36 @@ function setActionMode(mode) {
 
 function checkNicknameAndGoMulti() {
     if (!myNickname) {
-        document.getElementById('modal-nickname').classList.add('active');
+        openInitialNicknameView();
     } else {
         document.getElementById('display-nickname').innerText = myNickname;
         showView('view-multi-menu');
     }
+}
+
+function saveInitialNickname() {
+    const input = document.getElementById('initial-nickname-input');
+    const errEl = document.getElementById('nick-error');
+    const val = input.value.trim();
+    if (!val) {
+        errEl.style.display = 'block';
+        input.focus();
+        return;
+    }
+    errEl.style.display = 'none';
+    myNickname = val;
+    localStorage.setItem('arcade_nickname', myNickname);
+    document.getElementById('main-display-nickname').innerText = myNickname;
+    document.getElementById('display-nickname').innerText = myNickname;
+    showView('view-main');
+}
+
+function openInitialNicknameView() {
+    const input = document.getElementById('initial-nickname-input');
+    document.getElementById('nick-error').style.display = 'none';
+    input.value = myNickname;
+    showView('view-nickname');
+    setTimeout(() => input.focus(), 40);
 }
 
 function promptNickname() {
@@ -74,9 +99,20 @@ function saveNickname() {
         localStorage.setItem('arcade_nickname', myNickname);
         document.getElementById('modal-nickname').classList.remove('active');
         document.getElementById('display-nickname').innerText = myNickname;
+        document.getElementById('main-display-nickname').innerText = myNickname;
+        document.getElementById('initial-nickname-input').value = myNickname;
         showView('view-multi-menu');
     }
 }
+
+document.getElementById('initial-nickname-input').value = myNickname;
+document.getElementById('main-display-nickname').innerText = myNickname;
+document.getElementById('initial-nickname-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveInitialNickname();
+});
+document.getElementById('nickname-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveNickname();
+});
 
 // ----------------------------------------------------
 // Configuración de Partida

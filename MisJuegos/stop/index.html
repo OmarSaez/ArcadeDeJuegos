@@ -341,13 +341,29 @@
 
     <div id="toast" class="toast">Mensaje</div>
 
-    <!-- MAIN MENU -->
-    <div id="screen-menu" class="screen active-screen">
+    <!-- NICKNAME -->
+    <div id="screen-nickname" class="screen active-screen">
         <h1>STOP!</h1>
-        <p>El clásico juego de categorías</p>
+        <p>Ingresa tu nombre para empezar</p>
 
         <input type="text" id="nickname" placeholder="Tu Nombre (Ej: Elias)"
             style="text-align: center; border: 2px solid var(--accent); font-weight: bold;">
+        <p id="nick-error" style="display:none; color:#ff4757; font-size:0.9rem; font-weight:bold; margin:-6px 0 12px 0;">Ingresa tu nombre para continuar</p>
+
+        <button onclick="confirmNickname()">Continuar</button>
+        <button class="secondary" onclick="window.location.href='https://omarsaez.github.io/ArcadeDeJuegos/'"
+            style="margin-top: 12px; width: 100%; background: #747d8c;">Volver al Arcade</button>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div id="screen-menu" class="screen">
+        <h1>STOP!</h1>
+        <p>El clásico juego de categorías</p>
+
+        <div style="display:inline-flex; align-items:center; gap:10px; background:#f8f9fa; border:1px solid #dfe4ea; padding:8px 14px; border-radius:10px; margin-bottom:16px;">
+            <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+            <button type="button" class="secondary" onclick="openNicknameScreen()" style="margin:0; padding:5px 10px; font-size:0.8rem;">Cambiar</button>
+        </div>
 
         <button onclick="createRoom()">Crear Sala</button>
         <div style="display: flex; gap: 10px; width: 100%;">
@@ -471,6 +487,38 @@
             screens.forEach(s => s.classList.remove('active-screen'));
             document.getElementById(id).classList.add('active-screen');
         }
+
+        let myNickname = (localStorage.getItem('stop_nick') || '').trim();
+        document.getElementById('nickname').value = myNickname;
+        document.getElementById('welcome-nick').innerText = myNickname;
+
+        function confirmNickname() {
+            const input = document.getElementById('nickname');
+            const errEl = document.getElementById('nick-error');
+            const val = input.value.trim();
+            if (!val) {
+                errEl.style.display = 'block';
+                input.focus();
+                return;
+            }
+            errEl.style.display = 'none';
+            myNickname = val;
+            localStorage.setItem('stop_nick', myNickname);
+            document.getElementById('welcome-nick').innerText = myNickname;
+            showScreen('screen-menu');
+        }
+
+        function openNicknameScreen() {
+            const input = document.getElementById('nickname');
+            document.getElementById('nick-error').style.display = 'none';
+            input.value = myNickname;
+            showScreen('screen-nickname');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        document.getElementById('nickname').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmNickname();
+        });
 
         function showToast(msg) {
             const t = document.getElementById('toast');
@@ -661,8 +709,10 @@
 
         // --- HOST LOGIC ---
         function createRoom() {
-            const nick = document.getElementById('nickname').value.trim() || "Anfitrión";
+            const nick = myNickname || document.getElementById('nickname').value.trim();
+            if (!nick) { openNicknameScreen(); return; }
             myNickname = nick;
+            localStorage.setItem('stop_nick', myNickname);
             isHost = true;
             connections = {};
             players = [{ id: "HOST", name: nick, score: 0 }];
@@ -694,8 +744,10 @@
         }
 
         function joinRoom() {
-            const nick = document.getElementById('nickname').value.trim() || "Jugador";
+            const nick = myNickname || document.getElementById('nickname').value.trim();
+            if (!nick) { openNicknameScreen(); return; }
             myNickname = nick;
+            localStorage.setItem('stop_nick', myNickname);
 
             const code = document.getElementById('room-code-input').value.trim().toUpperCase();
             if (!code) return showToast("Ingresa un código");

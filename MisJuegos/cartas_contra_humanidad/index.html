@@ -755,10 +755,25 @@
 
 <body>
 
-    <!-- SCREEN 1: MENU -->
-    <div id="screen-menu" class="screen">
+    <!-- SCREEN 0: NICKNAME -->
+    <div id="screen-nickname" class="screen">
         <h1>CARTAS CONTRA LA<br>HUMANIDAD</h1>
+        <p style="color:#666; margin-bottom:20px; font-weight:bold;">Ingresa tu apodo para entrar</p>
         <input type="text" id="nickname" placeholder="Tu Apodo (Ej: El Bromas)" maxlength="12">
+        <p id="nick-error" class="hidden" style="color:#dc2626; font-size:0.9rem; font-weight:bold; margin:-8px 0 12px 0;">Ingresa tu nombre para continuar</p>
+        <button class="btn" onclick="confirmNickname()">Continuar</button>
+        <button class="btn secondary" onclick="window.location.href='../../index.html'"
+            style="margin-top:20px; background:transparent; color:#666; width:auto; font-size:0.9rem;">Volver al
+            Arcade</button>
+    </div>
+
+    <!-- SCREEN 1: MENU -->
+    <div id="screen-menu" class="screen hidden">
+        <h1>CARTAS CONTRA LA<br>HUMANIDAD</h1>
+        <div style="display:inline-flex; align-items:center; gap:10px; background:white; border:2px solid #111; padding:8px 14px; border-radius:8px; margin-bottom:18px;">
+            <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+            <button type="button" class="btn secondary" onclick="openNicknameScreen()" style="width:auto; padding:4px 10px; font-size:0.8rem; margin:0;">Cambiar</button>
+        </div>
         <button class="btn" onclick="createRoom()">Crear Partida</button>
         <div style="display:flex; gap:10px;">
             <input type="text" id="room-code-input" placeholder="CÓDIGO" style="width:120px; margin-bottom:10px;">
@@ -1600,7 +1615,38 @@
         loadCards();
 
         /* --- STATE --- */
-        let peer, myId, myName;
+        let peer, myId;
+        let myName = (localStorage.getItem('cah_nick') || '').trim();
+        document.getElementById('nickname').value = myName;
+        document.getElementById('welcome-nick').innerText = myName;
+
+        function confirmNickname() {
+            const input = document.getElementById('nickname');
+            const errEl = document.getElementById('nick-error');
+            const val = input.value.trim();
+            if (!val) {
+                errEl.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            errEl.classList.add('hidden');
+            myName = val;
+            localStorage.setItem('cah_nick', myName);
+            document.getElementById('welcome-nick').innerText = myName;
+            showScreen('screen-menu');
+        }
+
+        function openNicknameScreen() {
+            const input = document.getElementById('nickname');
+            document.getElementById('nick-error').classList.add('hidden');
+            input.value = myName;
+            showScreen('screen-nickname');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        document.getElementById('nickname').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmNickname();
+        });
         let myHand = []; // Local source of truth for UI
         let isHost = false;
         let hostConn = null;
@@ -2775,7 +2821,9 @@
 
         /* --- HOST LOGIC --- */
         function createRoom() {
-            myName = document.getElementById('nickname').value || "Host";
+            myName = myName || document.getElementById('nickname').value.trim();
+            if (!myName) { openNicknameScreen(); return; }
+            localStorage.setItem('cah_nick', myName);
             isHost = true;
             connections = {};
             players = [{ id: "HOST", name: myName, score: 0, hand: [], isBot: false }];
@@ -2813,7 +2861,9 @@
 
         /* --- CLIENT LOGIC --- */
         function joinRoom() {
-            myName = document.getElementById('nickname').value || "Guest";
+            myName = myName || document.getElementById('nickname').value.trim();
+            if (!myName) { openNicknameScreen(); return; }
+            localStorage.setItem('cah_nick', myName);
             const code = document.getElementById('room-code-input').value.trim().toUpperCase();
             if (!code) return showGameAlert({ title: 'Código Requerido', message: 'Por favor ingresa un código de sala para unirte.' });
 

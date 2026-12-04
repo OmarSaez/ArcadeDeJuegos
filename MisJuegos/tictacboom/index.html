@@ -548,10 +548,24 @@
 
 <body>
 
-    <!-- MENU -->
-    <div id="screen-menu" class="screen">
+    <!-- NICKNAME -->
+    <div id="screen-nickname" class="screen">
         <h1>💣 TIC-TAC-BOOM</h1>
-        <input type="text" id="my-name" placeholder="Tu Nombre">
+        <p style="color:#cbd5e1; margin-bottom:14px;">Ingresa tu nombre para entrar</p>
+        <input type="text" id="my-name" placeholder="Tu Nombre" maxlength="16">
+        <p id="nick-error" class="hidden" style="color:#ff4757; font-size:0.9rem; font-weight:bold; margin:4px 0 10px 0;">Ingresa tu nombre para continuar</p>
+        <button class="btn" onclick="confirmNickname()">CONTINUAR</button>
+        <button class="btn" style="background:#555; margin-top:16px;"
+            onclick="window.location.href='https://omarsaez.github.io/ArcadeDeJuegos/'">VOLVER AL ARCADE</button>
+    </div>
+
+    <!-- MENU -->
+    <div id="screen-menu" class="screen hidden">
+        <h1>💣 TIC-TAC-BOOM</h1>
+        <div style="display:inline-flex; align-items:center; gap:10px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18); padding:8px 16px; border-radius:10px; margin-bottom:16px;">
+            <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+            <button type="button" class="btn" onclick="openNicknameScreen()" style="background:#475569; padding:5px 10px; font-size:0.8rem; margin:0;">Cambiar</button>
+        </div>
         <div>
             <button class="btn" onclick="tryCreateRoom()">CREAR SALA</button>
             <button class="btn" style="background:#555;" onclick="showJoin()">UNIRSE</button>
@@ -655,7 +669,9 @@
     <script>
         if (window.ArcadeAudio) ArcadeAudio.bindUI();
         // --- LOGICA DEL JUEGO ---
-        let myId = null, myName = "Player";
+        let myId = null, myName = (localStorage.getItem('tictacboom_nick') || '').trim();
+        document.getElementById('my-name').value = myName;
+        document.getElementById('welcome-nick').innerText = myName;
         let isHost = false;
         let peer, hostConn, clientConns = {};
         let players = []; // {id, name, lives: 3, ...}
@@ -716,9 +732,39 @@
         function showMenu() { show('screen-menu'); }
         function showJoin() { show('screen-join'); }
 
+        function confirmNickname() {
+            const input = document.getElementById('my-name');
+            const errEl = document.getElementById('nick-error');
+            const val = input.value.trim();
+            if (!val) {
+                errEl.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            errEl.classList.add('hidden');
+            myName = val;
+            localStorage.setItem('tictacboom_nick', myName);
+            document.getElementById('welcome-nick').innerText = myName;
+            show('screen-menu');
+        }
+
+        function openNicknameScreen() {
+            const input = document.getElementById('my-name');
+            document.getElementById('nick-error').classList.add('hidden');
+            input.value = myName;
+            show('screen-nickname');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        document.getElementById('my-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmNickname();
+        });
+
         // --- PEERJS SETUP (ArcadeP2P Universal Module) ---
         function tryCreateRoom() {
-            myName = document.getElementById('my-name').value || "Host";
+            myName = myName || document.getElementById('my-name').value.trim();
+            if (!myName) { openNicknameScreen(); return; }
+            localStorage.setItem('tictacboom_nick', myName);
             document.getElementById('host-controls').classList.remove('hidden');
             document.getElementById('wait-msg').classList.add('hidden');
 
@@ -746,7 +792,9 @@
         }
 
         function tryJoinRoom() {
-            myName = document.getElementById('my-name').value.trim() || "Guest";
+            myName = myName || document.getElementById('my-name').value.trim();
+            if (!myName) { openNicknameScreen(); return; }
+            localStorage.setItem('tictacboom_nick', myName);
             const code = document.getElementById('join-code').value.trim().toUpperCase();
 
             if (!code) return alert("Por favor ingresa un código.");

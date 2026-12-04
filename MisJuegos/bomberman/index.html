@@ -228,12 +228,80 @@
             cursor: pointer;
             border: 3px solid transparent;
             transition: transform 0.15s;
+            position: relative;
         }
 
         .color-opt.selected {
             border-color: #fff;
             transform: scale(1.18);
             box-shadow: 0 0 12px currentColor;
+        }
+
+        .color-opt.taken::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1.5px solid #fff;
+            transform: translate(-50%, -50%);
+        }
+
+        .nick-panel {
+            max-width: 440px;
+        }
+
+        .nick-error {
+            color: #fb7185;
+            font-size: 0.86rem;
+            font-weight: 700;
+            margin: 6px 0 0 0;
+        }
+
+        .welcome-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 8px 14px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .change-nick-btn {
+            background: rgba(56, 189, 248, 0.16);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .lobby-color-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 9px 12px;
+            margin: 8px 0 4px 0;
+        }
+
+        .lobby-color-label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #cbd5e1;
         }
 
         .player-list {
@@ -679,15 +747,29 @@
 
 <body>
 
+    <!-- PANTALLA 0: NOMBRE DEL JUGADOR -->
+    <div id="screen-nickname" class="screen">
+        <div class="glass-panel nick-panel">
+            <h1 class="game-title">💣 BOMBER NEÓN 💣</h1>
+            <p class="subtitle">Ingresa tu nombre para entrar a la arena</p>
+            <div style="display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:10px;">
+                <input type="text" id="input-nick" maxlength="12" placeholder="Tu apodo" style="width: 100%; max-width: 280px;">
+                <p id="nick-error" class="nick-error hidden">Ingresa tu nombre para continuar</p>
+                <button class="arcade-btn" style="width: 100%; max-width: 280px;" onclick="confirmNickname()">CONTINUAR</button>
+                <button class="arcade-btn secondary" style="width: 100%; max-width: 280px;" onclick="window.location.href='../../index.html'">⬅ VOLVER AL ARCADE</button>
+            </div>
+        </div>
+    </div>
+
     <!-- PANTALLA 1: MENÚ PRINCIPAL -->
-    <div id="screen-menu" class="screen">
+    <div id="screen-menu" class="screen hidden">
         <div class="glass-panel">
             <h1 class="game-title">💣 BOMBER NEÓN 💣</h1>
             <p class="subtitle">Explosiones en cadena, mundos elementales, portales y caos arcade (1 a 6 jugadores)</p>
 
-            <div class="row-group" style="margin-bottom: 12px;">
-                <input type="text" id="input-nick" maxlength="12" placeholder="Tu apodo" style="width: 170px;">
-                <div id="menu-colors" class="color-swatches"></div>
+            <div class="welcome-chip">
+                <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+                <button type="button" class="change-nick-btn" onclick="openNicknameScreen()">Cambiar</button>
             </div>
 
             <div class="mode-grid">
@@ -745,6 +827,11 @@
             <div id="online-code-box" class="hidden">
                 <p style="margin: 2px 0; color: #94a3b8; font-size: 0.85rem;">Comparte este código con tus amigos:</p>
                 <div id="lobby-code-display" class="code-badge">----</div>
+            </div>
+
+            <div class="lobby-color-bar">
+                <span class="lobby-color-label">🎨 Tu Color:</span>
+                <div id="lobby-colors" class="color-swatches"></div>
             </div>
 
             <div id="lobby-players" class="player-list"></div>
@@ -931,7 +1018,7 @@
         ];
 
         // --- ESTADO DEL JUEGO ---
-        let myNick = localStorage.getItem('bomber_nick') || ('Bomber' + Math.floor(Math.random() * 90 + 10));
+        let myNick = (localStorage.getItem('bomber_nick') || '').trim();
         let myColor = localStorage.getItem('bomber_color') || PALETTE[0].hex;
         let bestSurvivalWave = parseInt(localStorage.getItem('bomber_best_wave') || '0', 10);
 
@@ -988,19 +1075,61 @@
         let touchVector = { dx: 0, dy: 0 };
 
         document.getElementById('input-nick').value = myNick;
+        document.getElementById('welcome-nick').innerText = myNick;
         document.getElementById('best-survival-badge').innerText = `🏆 Récord Oleadas: ${bestSurvivalWave}`;
 
+        function confirmNickname() {
+            const input = document.getElementById('input-nick');
+            const errEl = document.getElementById('nick-error');
+            const val = input.value.trim();
+            if (!val) {
+                errEl.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            errEl.classList.add('hidden');
+            myNick = val;
+            localStorage.setItem('bomber_nick', myNick);
+            document.getElementById('welcome-nick').innerText = myNick;
+            showScreen('screen-menu');
+        }
+
+        function openNicknameScreen() {
+            const input = document.getElementById('input-nick');
+            document.getElementById('nick-error').classList.add('hidden');
+            input.value = myNick;
+            showScreen('screen-nickname');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        document.getElementById('input-nick').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmNickname();
+        });
+
         function renderColorSwatches() {
-            const container = document.getElementById('menu-colors');
+            const container = document.getElementById('lobby-colors');
+            if (!container) return;
             container.innerHTML = '';
+            const others = lobbyPlayers.filter(p => p.id !== myId);
             PALETTE.forEach(p => {
                 const d = document.createElement('div');
-                d.className = 'color-opt' + (p.hex === myColor ? ' selected' : '');
+                const usedBy = others.find(pl => pl.color === p.hex);
+                d.className = 'color-opt' + (p.hex === myColor ? ' selected' : '') + (usedBy && p.hex !== myColor ? ' taken' : '');
                 d.style.backgroundColor = p.hex;
                 d.style.color = p.hex;
+                d.title = usedBy ? `${p.name} (en uso por ${usedBy.nick})` : p.name;
                 d.onclick = () => {
                     myColor = p.hex;
                     localStorage.setItem('bomber_color', myColor);
+                    const me = lobbyPlayers.find(pl => pl.id === myId);
+                    if (me) me.color = myColor;
+                    if (isHost) {
+                        renderLobbyPlayers();
+                        broadcastLobbyState();
+                    } else if (hostConn && hostConn.open) {
+                        hostConn.send({ type: 'CHANGE_COLOR', color: myColor });
+                        renderLobbyPlayers();
+                    }
                     renderColorSwatches();
                 };
                 container.appendChild(d);
@@ -1009,15 +1138,13 @@
         renderColorSwatches();
 
         function saveUserPrefs() {
-            const val = document.getElementById('input-nick').value.trim();
-            if (val) {
-                myNick = val;
+            if (myNick) {
                 localStorage.setItem('bomber_nick', myNick);
             }
         }
 
         function showScreen(id) {
-            ['screen-menu', 'screen-lobby', 'screen-gameover'].forEach(s => {
+            ['screen-nickname', 'screen-menu', 'screen-lobby', 'screen-gameover'].forEach(s => {
                 document.getElementById(s).classList.add('hidden');
             });
             if (id) {
@@ -1031,6 +1158,7 @@
         // CONFIGURACIÓN DE MODOS Y SALAS P2P
         // ==========================================
         function openSoloSetup(mode) {
+            if (!myNick) { openNicknameScreen(); return; }
             saveUserPrefs();
             currentMode = mode;
             isHost = true;
@@ -1075,10 +1203,12 @@
             }
 
             syncLobbyConfig();
+            renderColorSwatches();
             showScreen('screen-lobby');
         }
 
         function createOnlineRoom() {
+            if (!myNick) { openNicknameScreen(); return; }
             saveUserPrefs();
             currentMode = 'online';
             isHost = true;
@@ -1104,6 +1234,7 @@
                     document.getElementById('btn-start-match').classList.remove('hidden');
 
                     syncLobbyConfig();
+                    renderColorSwatches();
                     showScreen('screen-lobby');
                 },
                 onConnection: (conn) => {
@@ -1122,6 +1253,7 @@
         }
 
         function joinOnlineRoom() {
+            if (!myNick) { openNicknameScreen(); return; }
             saveUserPrefs();
             const code = document.getElementById('input-room-code').value.trim().toUpperCase();
             if (!code) return;
@@ -1146,6 +1278,7 @@
                     document.getElementById('host-settings').classList.add('hidden');
                     document.getElementById('client-wait-msg').classList.remove('hidden');
                     document.getElementById('btn-start-match').classList.add('hidden');
+                    renderColorSwatches();
                     showScreen('screen-lobby');
 
                     hostConn.send({ type: 'JOIN', nick: myNick, color: myColor });
@@ -1171,7 +1304,16 @@
                 lobbyPlayers.push({ id: peerId, nick: data.nick || 'Invitado', color: assignedColor, isBot: false });
                 if (window.ArcadeAudio) ArcadeAudio.notification();
                 renderLobbyPlayers();
+                renderColorSwatches();
                 broadcastLobbyState();
+            } else if (data.type === 'CHANGE_COLOR') {
+                const p = lobbyPlayers.find(pl => pl.id === peerId);
+                if (p && data.color) {
+                    p.color = data.color;
+                    renderLobbyPlayers();
+                    renderColorSwatches();
+                    broadcastLobbyState();
+                }
             } else if (data.type === 'INPUT') {
                 remoteInputs[peerId] = data.input;
                 if (data.input.bombPressed && entities[peerId] && entities[peerId].alive && gameActive) {
@@ -1184,7 +1326,13 @@
             if (data.type === 'LOBBY_SYNC') {
                 lobbyPlayers = data.players;
                 matchConfig = data.config;
+                const me = lobbyPlayers.find(pl => pl.id === myId);
+                if (me && me.color) {
+                    myColor = me.color;
+                    localStorage.setItem('bomber_color', myColor);
+                }
                 renderLobbyPlayers();
+                renderColorSwatches();
             } else if (data.type === 'START_ROUND') {
                 applyClientStartRound(data);
             } else if (data.type === 'STATE') {

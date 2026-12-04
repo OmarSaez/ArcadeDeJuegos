@@ -160,11 +160,72 @@
             cursor: pointer;
             border: 3px solid rgba(255, 255, 255, 0.22);
             transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+            position: relative;
         }
         .color-opt.selected {
             transform: scale(1.2);
             border-color: #fff;
             box-shadow: 0 0 14px currentColor;
+        }
+        .color-opt.taken::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(6, 14, 26, 0.92);
+            border: 1.5px solid #fff;
+            transform: translate(-50%, -50%);
+        }
+        .nick-panel {
+            max-width: 440px;
+        }
+        .nick-error {
+            color: #fb7185;
+            font-size: 0.86rem;
+            font-weight: 700;
+            margin: 6px 0 0 0;
+        }
+        .welcome-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            padding: 8px 14px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+        .change-nick-btn {
+            background: rgba(74, 222, 128, 0.14);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.45);
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+        .lobby-color-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid #233b5c;
+            border-radius: 12px;
+            padding: 9px 12px;
+            margin: 8px 0 4px 0;
+        }
+        .lobby-color-label {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #cbd5e1;
         }
 
         .mode-grid {
@@ -789,15 +850,29 @@
 
     <a id="arcade-back-btn" href="../../index.html" class="back-btn">⬅ Volver al Arcade</a>
 
+    <!-- PANTALLA 0: NOMBRE DEL JUGADOR -->
+    <div id="screen-nickname" class="screen">
+        <div class="glass-panel nick-panel">
+            <h1 class="game-title">⛳ MINI GOLF CAOS</h1>
+            <p class="subtitle">Ingresa tu nombre para salir al green</p>
+            <div style="display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:10px;">
+                <input type="text" id="input-nick" class="nick-input" style="width:100%; max-width:290px;" maxlength="12" placeholder="Tu Nombre">
+                <p id="nick-error" class="nick-error hidden">Ingresa tu nombre para continuar</p>
+                <button class="arcade-btn" style="width:100%; max-width:290px;" onclick="confirmNickname()">Continuar</button>
+                <a href="../../index.html" class="arcade-btn secondary" style="width:100%; max-width:290px; text-decoration:none;">⬅ Volver al Arcade</a>
+            </div>
+        </div>
+    </div>
+
     <!-- PANTALLA 1: MENÚ PRINCIPAL -->
-    <div id="screen-menu" class="screen">
+    <div id="screen-menu" class="screen hidden">
         <div class="glass-panel">
             <h1 class="game-title">⛳ MINI GOLF CAOS</h1>
             <p class="subtitle">Física de precisión, bumpers de pinball, portales, molinos y piques multijugador (PC, iOS y Android)</p>
 
-            <div class="profile-bar">
-                <input type="text" id="input-nick" class="nick-input" maxlength="12" placeholder="Tu Nombre">
-                <div id="menu-colors" class="color-picker"></div>
+            <div class="welcome-chip">
+                <span>👤 <strong id="welcome-nick">Jugador</strong></span>
+                <button type="button" class="change-nick-btn" onclick="openNicknameScreen()">Cambiar</button>
             </div>
 
             <div class="mode-grid">
@@ -892,6 +967,11 @@
                         <option value="off">👻 Fantasma (Sin Chocar)</option>
                     </select>
                 </div>
+            </div>
+
+            <div class="lobby-color-bar">
+                <span class="lobby-color-label">🎨 Tu Color:</span>
+                <div id="lobby-colors" class="color-picker"></div>
             </div>
 
             <div id="lobby-players" class="player-list"></div>
@@ -2064,7 +2144,7 @@
         // =========================================================================
         // ESTADO GLOBAL Y PERFIL DEL JUGADOR
         // =========================================================================
-        let myNick = localStorage.getItem('mg_nick') || ('Golfer' + Math.floor(Math.random() * 90 + 10));
+        let myNick = (localStorage.getItem('mg_nick') || '').trim();
         let myColor = localStorage.getItem('mg_color') || PALETTE[0].hex;
         let bestTourDiff = localStorage.getItem('mg_best_tour');
 
@@ -2110,7 +2190,36 @@
         let isPortraitCanvas = false;
 
         document.getElementById('input-nick').value = myNick;
+        document.getElementById('welcome-nick').innerText = myNick;
         updateBestRecordLabel();
+
+        function confirmNickname() {
+            const input = document.getElementById('input-nick');
+            const errEl = document.getElementById('nick-error');
+            const val = input.value.trim();
+            if (!val) {
+                errEl.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            errEl.classList.add('hidden');
+            myNick = val;
+            localStorage.setItem('mg_nick', myNick);
+            document.getElementById('welcome-nick').innerText = myNick;
+            showScreen('screen-menu');
+        }
+
+        function openNicknameScreen() {
+            const input = document.getElementById('input-nick');
+            document.getElementById('nick-error').classList.add('hidden');
+            input.value = myNick;
+            showScreen('screen-nickname');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        document.getElementById('input-nick').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') confirmNickname();
+        });
 
         function updateBestRecordLabel() {
             const el = document.getElementById('best-record-badge');
@@ -2124,27 +2233,34 @@
         }
 
         function renderColorSwatches() {
-            const container = document.getElementById('menu-colors');
+            const container = document.getElementById('lobby-colors');
+            if (!container) return;
             container.innerHTML = '';
+            const others = lobbyRoster.filter(p => p.id !== myId && p.id !== 'local_p1');
             PALETTE.forEach(p => {
                 const d = document.createElement('div');
-                d.className = 'color-opt' + (p.hex === myColor ? ' selected' : '');
+                const usedBy = others.find(pl => pl.color === p.hex);
+                d.className = 'color-opt' + (p.hex === myColor ? ' selected' : '') + (usedBy && p.hex !== myColor ? ' taken' : '');
                 d.style.backgroundColor = p.hex;
                 d.style.color = p.hex;
+                d.title = usedBy ? `${p.name} (en uso por ${usedBy.nick})` : p.name;
                 d.onclick = () => {
                     myColor = p.hex;
                     localStorage.setItem('mg_color', myColor);
+                    const me = lobbyRoster.find(pl => pl.id === myId || pl.id === 'local_p1');
+                    if (me) me.color = myColor;
+                    if (isHost) {
+                        rebuildLocalRoster();
+                    } else if (hostConn && hostConn.open) {
+                        hostConn.send({ type: 'CHANGE_COLOR', color: myColor });
+                        renderLobbyPlayers();
+                    }
                     renderColorSwatches();
                 };
                 container.appendChild(d);
             });
         }
         renderColorSwatches();
-
-        document.getElementById('input-nick').addEventListener('input', (e) => {
-            myNick = e.target.value.trim() || 'Golfer';
-            localStorage.setItem('mg_nick', myNick);
-        });
 
         // =========================================================================
         // ADAPTACIÓN AUTOMÁTICA DE VISTA (1000x620 EN PC/HORIZONTAL, 620x1000 EN VERTICAL)
@@ -2195,12 +2311,12 @@
         // NAVEGACIÓN DE PANTALLAS Y LOBBY
         // =========================================================================
         function showScreen(screenId) {
-            ['screen-menu', 'screen-lobby', 'screen-scorecard'].forEach(id => {
+            ['screen-nickname', 'screen-menu', 'screen-lobby', 'screen-scorecard'].forEach(id => {
                 document.getElementById(id).classList.toggle('hidden', id !== screenId);
             });
             const backBtn = document.getElementById('arcade-back-btn');
             if (backBtn) {
-                backBtn.classList.toggle('hidden', screenId !== 'screen-menu');
+                backBtn.classList.toggle('hidden', screenId !== 'screen-menu' && screenId !== 'screen-nickname');
             }
         }
 
@@ -2229,7 +2345,11 @@
         }
 
         function openLobby(mode) {
-            myNick = document.getElementById('input-nick').value.trim() || myNick;
+            myNick = myNick || document.getElementById('input-nick').value.trim();
+            if (!myNick) {
+                openNicknameScreen();
+                return;
+            }
             localStorage.setItem('mg_nick', myNick);
 
             currentMode = mode === 'online_host' ? 'online' : mode;
@@ -2293,6 +2413,7 @@
             }
 
             rebuildLocalRoster();
+            renderColorSwatches();
             showScreen('screen-lobby');
         }
 
@@ -2300,7 +2421,9 @@
             if (!isHost) return;
             syncLobbyConfig();
 
-            const usedColors = [myColor];
+            const usedColors = (currentMode === 'online' && lobbyRoster.some(p => !p.isBot))
+                ? lobbyRoster.filter(p => !p.isBot).map(p => p.color)
+                : [myColor];
             const pickFreeColor = () => {
                 const free = PALETTE.find(p => !usedColors.includes(p.hex));
                 const hex = free ? free.hex : PALETTE[usedColors.length % PALETTE.length].hex;
@@ -2399,6 +2522,7 @@
             }
 
             renderLobbyPlayers();
+            renderColorSwatches();
             broadcastLobbyState();
         }
 
@@ -2470,7 +2594,11 @@
                 alert('Ingresa un código de sala válido.');
                 return;
             }
-            myNick = document.getElementById('input-nick').value.trim() || myNick;
+            myNick = myNick || document.getElementById('input-nick').value.trim();
+            if (!myNick) {
+                openNicknameScreen();
+                return;
+            }
             localStorage.setItem('mg_nick', myNick);
 
             currentMode = 'online';
@@ -2492,6 +2620,7 @@
                     document.getElementById('host-config-panel').style.pointerEvents = 'none';
                     document.getElementById('host-config-panel').style.opacity = '0.6';
                     document.getElementById('btn-start-match').classList.add('hidden');
+                    renderColorSwatches();
                     hostConn.send({ type: 'JOIN', nick: myNick, color: myColor });
                 },
                 onData: (data) => handleClientNetworkData(data),
@@ -2525,10 +2654,22 @@
         function handleHostNetworkData(conn, data) {
             if (data.type === 'JOIN') {
                 clientConns[conn.peer] = conn;
-                const humans = lobbyRoster.filter(p => !p.isBot);
-                humans.push({ id: conn.peer, nick: data.nick || 'Amigo', color: data.color || '#38bdf8', isBot: false });
+                const humans = lobbyRoster.filter(p => !p.isBot && p.id !== conn.peer);
+                const used = humans.map(p => p.color);
+                let col = data.color || '#38bdf8';
+                if (used.includes(col)) {
+                    const free = PALETTE.find(c => !used.includes(c.hex));
+                    if (free) col = free.hex;
+                }
+                humans.push({ id: conn.peer, nick: data.nick || 'Amigo', color: col, isBot: false });
                 lobbyRoster = humans;
                 rebuildLocalRoster();
+            } else if (data.type === 'CHANGE_COLOR') {
+                const target = lobbyRoster.find(p => p.id === conn.peer);
+                if (target && data.color) {
+                    target.color = data.color;
+                    rebuildLocalRoster();
+                }
             } else if (data.type === 'SHOOT') {
                 const b = balls[conn.peer];
                 if (b && !b.sunk && !b.moving) {
@@ -2541,9 +2682,15 @@
             if (data.type === 'LOBBY_SYNC') {
                 lobbyRoster = data.roster;
                 matchConfig = data.config;
+                const me = lobbyRoster.find(p => p.id === myId);
+                if (me && me.color) {
+                    myColor = me.color;
+                    localStorage.setItem('mg_color', myColor);
+                }
                 document.getElementById('sel-course').value = matchConfig.coursePreset;
                 document.getElementById('sel-collisions').value = matchConfig.collisions;
                 renderLobbyPlayers();
+                renderColorSwatches();
             } else if (data.type === 'START_HOLE') {
                 applyClientStartHole(data);
             } else if (data.type === 'STATE') {

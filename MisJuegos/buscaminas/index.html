@@ -19,8 +19,22 @@
         </header>
 
         <main id="view-container">
+            <!-- Pantalla Previa de Nombre -->
+            <div id="view-nickname" class="view active">
+                <h3>¿Cómo te llamas?</h3>
+                <p style="font-size: 0.95rem; color: var(--text-muted); margin-top: 0;">Ingresa tu nombre para entrar a Buscaminas</p>
+                <input type="text" id="initial-nickname-input" placeholder="Tu apodo..." class="input-field" maxlength="15">
+                <p id="nick-error" style="display: none; color: var(--danger); font-size: 0.9rem; font-weight: 600; margin: 0;">Ingresa tu nombre para continuar</p>
+                <button class="btn btn-primary" onclick="saveInitialNickname()">Continuar</button>
+                <a href="https://omarsaez.github.io/ArcadeDeJuegos/" class="btn btn-danger">Volver al Arcade</a>
+            </div>
+
             <!-- Menú Principal -->
-            <div id="view-main" class="view active">
+            <div id="view-main" class="view">
+                <div class="player-info">
+                    <span>Jugador: <strong id="main-display-nickname"></strong></span>
+                    <button class="btn-small" onclick="openInitialNicknameView()">Cambiar</button>
+                </div>
                 <button class="btn btn-primary" onclick="showView('view-solo-size')">Jugar Solo</button>
                 <button class="btn btn-secondary" onclick="checkNicknameAndGoMulti()">Multijugador</button>
                 <a href="https://omarsaez.github.io/ArcadeDeJuegos/" class="btn btn-danger">Volver al Arcade</a>
