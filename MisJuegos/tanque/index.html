@@ -3047,10 +3047,8 @@
                     p.vy *= 0.96;
                     screenShake = Math.max(screenShake, 2.8);
 
-                    if (p.undergroundFrames % 2 === 1) {
-                        carveTerrainCircle(p.x, p.y, 13, false);
-                        broadcast({ type: 'DRILL_CARVE', x: p.x, y: p.y, r: 13 });
-                    }
+                    carveTerrainCircle(p.x, p.y, 18, false);
+                    broadcast({ type: 'DRILL_CARVE', x: p.x, y: p.y, r: 18 });
                     if (particles.length < 135) {
                         for (let sp = 0; sp < 2; sp++) {
                             particles.push({
@@ -3965,6 +3963,8 @@
 
         function gameOver(winner, stats, duration) {
             gameState = 'GAMEOVER';
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (mainLoopId) { cancelAnimationFrame(mainLoopId); mainLoopId = null; }
             document.body.classList.remove('is-playing');
             if (window.ArcadeAudio) ArcadeAudio.victory();
             document.getElementById('ui-layer').style.pointerEvents = 'auto';
@@ -4512,7 +4512,6 @@
                     CTX.translate(p.x, p.y);
                     CTX.rotate(velAngle);
                     CTX.shadowColor = '#e879f9';
-                    CTX.shadowBlur = 18;
                     CTX.strokeStyle = '#f0abfc';
                     CTX.lineWidth = 6;
                     CTX.beginPath();
@@ -4556,7 +4555,6 @@
                     CTX.fill();
 
                     CTX.shadowColor = '#f59e0b';
-                    CTX.shadowBlur = 16;
                     CTX.fillStyle = '#fbbf24';
                     CTX.strokeStyle = '#18181b';
                     CTX.lineWidth = 2.5;
@@ -4568,7 +4566,6 @@
                     // Cápsula bioquímica burbujeante
                     CTX.translate(p.x, p.y);
                     CTX.shadowColor = '#4ade80';
-                    CTX.shadowBlur = 16;
                     CTX.fillStyle = '#22c55e';
                     CTX.beginPath();
                     CTX.arc(0, 0, 7, 0, Math.PI * 2);
@@ -4582,7 +4579,6 @@
                     CTX.translate(p.x, p.y);
                     CTX.rotate(velAngle);
                     CTX.shadowColor = '#e2e8f0';
-                    CTX.shadowBlur = 10;
                     CTX.fillStyle = '#94a3b8';
                     CTX.strokeStyle = '#f8fafc';
                     CTX.lineWidth = 1.5;
@@ -4597,7 +4593,6 @@
                     // Orbe carmesí vampírico con aura oscura
                     CTX.translate(p.x, p.y);
                     CTX.shadowColor = '#ef4444';
-                    CTX.shadowBlur = 18;
                     CTX.fillStyle = '#991b1b';
                     CTX.beginPath();
                     CTX.arc(0, 0, 8.5, 0, Math.PI * 2);
@@ -4611,7 +4606,6 @@
                     CTX.translate(p.x, p.y);
                     const r = pType === 'CLUSTER' ? 8 : 5;
                     CTX.shadowColor = '#c084fc';
-                    CTX.shadowBlur = 14;
                     CTX.fillStyle = '#9333ea';
                     CTX.strokeStyle = '#f3e8ff';
                     CTX.lineWidth = 1.8;
@@ -4624,7 +4618,6 @@
                     CTX.translate(p.x, p.y);
                     CTX.rotate(frameCounter * 0.25);
                     CTX.shadowColor = '#00f0ff';
-                    CTX.shadowBlur = 16;
                     CTX.strokeStyle = '#00f0ff';
                     CTX.lineWidth = 2.5;
                     CTX.beginPath();
@@ -4638,7 +4631,6 @@
                     // Núcleo gravitatorio oscuro con campo magnético eléctrico
                     CTX.translate(p.x, p.y);
                     CTX.shadowColor = '#38bdf8';
-                    CTX.shadowBlur = 16;
                     CTX.fillStyle = '#090d16';
                     CTX.strokeStyle = '#38bdf8';
                     CTX.lineWidth = 2.5;
@@ -4650,7 +4642,6 @@
                     // Granada Saltarina ámbar con núcleo elástico brillante
                     CTX.translate(p.x, p.y);
                     CTX.shadowColor = '#fbbf24';
-                    CTX.shadowBlur = 14;
                     CTX.fillStyle = '#f59e0b';
                     CTX.strokeStyle = '#fef08a';
                     CTX.lineWidth = 2.2;
@@ -4662,7 +4653,6 @@
                     // Esfera sónica turquesa con anillos de presión
                     CTX.translate(p.x, p.y);
                     CTX.shadowColor = '#22d3ee';
-                    CTX.shadowBlur = 16;
                     CTX.fillStyle = '#ecfeff';
                     CTX.strokeStyle = '#06b6d4';
                     CTX.lineWidth = 3;
@@ -4675,7 +4665,6 @@
                     CTX.translate(p.x, p.y);
                     const r = pType === 'NAPALM' ? 9 : 5;
                     CTX.shadowColor = '#ef4444';
-                    CTX.shadowBlur = 16;
                     CTX.fillStyle = '#dc2626';
                     CTX.beginPath();
                     CTX.arc(0, 0, r, 0, Math.PI * 2);
@@ -4688,7 +4677,6 @@
                     // Orbe tectónico esmeralda
                     CTX.translate(p.x, p.y);
                     CTX.shadowColor = '#a3e635';
-                    CTX.shadowBlur = 14;
                     CTX.fillStyle = '#65a30d';
                     CTX.strokeStyle = '#ecfccb';
                     CTX.lineWidth = 2;
@@ -4701,7 +4689,6 @@
                     CTX.translate(p.x, p.y);
                     CTX.rotate(velAngle);
                     CTX.shadowColor = '#fb923c';
-                    CTX.shadowBlur = 12;
                     CTX.fillStyle = '#f97316';
                     CTX.beginPath();
                     CTX.ellipse(0, 0, 7.5, 4.5, 0, 0, Math.PI * 2);
@@ -4731,7 +4718,6 @@
                 CTX.translate(pl.x, pl.y);
                 CTX.fillStyle = '#e2e8f0';
                 CTX.shadowColor = '#f97316';
-                CTX.shadowBlur = 14;
                 CTX.beginPath();
                 CTX.moveTo(28, 0);
                 CTX.lineTo(-22, -14);
@@ -4745,7 +4731,6 @@
             vampireOrbs.forEach(vo => {
                 CTX.save();
                 CTX.shadowColor = '#ef4444';
-                CTX.shadowBlur = 12;
                 CTX.fillStyle = '#f43f5e';
                 CTX.beginPath();
                 CTX.arc(vo.x, vo.y, 5, 0, Math.PI * 2);
@@ -4757,7 +4742,6 @@
                 CTX.save();
                 CTX.strokeStyle = lb.color;
                 CTX.shadowColor = lb.color;
-                CTX.shadowBlur = 18;
                 CTX.lineWidth = Math.max(1, (lb.life / 24) * 10);
                 CTX.beginPath();
                 CTX.moveTo(lb.x1, lb.y1);
