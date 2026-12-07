@@ -2475,6 +2475,9 @@
 
                 playerInputs[p.id] = { up: false, down: false, left: false, right: false, space: false, charging: false, power: 0, pDir: 1 };
 
+                const aiTypes = ['SCAVENGER', 'SNIPER_CAMPER', 'EVASIVE', 'HIGH_GROUND', 'AGGRESSIVE'];
+                const assignedAiType = p.isBot ? aiTypes[Math.floor(Math.random() * aiTypes.length)] : null;
+
                 tanks.push({
                     id: p.id,
                     name: p.name,
@@ -2482,6 +2485,10 @@
                     color: p.color,
                     isBot: !!p.isBot,
                     isLocalHuman: !!p.isLocalHuman,
+                    aiType: assignedAiType,
+                    aiSkill: p.isBot ? (0.7 + Math.random() * 0.65) : 1,
+                    underFire: false,
+                    lastDangerX: null,
                     x: tx,
                     y: (terrain[Math.floor(tx)] || HEIGHT / 2) - 20,
                     hp: 100,
@@ -3451,6 +3458,12 @@
                 // Distancia medida al centro real del blindaje del tanque (t.x, t.y - 8)
                 const tankCenterY = t.y - 8;
                 const d = Math.hypot(t.x - x, tankCenterY - y);
+
+                // Registrar si un disparo enemigo cayó cerca del bot para que los bots evasivos reaccionen
+                if (t.isBot && t.id !== ownerId && d < 165) {
+                    t.underFire = true;
+                    t.lastDangerX = x;
+                }
                 const hitRadius = (type === 'SHOCKWAVE' || type === 'MAGNET') ? r + 48 : (type === 'DRILL' ? r + 30 : r + 20);
                 const isDirectHit = directHitTank && directHitTank.id === t.id;
 
@@ -3627,15 +3640,68 @@
             const enemies = tanks.filter(t => !t.dead && t.team !== bot.team);
             if (enemies.length === 0) return;
 
-            // Elegir objetivo (prioriza al enemigo más cercano o con menos vida)
-            enemies.sort((a, b) => Math.abs(a.x - bot.x) - Math.abs(b.x - bot.x));
+            // Elegir objetivo según personalidad (por defecto el más cercano, o el más débil si es agresivo)
+            if (bot.aiType === 'AGGRESSIVE') {
+                enemies.sort((a, b) => (a.hp + Math.abs(a.x - bot.x) * 0.1) - (b.hp + Math.abs(b.x - bot.x) * 0.1));
+            } else {
+                enemies.sort((a, b) => Math.abs(a.x - bot.x) - Math.abs(b.x - bot.x));
+            }
             const target = enemies[0];
 
-            // Si hay una caja de suministros muy cerca, moverse un poco hacia ella
-            let moveSteps = Math.floor(Math.random() * 14) - 7;
-            const nearbyItem = items.find(it => Math.abs(it.x - bot.x) < 160);
-            if (nearbyItem) {
-                moveSteps = Math.sign(nearbyItem.x - bot.x) * 16;
+            // Decidir movimiento según el tipo de IA del bot
+            let moveSteps = 0;
+            const aiType = bot.aiType || 'SCAVENGER';
+
+            if (aiType === 'SNIPER_CAMPER') {
+                // Prefiere quedarse quieto y concentrarse en el disparo
+                moveSteps = 0;
+            } else if (aiType === 'SCAVENGER') {
+                // Prioriza ir a buscar una caja de suministros si tiene alguna al alcance
+                const reachableItems = items
+                    .filter(it => Math.abs(it.x - bot.x) < 340)
+                    .sort((a, b) => Math.abs(a.x - bot.x) - Math.abs(b.x - bot.x));
+                if (reachableItems.length > 0) {
+                    const dist = reachableItems[0].x - bot.x;
+                    moveSteps = Math.sign(dist) * Math.min(35, Math.ceil(Math.abs(dist) / 3));
+                } else {
+                    moveSteps = Math.floor(Math.random() * 12) - 6;
+                }
+            } else if (aiType === 'EVASIVE') {
+                // Si le cayó un disparo cerca o le dieron, se mueve para buscar otra posición
+                if (bot.underFire) {
+                    const awayDir = bot.lastDangerX !== null ? (bot.x >= bot.lastDangerX ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
+                    moveSteps = awayDir * (18 + Math.floor(Math.random() * 14));
+                    bot.underFire = false;
+                } else {
+                    moveSteps = Math.floor(Math.random() * 10) - 5;
+                }
+            } else if (aiType === 'HIGH_GROUND') {
+                // Busca el punto más alto (menor Y) dentro de su rango de movimiento
+                let bestX = bot.x;
+                let bestY = getTankGroundY(bot.x, bot.y + 18);
+                for (let dx = -150; dx <= 150; dx += 15) {
+                    const testX = Math.max(40, Math.min(WIDTH - 40, bot.x + dx));
+                    const testY = getTankGroundY(testX, bot.y + 18);
+                    if (testY < bestY - 8 && testY < LAVA_Y - 30) {
+                        bestY = testY;
+                        bestX = testX;
+                    }
+                }
+                if (Math.abs(bestX - bot.x) > 12) {
+                    moveSteps = Math.sign(bestX - bot.x) * Math.min(30, Math.ceil(Math.abs(bestX - bot.x) / 3));
+                } else {
+                    moveSteps = 0;
+                }
+            } else if (aiType === 'AGGRESSIVE') {
+                // Se acerca al enemigo si está lejos, o busca una caja cercana de paso
+                const nearbyItem = items.find(it => Math.abs(it.x - bot.x) < 150);
+                if (nearbyItem) {
+                    moveSteps = Math.sign(nearbyItem.x - bot.x) * Math.min(24, Math.ceil(Math.abs(nearbyItem.x - bot.x) / 3));
+                } else if (Math.abs(target.x - bot.x) > 260) {
+                    moveSteps = Math.sign(target.x - bot.x) * (14 + Math.floor(Math.random() * 10));
+                } else {
+                    moveSteps = Math.floor(Math.random() * 12) - 6;
+                }
             }
 
             let stepCount = 0;
@@ -3661,33 +3727,73 @@
         function aimAndFireBot(bot, target) {
             if (!bot || bot.dead || gameState !== 'PLAYING') return;
 
-            const isLaser = bot.specialWeapon === 'LASER';
+            const weapon = bot.specialWeapon;
+            const isLaser = weapon === 'LASER';
+            const isAirstrike = weapon === 'AIRSTRIKE';
+            const isTeleport = weapon === 'TELEPORT';
+
             let bestAngle = target.x > bot.x ? -Math.PI * 0.3 : -Math.PI * 0.7;
             let bestPower = 15;
-            let bestDist = 999999;
+            let bestScore = 999999;
 
-            // Simular trayectorias balísticas considerando terreno y viento
-            const dirToEnemy = target.x >= bot.x ? 1 : -1;
-            for (let deg = 20; deg <= 78; deg += 4) {
-                const rad = dirToEnemy > 0 ? (-deg * Math.PI / 180) : (-Math.PI + deg * Math.PI / 180);
-                for (let pwr = 7; pwr <= MAX_POWER; pwr += 1.2) {
+            // Si tiene TELEPORT, buscar un punto seguro (idealmente cerca de una caja o terreno alto, lejos de lava)
+            let aimTargetX = target.x;
+            let aimTargetY = target.y - 10;
+            if (isTeleport) {
+                const safeItem = items.find(it => it.y < LAVA_Y - 40);
+                if (safeItem) {
+                    aimTargetX = safeItem.x;
+                    aimTargetY = safeItem.y - 10;
+                } else {
+                    aimTargetX = Math.max(100, Math.min(WIDTH - 100, bot.x + (bot.x < WIDTH / 2 ? 220 : -220)));
+                    aimTargetY = getTopSurfaceY(aimTargetX) - 10;
+                }
+            }
+
+            // Simular trayectorias balísticas considerando terreno, viento y tipo de arma
+            const dirToTarget = aimTargetX >= bot.x ? 1 : -1;
+            const minDeg = isLaser ? 5 : 20;
+            const maxDeg = isLaser ? 85 : 78;
+            const degStep = isLaser ? 3 : 4;
+
+            for (let deg = minDeg; deg <= maxDeg; deg += degStep) {
+                const rad = dirToTarget > 0 ? (-deg * Math.PI / 180) : (-Math.PI + deg * Math.PI / 180);
+                const pwrStart = isLaser ? 16 : 7;
+                const pwrStep = isLaser ? 4 : 1.2;
+
+                for (let pwr = pwrStart; pwr <= MAX_POWER; pwr += pwrStep) {
                     const sim = simulateBotBallistics(bot.x, bot.y - 12, rad, pwr, isLaser);
                     if (sim.out) continue;
-                    const d = Math.hypot(sim.hitX - target.x, sim.hitY - (target.y - 10));
+
                     // Evitar suicidarse disparando a una pared pegada al bot
-                    if (Math.hypot(sim.hitX - bot.x, sim.hitY - bot.y) < 65) continue;
-                    if (d < bestDist) {
-                        bestDist = d;
+                    if (!isTeleport && Math.hypot(sim.hitX - bot.x, sim.hitY - bot.y) < 65) continue;
+                    if (isTeleport && sim.hitY > LAVA_Y - 25) continue;
+
+                    // Para AIRSTRIKE importa sobre todo la coordenada X donde caerán los misiles
+                    const score = isAirstrike
+                        ? Math.abs(sim.hitX - aimTargetX) + Math.abs(sim.hitY - aimTargetY) * 0.2
+                        : Math.hypot(sim.hitX - aimTargetX, sim.hitY - aimTargetY);
+
+                    if (score < bestScore) {
+                        bestScore = score;
                         bestAngle = rad;
                         bestPower = pwr;
                     }
                 }
             }
 
-            // Dispersión humana según dificultad del Bot
+            // Dispersión variable según dificultad, habilidad individual del bot y tipo de IA
             const diff = roomSettings.botDiff || 'normal';
-            const angleSpread = diff === 'hard' ? 0.025 : (diff === 'normal' ? 0.065 : 0.13);
-            const powerSpread = diff === 'hard' ? 0.45 : (diff === 'normal' ? 1.25 : 2.4);
+            const baseAngleSpread = diff === 'hard' ? 0.028 : (diff === 'normal' ? 0.07 : 0.14);
+            const basePowerSpread = diff === 'hard' ? 0.5 : (diff === 'normal' ? 1.35 : 2.5);
+
+            const aiTypeFactor = bot.aiType === 'SNIPER_CAMPER' ? 0.72 : (bot.aiType === 'AGGRESSIVE' ? 1.15 : 1.0);
+            const skillFactor = bot.aiSkill || 1.0;
+            // Variación natural entre disparos para que no siempre tengan la misma precisión
+            const shotVariance = 0.75 + Math.random() * 0.6;
+
+            const angleSpread = baseAngleSpread * skillFactor * aiTypeFactor * shotVariance;
+            const powerSpread = basePowerSpread * skillFactor * aiTypeFactor * shotVariance;
 
             const targetAngle = Math.max(-Math.PI + 0.08, Math.min(-0.08, bestAngle + (Math.random() - 0.5) * angleSpread * 2));
             const finalPower = Math.max(5, Math.min(MAX_POWER, bestPower + (Math.random() - 0.5) * powerSpread * 2));
