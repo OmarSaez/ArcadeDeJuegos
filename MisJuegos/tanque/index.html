@@ -3752,12 +3752,12 @@
             const dirToTarget = aimTargetX >= bot.x ? 1 : -1;
             const minDeg = isLaser ? 5 : 20;
             const maxDeg = isLaser ? 85 : 78;
-            const degStep = isLaser ? 3 : 4;
+            const degStep = isLaser ? 3 : 5;
 
             for (let deg = minDeg; deg <= maxDeg; deg += degStep) {
                 const rad = dirToTarget > 0 ? (-deg * Math.PI / 180) : (-Math.PI + deg * Math.PI / 180);
                 const pwrStart = isLaser ? 16 : 7;
-                const pwrStep = isLaser ? 4 : 1.2;
+                const pwrStep = isLaser ? 4 : 1.8;
 
                 for (let pwr = pwrStart; pwr <= MAX_POWER; pwr += pwrStep) {
                     const sim = simulateBotBallistics(bot.x, bot.y - 12, rad, pwr, isLaser);
@@ -4032,9 +4032,20 @@
         // --- BUCLE UNIFICADO DE FÍSICAS + RENDERIZADO (EVITA DOBLE RAF Y LAG) ---
         let lastTrackedTurnIdx = -1;
         let lastDisplayedWeaponKey = null;
+        let _idleFrameSkip = false;
 
         function clientRenderLoop() {
             if (gameState !== 'PLAYING') return;
+
+            // Ahorro de CPU/GPU: si no hay proyectiles, explosiones ni partículas activas, bajar a ~30 FPS
+            const isActionActive = projectiles.length > 0 || explosions.length > 0 || particles.length > 0 || debris.length > 0 || screenShake > 0;
+            if (!isActionActive) {
+                _idleFrameSkip = !_idleFrameSkip;
+                if (_idleFrameSkip) {
+                    mainLoopId = requestAnimationFrame(clientRenderLoop);
+                    return;
+                }
+            }
 
             if (isHost) {
                 updatePhysics();
