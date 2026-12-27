@@ -3,22 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Básquet Neón: Fiebre de Canastas - Arcade de Omar</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <title>Básquet: Fiebre de Triples - Arcade de Omar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="../../p2p.js"></script>
     <script src="../../sounds.js"></script>
     <style>
         :root {
-            --bg-dark: #060913;
-            --panel-bg: rgba(12, 19, 35, 0.94);
-            --orange-neon: #ff6b00;
-            --amber-neon: #fbbf24;
-            --cyan-neon: #00f0ff;
-            --lime-neon: #4ade80;
-            --rose-neon: #f43f5e;
-            --purple-neon: #c084fc;
-            --text-light: #f8fafc;
+            --arena-dark: #150d08;
+            --navy: #1d2b40;
+            --navy-dark: #131d2c;
+            --orange: #d9541e;
+            --orange-dark: #a6370b;
+            --gold: #e0a52c;
+            --gold-light: #f7d87c;
+            --card-bg: #fbf6ec;
+            --card-bg-alt: #efe5d2;
+            --ink: #1d2636;
+            --ink-soft: #5a4d41;
         }
 
         * {
@@ -35,8 +37,8 @@
             height: 100%;
             overflow: hidden;
             position: fixed;
-            background: radial-gradient(circle at 50% 20%, #131c36 0%, #050811 100%);
-            color: var(--text-light);
+            background: radial-gradient(circle at 50% 18%, #3c2618 0%, #24160e 58%, #150d08 100%);
+            color: var(--ink);
             font-family: 'Outfit', sans-serif;
             touch-action: none;
         }
@@ -51,9 +53,9 @@
             top: 10px;
             left: 12px;
             z-index: 200;
-            background: rgba(12, 19, 35, 0.92);
-            border: 1.5px solid rgba(255, 107, 0, 0.55);
-            color: #fdba74;
+            background: #f6efe0;
+            border: 2px solid var(--navy);
+            color: var(--ink);
             padding: 7px 13px;
             border-radius: 12px;
             font-size: 0.78rem;
@@ -62,14 +64,11 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            backdrop-filter: blur(8px);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
-            transition: all 0.2s;
+            box-shadow: 0 3px 0 var(--navy), 0 6px 14px rgba(0, 0, 0, 0.35);
+            transition: transform 0.14s, background 0.14s;
         }
         .back-btn:hover {
-            background: rgba(255, 107, 0, 0.2);
-            border-color: var(--orange-neon);
-            color: #fff;
+            background: #fffaf0;
             transform: translateY(-1px);
         }
 
@@ -83,39 +82,43 @@
             align-items: center;
             justify-content: flex-start;
             padding: 52px 14px 26px 14px;
-            background: radial-gradient(circle at 50% 20%, rgba(28, 25, 54, 0.95) 0%, rgba(5, 8, 17, 0.98) 100%);
+            background: radial-gradient(circle at 50% 18%, rgba(56, 36, 22, 0.96) 0%, rgba(21, 13, 8, 0.98) 100%);
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             touch-action: pan-y;
         }
 
         .glass-panel {
-            background: var(--panel-bg);
-            border: 2px solid rgba(255, 107, 0, 0.38);
+            background: linear-gradient(180deg, #fbf6ec 0%, #efe5d2 100%);
+            border: 3px solid var(--navy);
             border-radius: 24px;
-            padding: 22px 20px;
+            padding: 24px 20px;
             width: 100%;
             max-width: 720px;
             margin: auto 0;
             flex-shrink: 0;
-            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.8), 0 0 32px rgba(255, 107, 0, 0.14);
+            box-shadow:
+                inset 0 0 0 2px rgba(217, 84, 30, 0.22),
+                inset 0 2px 0 rgba(255, 255, 255, 0.7),
+                0 20px 45px rgba(10, 6, 3, 0.62);
             text-align: center;
-            backdrop-filter: blur(12px);
+            color: var(--ink);
         }
 
         .game-title {
-            font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1.2rem, 3.6vw, 2.1rem);
-            line-height: 1.35;
-            background: linear-gradient(90deg, #ff6b00, #fbbf24, #38bdf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2.15rem, 6vw, 3.1rem);
+            line-height: 1.05;
+            letter-spacing: 2px;
+            color: var(--orange);
+            text-shadow: 0 3px 0 var(--navy);
             margin-bottom: 6px;
         }
 
         .subtitle {
-            color: #94a3b8;
-            font-size: 0.9rem;
+            color: var(--ink-soft);
+            font-size: 0.92rem;
+            font-weight: 600;
             margin-bottom: 14px;
         }
 
@@ -125,17 +128,17 @@
             gap: 10px;
             justify-content: center;
             align-items: center;
-            background: rgba(6, 11, 22, 0.8);
-            border: 1px solid #243554;
+            background: rgba(29, 43, 64, 0.08);
+            border: 1.5px solid rgba(29, 43, 64, 0.2);
             padding: 10px 14px;
             border-radius: 16px;
             margin-bottom: 14px;
         }
 
         .nick-input {
-            background: #081020;
-            border: 1.5px solid #334155;
-            color: #fff;
+            background: #ffffff;
+            border: 2px solid #8a95a5;
+            color: var(--ink);
             padding: 9px 13px;
             border-radius: 10px;
             font-family: 'Outfit', sans-serif;
@@ -148,45 +151,46 @@
             -webkit-user-select: text;
         }
         .nick-input:focus {
-            border-color: var(--orange-neon);
+            border-color: var(--orange);
         }
 
         .color-picker {
             display: flex;
-            gap: 7px;
+            gap: 8px;
             align-items: center;
         }
         .color-swatch {
-            width: 25px;
-            height: 25px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             cursor: pointer;
-            border: 2px solid transparent;
-            transition: transform 0.15s;
+            border: 2.5px solid rgba(29, 38, 54, 0.28);
+            transition: transform 0.14s, border-color 0.14s;
             position: relative;
+            box-shadow: inset 0 3px 5px rgba(255, 255, 255, 0.35), 0 2px 4px rgba(0, 0, 0, 0.2);
         }
         .color-swatch.active {
-            border-color: #fff;
-            transform: scale(1.18);
-            box-shadow: 0 0 10px currentColor;
+            border-color: var(--navy);
+            transform: scale(1.16);
+            box-shadow: 0 0 0 3px var(--gold-light), 0 3px 8px rgba(0, 0, 0, 0.28);
         }
         .color-swatch.taken::after {
             content: '';
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
-            background: rgba(15, 23, 42, 0.9);
-            border: 1.5px solid #fff;
+            background: rgba(251, 246, 236, 0.95);
+            border: 1.5px solid var(--navy);
             transform: translate(-50%, -50%);
         }
         .nick-card {
             max-width: 440px;
         }
         .nick-error {
-            color: #fb7185;
+            color: #b52b1f;
             font-size: 0.85rem;
             font-weight: 700;
             margin: 6px 0 0 0;
@@ -195,17 +199,18 @@
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid #334155;
-            padding: 8px 14px;
+            background: rgba(29, 43, 64, 0.08);
+            border: 1.5px solid rgba(29, 43, 64, 0.24);
+            padding: 7px 14px;
             border-radius: 14px;
             margin-bottom: 12px;
             font-size: 0.95rem;
+            color: var(--ink);
         }
         .change-nick-btn {
-            background: rgba(56, 189, 248, 0.14);
-            color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: #e5dac6;
+            color: var(--ink);
+            border: 1.5px solid #7a6b55;
             border-radius: 8px;
             padding: 4px 10px;
             font-family: 'Outfit', sans-serif;
@@ -219,16 +224,16 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid #233b5c;
+            background: rgba(29, 43, 64, 0.08);
+            border: 1.5px solid rgba(29, 43, 64, 0.22);
             border-radius: 12px;
             padding: 9px 12px;
             margin: 8px 0 4px 0;
         }
         .lobby-color-label {
-            font-size: 0.8rem;
+            font-size: 0.82rem;
             font-weight: 800;
-            color: #cbd5e1;
+            color: var(--ink);
         }
 
         .mode-grid {
@@ -239,26 +244,27 @@
         }
 
         .mode-card {
-            background: rgba(17, 27, 48, 0.88);
-            border: 2px solid #273c61;
+            background: #fffaf0;
+            border: 2px solid #cbbca3;
             border-radius: 16px;
             padding: 14px 12px;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
             display: flex;
             flex-direction: column;
             align-items: center;
             gap: 5px;
+            box-shadow: 0 3px 0 #b8a78c;
         }
         .mode-card:hover {
-            border-color: var(--orange-neon);
-            background: rgba(27, 42, 72, 0.96);
-            transform: translateY(-3px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 107, 0, 0.22);
+            border-color: var(--orange);
+            background: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 0 #a6370b;
         }
-        .mode-card .m-icon { font-size: 1.9rem; }
-        .mode-card .m-title { font-weight: 900; font-size: 1rem; color: #f8fafc; }
-        .mode-card .m-desc { font-size: 0.78rem; color: #94a3b8; line-height: 1.3; }
+        .mode-card .m-icon { font-size: 1.95rem; }
+        .mode-card .m-title { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.8px; font-size: 1.25rem; color: var(--navy); }
+        .mode-card .m-desc { font-size: 0.78rem; color: var(--ink-soft); line-height: 1.3; font-weight: 500; }
 
         .join-bar {
             display: flex;
@@ -268,54 +274,64 @@
             align-items: center;
             margin-top: 12px;
             padding-top: 12px;
-            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            border-top: 1.5px solid rgba(29, 43, 64, 0.16);
         }
 
         .code-input {
-            background: #060e1a;
-            border: 2px solid #294066;
-            color: var(--amber-neon);
-            padding: 10px 14px;
+            background: #ffffff;
+            border: 2px solid #8a95a5;
+            color: var(--navy);
+            padding: 8px 14px;
             border-radius: 12px;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.9rem;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.35rem;
+            letter-spacing: 4px;
             text-align: center;
-            width: 170px;
+            width: 160px;
             text-transform: uppercase;
             outline: none;
             user-select: text;
             -webkit-user-select: text;
         }
+        .code-input:focus {
+            border-color: var(--orange);
+        }
 
         .arcade-btn {
-            background: linear-gradient(135deg, #ff6b00, #ea580c);
-            color: #fff;
-            border: none;
+            background: linear-gradient(180deg, #e05a22, #b83f10);
+            color: #fffaf0;
+            border: 2px solid #752506;
             padding: 11px 18px;
             border-radius: 12px;
             font-family: 'Outfit', sans-serif;
             font-weight: 900;
-            font-size: 0.95rem;
+            font-size: 0.94rem;
             cursor: pointer;
-            transition: all 0.18s ease;
-            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.35);
+            transition: transform 0.12s ease, filter 0.12s ease;
+            box-shadow: 0 4px 0 #752506, 0 6px 14px rgba(25, 12, 4, 0.25);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 7px;
         }
         .arcade-btn:hover {
-            transform: translateY(-2px);
-            filter: brightness(1.1);
+            transform: translateY(-1px);
+            filter: brightness(1.06);
+        }
+        .arcade-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #752506;
         }
         .arcade-btn.cyan {
-            background: linear-gradient(135deg, #0ea5e9, #0284c7);
-            box-shadow: 0 4px 15px rgba(14, 165, 233, 0.35);
+            background: linear-gradient(180deg, #2867ad, #1b4b82);
+            border-color: #103057;
+            box-shadow: 0 4px 0 #103057, 0 6px 14px rgba(16, 48, 87, 0.24);
         }
         .arcade-btn.secondary {
-            background: #1e293b;
-            border: 1px solid #475569;
-            box-shadow: none;
+            background: linear-gradient(180deg, #e5dac6, #d1c2a7);
+            border: 2px solid #7a6b55;
+            color: var(--ink);
+            box-shadow: 0 4px 0 #7a6b55;
         }
 
         .feature-pills {
@@ -326,15 +342,15 @@
             text-align: left;
         }
         .f-pill {
-            background: rgba(15, 23, 42, 0.78);
-            border: 1px solid rgba(148, 163, 184, 0.18);
+            background: rgba(29, 43, 64, 0.06);
+            border: 1px solid rgba(29, 43, 64, 0.18);
             border-radius: 10px;
             padding: 7px 10px;
             font-size: 0.76rem;
             display: flex;
             align-items: center;
             gap: 7px;
-            color: #cbd5e1;
+            color: var(--ink);
         }
 
         /* LOBBY */
@@ -346,8 +362,8 @@
             text-align: left;
         }
         .config-box {
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid #233b5c;
+            background: #fffaf0;
+            border: 1.5px solid rgba(29, 43, 64, 0.24);
             border-radius: 12px;
             padding: 10px 12px;
         }
@@ -355,15 +371,15 @@
             display: block;
             font-size: 0.72rem;
             text-transform: uppercase;
-            color: #94a3b8;
+            color: var(--ink-soft);
             margin-bottom: 5px;
             font-weight: 800;
         }
         .config-select {
             width: 100%;
-            background: #060e1a;
-            color: #f8fafc;
-            border: 1px solid #334155;
+            background: #ffffff;
+            color: var(--ink);
+            border: 1.5px solid #8a95a5;
             padding: 7px 8px;
             border-radius: 8px;
             font-family: 'Outfit', sans-serif;
@@ -376,13 +392,14 @@
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            background: rgba(251, 191, 36, 0.12);
-            border: 2px dashed var(--amber-neon);
+            background: var(--navy);
+            border: 2.5px dashed var(--gold);
             padding: 8px 18px;
             border-radius: 14px;
-            font-family: 'Press Start 2P', cursive;
-            font-size: 1.05rem;
-            color: var(--amber-neon);
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.45rem;
+            letter-spacing: 3px;
+            color: var(--gold-light);
             margin-bottom: 10px;
             cursor: pointer;
         }
@@ -399,11 +416,12 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(15, 23, 42, 0.88);
-            border: 1px solid #233b5c;
+            background: #fffaf0;
+            border: 1.5px solid rgba(29, 43, 64, 0.22);
             border-radius: 11px;
             padding: 8px 14px;
             font-weight: 800;
+            color: var(--ink);
         }
 
         .row-group {
@@ -424,7 +442,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            background: #050811;
+            background: #1a2433;
             overflow: hidden;
         }
 
@@ -433,8 +451,8 @@
             height: 50px;
             min-height: 50px;
             max-height: 50px;
-            background: rgba(8, 13, 24, 0.96);
-            border-bottom: 1.5px solid rgba(255, 107, 0, 0.35);
+            background: #1a2433;
+            border-bottom: 2px solid var(--orange);
             padding: 4px 10px;
             display: flex;
             align-items: center;
@@ -459,8 +477,9 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            background: rgba(17, 27, 46, 0.94);
-            border: 1.5px solid #334155;
+            background: #faf4e6;
+            color: var(--ink);
+            border: 2px solid #8c7b65;
             padding: 3px 9px;
             border-radius: 999px;
             font-size: 0.78rem;
@@ -468,9 +487,8 @@
             white-space: nowrap;
         }
         .p-score-chip.on-fire {
-            border-color: #ff6b00;
-            box-shadow: 0 0 12px rgba(255, 107, 0, 0.55);
-            background: rgba(67, 20, 7, 0.85);
+            border-color: var(--orange);
+            background: #fff1df;
         }
 
         .hud-clock-box {
@@ -480,19 +498,21 @@
             flex-shrink: 0;
         }
         .shot-clock {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.88rem;
-            color: var(--amber-neon);
-            background: #050a14;
-            border: 1.5px solid rgba(251, 191, 36, 0.5);
-            padding: 5px 9px;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.32rem;
+            letter-spacing: 1px;
+            color: #f5b83d;
+            background: #14100e;
+            border: 2px solid #c6923a;
+            padding: 2px 10px 1px;
             border-radius: 8px;
-            min-width: 68px;
+            min-width: 62px;
             text-align: center;
+            line-height: 1.2;
         }
         .shot-clock.danger {
-            color: #f43f5e;
-            border-color: #f43f5e;
+            color: #ff6b57;
+            border-color: #d94330;
             animation: pulseClock 0.5s infinite alternate;
         }
         @keyframes pulseClock {
@@ -501,9 +521,9 @@
         }
 
         .small-exit-btn {
-            background: rgba(30, 41, 59, 0.92);
-            border: 1px solid rgba(248, 113, 113, 0.45);
-            color: #fca5a5;
+            background: #f6efe0;
+            border: 2px solid #a6370b;
+            color: #8b2808;
             padding: 5px 10px;
             border-radius: 9px;
             font-family: 'Outfit', sans-serif;
@@ -522,6 +542,7 @@
             justify-content: center;
             position: relative;
             padding: 4px;
+            background: radial-gradient(ellipse at 50% 35%, #2a3a52 0%, #151e2b 100%);
         }
 
         #hoop-canvas {
@@ -530,10 +551,10 @@
             height: 100%;
             max-width: 640px;
             max-height: 100%;
-            border-radius: 16px;
-            border: 2px solid rgba(255, 107, 0, 0.3);
-            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.8);
-            background: #070d19;
+            border-radius: 14px;
+            border: 3px solid #593b24;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            background: #1a273a;
             touch-action: none;
             cursor: grab;
         }
@@ -547,8 +568,8 @@
             height: 48px;
             min-height: 48px;
             max-height: 48px;
-            background: rgba(8, 13, 24, 0.96);
-            border-top: 1.5px solid rgba(255, 107, 0, 0.3);
+            background: #1a2433;
+            border-top: 2px solid #c6923a;
             padding: 4px 12px;
             display: flex;
             align-items: center;
@@ -567,9 +588,9 @@
             white-space: nowrap;
             padding: 3px 10px;
             border-radius: 999px;
-            background: rgba(255, 107, 0, 0.14);
-            border: 1px solid rgba(255, 107, 0, 0.45);
-            color: #fdba74;
+            background: #3a2315;
+            border: 1.5px solid #e0a52c;
+            color: #f7d87c;
         }
 
         #status-tip {
@@ -577,8 +598,8 @@
             min-width: 0;
             text-align: center;
             font-size: 0.78rem;
-            font-weight: 800;
-            color: #cbd5e1;
+            font-weight: 700;
+            color: #e8e1d3;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -604,9 +625,9 @@
                 padding: 2px 7px;
             }
             .shot-clock {
-                font-size: 0.76rem;
-                padding: 4px 7px;
-                min-width: 58px;
+                font-size: 1.15rem;
+                padding: 2px 8px 1px;
+                min-width: 54px;
             }
             #bottom-hud {
                 height: 44px;
@@ -632,7 +653,7 @@
     <!-- PANTALLA 0: NOMBRE DEL JUGADOR -->
     <div id="screen-nickname" class="screen">
         <div class="glass-panel nick-card">
-            <h1 class="game-title">🏀 BÁSQUET NEÓN</h1>
+            <h1 class="game-title">🏀 BÁSQUET</h1>
             <p class="subtitle">Ingresa tu nombre para entrar a la cancha</p>
             <div style="display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:10px;">
                 <input type="text" id="input-nick" class="nick-input" style="width:100%; max-width:300px; text-align:center;" maxlength="12" placeholder="Tu Nombre...">
@@ -646,7 +667,7 @@
     <!-- PANTALLA 1: MENÚ PRINCIPAL -->
     <div id="screen-menu" class="screen hidden">
         <div class="glass-panel">
-            <h1 class="game-title">🏀 BÁSQUET NEÓN</h1>
+            <h1 class="game-title">🏀 BÁSQUET</h1>
             <p class="subtitle">Desliza para lanzar, encadena Swish limpios, activa el Modo ON FIRE 🔥 y sabotea el aro rival</p>
 
             <div id="menu-welcome-bar" class="welcome-chip">
@@ -689,7 +710,7 @@
                 <div class="f-pill">🌪️ <b>4 Fases Dinámicas:</b> Aro móvil, oscilación vertical, viento de estadio y ángulos laterales</div>
             </div>
 
-            <div style="margin-top: 12px; font-size: 0.84rem; color: #fbbf24; font-weight: 800;">
+            <div style="margin-top: 12px; font-size: 0.84rem; color: #a35012; font-weight: 800;">
                 <span id="best-record-badge">🏆 Récord Personal: 0 pts</span>
             </div>
         </div>
@@ -698,7 +719,7 @@
     <!-- PANTALLA 2: LOBBY DE CONFIGURACIÓN -->
     <div id="screen-lobby" class="screen hidden">
         <div class="glass-panel">
-            <h2 id="lobby-title" class="game-title" style="font-size: 1.35rem;">CONFIGURAR PARTIDA</h2>
+            <h2 id="lobby-title" class="game-title" style="font-size: 1.85rem;">CONFIGURAR PARTIDA</h2>
             <p id="lobby-sub" class="subtitle">Ajusta la duración y los rivales de la cancha</p>
 
             <div id="room-code-box" class="room-badge hidden" onclick="copyRoomCode()" title="Toca para copiar código">
@@ -780,7 +801,7 @@
     <div id="screen-gameover" class="screen hidden">
         <div class="glass-panel">
             <div id="gameover-icon" style="font-size: 3.2rem; margin-bottom: 4px;">🏆</div>
-            <h2 id="gameover-title" class="game-title" style="font-size: 1.45rem;">¡FIN DEL PARTIDO!</h2>
+            <h2 id="gameover-title" class="game-title" style="font-size: 2rem;">¡FIN DEL PARTIDO!</h2>
             <p id="gameover-sub" class="subtitle">Estadísticas de tiro en la cancha</p>
 
             <div id="final-scoreboard" class="player-list" style="max-height: 260px;"></div>
@@ -793,20 +814,21 @@
     </div>
 
     <script>
-        if (window.ArcadeAudio) ArcadeAudio.bindUI();
+        if (window.ArcadeAudio) ArcadeAudio.bindUI({ theme: 'wood' });
 
         const PALETTE = [
-            { name: 'Naranja', hex: '#ff6b00' },
-            { name: 'Cian', hex: '#00f0ff' },
-            { name: 'Lima', hex: '#4ade80' },
-            { name: 'Rosa', hex: '#f43f5e' },
-            { name: 'Ámbar', hex: '#fbbf24' },
-            { name: 'Violeta', hex: '#c084fc' }
+            { name: 'Naranja',   hex: '#d9541e' },
+            { name: 'Azul Real', hex: '#245d9c' },
+            { name: 'Verde',     hex: '#2a7b4f' },
+            { name: 'Carmesí',   hex: '#c0392b' },
+            { name: 'Oro',       hex: '#d4961a' },
+            { name: 'Morado',    hex: '#733e8c' }
         ];
 
         let savedNick = (localStorage.getItem('basket_nick') || '').trim();
         let myNick = savedNick;
-        let myColor = localStorage.getItem('basket_color') || PALETTE[0].hex;
+        let savedColor = localStorage.getItem('basket_color');
+        let myColor = PALETTE.some(c => c.hex === savedColor) ? savedColor : PALETTE[0].hex;
         let bestScore = parseInt(localStorage.getItem('basket_best') || '0', 10);
 
         document.getElementById('input-nick').value = savedNick;
@@ -1489,7 +1511,7 @@
             };
 
             flyingBalls.push(ballObj);
-            if (window.ArcadeAudio) ArcadeAudio.slide();
+            if (window.ArcadeAudio) ArcadeAudio.whoosh('in');
 
             // Enviar balón fantasma en multijugador (usando offset relativo al aro propio de cada jugador)
             if (currentMode === 'online') {
@@ -1800,8 +1822,12 @@
                 floatingTexts.push({ x: hoop.x, y: hoop.y - 18, text: label, color, life: 1.15 });
 
                 if (window.ArcadeAudio) {
-                    if (isCleanSwish || me.streak >= 3) ArcadeAudio.coin();
-                    else ArcadeAudio.correct();
+                    if (isCleanSwish || me.streak >= 3) {
+                        ArcadeAudio.whoosh('out');
+                        ArcadeAudio.softChime(1.25);
+                    } else {
+                        ArcadeAudio.softChime(1.0);
+                    }
                 }
 
                 // Notificar puntaje (y sabotaje si aplica) en modo Online Cliente
@@ -1825,7 +1851,7 @@
                 b.vyAfter = -180;
                 me.streak = 0;
 
-                if (window.ArcadeAudio) ArcadeAudio.bounce();
+                if (window.ArcadeAudio) ArcadeAudio.bump();
                 spawnHoopParticles(b.x, b.y, '#94a3b8', 8);
 
                 if (currentMode === 'survival') {
@@ -1958,8 +1984,8 @@
                 row.className = 'player-row';
                 row.style.borderLeft = `4px solid ${p.color}`;
                 row.innerHTML = `
-                    <span>#${idx + 1} ${p.nick} <small style="color:#94a3b8;">(${acc}% • ✨${p.swishes || 0} Swish)</small></span>
-                    <strong style="color:#fbbf24;font-size:1.05rem;">${p.score} pts</strong>
+                    <span>#${idx + 1} ${p.nick} <small style="color:#5a4d41;">(${acc}% • ✨${p.swishes || 0} Swish)</small></span>
+                    <strong style="color:#a35012;font-size:1.05rem;">${p.score} pts</strong>
                 `;
                 box.appendChild(row);
             });
@@ -1968,8 +1994,8 @@
             showScreen('screen-gameover');
 
             if (window.ArcadeAudio) {
-                if (didIWin) ArcadeAudio.victory();
-                else ArcadeAudio.defeat();
+                if (didIWin) ArcadeAudio.warmVictory();
+                else ArcadeAudio.warmDefeat();
             }
         }
 
@@ -2059,8 +2085,125 @@
         }
 
         // =========================================================================
-        // RENDERIZADO VISUAL DE ESTADIO NEÓN, TABLERO, MALLA FÍSICA Y BALONES 3D
+        // RENDERIZADO DE CANCHA DE PARQUET CLÁSICA, TABLERO Y BALONES 3D (0% shadowBlur)
         // =========================================================================
+        let courtBgCanvas = null;
+        function buildCourtBackground() {
+            const cv = document.createElement('canvas');
+            cv.width = CW;
+            cv.height = CH;
+            const c = cv.getContext('2d');
+
+            // 1. Pared del estadio cálido (azul marino universitario + focos suaves)
+            const wallGrad = c.createLinearGradient(0, 0, 0, 400);
+            wallGrad.addColorStop(0, '#182436');
+            wallGrad.addColorStop(0.65, '#25364f');
+            wallGrad.addColorStop(1, '#1d2b40');
+            c.fillStyle = wallGrad;
+            c.fillRect(0, 0, CW, 400);
+
+            // Conos de luz cálida cenital (pre-renderizados una sola vez)
+            const spot = c.createRadialGradient(CW / 2, 165, 30, CW / 2, 185, 310);
+            spot.addColorStop(0, 'rgba(255, 232, 186, 0.2)');
+            spot.addColorStop(1, 'rgba(255, 232, 186, 0)');
+            c.fillStyle = spot;
+            c.fillRect(0, 0, CW, 400);
+
+            // Moldura / zócalo acolchado bajo la línea de fondo
+            c.fillStyle = '#332419';
+            c.fillRect(0, 386, CW, 14);
+            c.fillStyle = '#c6923a';
+            c.fillRect(0, 384, CW, 3);
+
+            // 2. Suelo de Parquet de Arce en perspectiva (y = 400..CH)
+            const floorGrad = c.createLinearGradient(0, 400, 0, CH);
+            floorGrad.addColorStop(0, '#d89b56');
+            floorGrad.addColorStop(0.55, '#cb8b45');
+            floorGrad.addColorStop(1, '#b67633');
+            c.fillStyle = floorGrad;
+            c.fillRect(0, 400, CW, CH - 400);
+
+            // Tablas horizontales alternas de madera
+            const plankRows = 16;
+            for (let i = 0; i < plankRows; i++) {
+                const t0 = Math.pow(i / plankRows, 1.35);
+                const t1 = Math.pow((i + 1) / plankRows, 1.35);
+                const y0 = 400 + t0 * (CH - 400);
+                const y1 = 400 + t1 * (CH - 400);
+                if (i % 2 === 0) {
+                    c.fillStyle = 'rgba(255, 236, 200, 0.08)';
+                    c.fillRect(0, y0, CW, y1 - y0);
+                } else {
+                    c.fillStyle = 'rgba(85, 45, 12, 0.06)';
+                    c.fillRect(0, y0, CW, y1 - y0);
+                }
+                c.strokeStyle = 'rgba(92, 50, 14, 0.16)';
+                c.lineWidth = 1;
+                c.beginPath();
+                c.moveTo(0, y0);
+                c.lineTo(CW, y0);
+                c.stroke();
+            }
+
+            // Vetas / juntas de perspectiva hacia el punto de fuga
+            c.strokeStyle = 'rgba(92, 50, 14, 0.15)';
+            c.lineWidth = 1;
+            for (let s = -7; s <= 7; s++) {
+                c.beginPath();
+                c.moveTo(CW / 2 + s * 46, 400);
+                c.lineTo(CW / 2 + s * 105, CH);
+                c.stroke();
+            }
+
+            // 3. Pintura de la zona (Key) en terracota/azul clásico
+            c.fillStyle = 'rgba(29, 43, 64, 0.84)';
+            c.beginPath();
+            c.moveTo(210, 400);
+            c.lineTo(390, 400);
+            c.lineTo(505, CH);
+            c.lineTo(95, CH);
+            c.closePath();
+            c.fill();
+
+            // Brillo cálido sutil sobre el barniz de la pintura
+            const sheen = c.createLinearGradient(0, 400, 0, CH);
+            sheen.addColorStop(0, 'rgba(255, 240, 210, 0.08)');
+            sheen.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
+            c.fillStyle = sheen;
+            c.fill();
+
+            // Líneas reglamentarias blancas nítidas
+            c.strokeStyle = 'rgba(255, 250, 240, 0.9)';
+            c.lineWidth = 4;
+            c.beginPath();
+            // Línea de fondo
+            c.moveTo(0, 402);
+            c.lineTo(CW, 402);
+            // Bordes de la zona pintada
+            c.moveTo(210, 400);
+            c.lineTo(95, CH);
+            c.moveTo(390, 400);
+            c.lineTo(505, CH);
+            c.stroke();
+
+            // Arco de triples
+            c.strokeStyle = 'rgba(255, 250, 240, 0.88)';
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(300, 725, 255, Math.PI * 1.13, Math.PI * 1.87);
+            c.stroke();
+
+            // Semicírculo de tiro libre (perspectiva achatada)
+            c.beginPath();
+            c.ellipse(300, 560, 128, 30, 0, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(255, 250, 240, 0.72)';
+            c.lineWidth = 3.5;
+            c.stroke();
+
+            courtBgCanvas = cv;
+        }
+        buildCourtBackground();
+
         function spawnHoopParticles(x, y, color, count = 18) {
             for (let i = 0; i < count; i++) {
                 const ang = Math.random() * Math.PI * 2;
@@ -2083,23 +2226,32 @@
             CTX.globalAlpha = alpha;
             CTX.translate(x, y);
 
-            // Halo de fuego si está en modo ON FIRE o balón especial
+            // Halo suave sin shadowBlur si está ON FIRE o es balón especial
             if (isOnFire) {
-                CTX.shadowColor = '#ff6b00';
-                CTX.shadowBlur = 22;
+                const hGrad = CTX.createRadialGradient(0, 0, radius * 0.75, 0, 0, radius * 1.48);
+                hGrad.addColorStop(0, 'rgba(240, 120, 30, 0.65)');
+                hGrad.addColorStop(1, 'rgba(240, 120, 30, 0)');
+                CTX.fillStyle = hGrad;
+                CTX.beginPath();
+                CTX.arc(0, 0, radius * 1.48, 0, Math.PI * 2);
+                CTX.fill();
             } else if (typeKey !== 'normal') {
-                CTX.shadowColor = bInfo.mainColor;
-                CTX.shadowBlur = 16;
+                CTX.fillStyle = bInfo.mainColor;
+                CTX.globalAlpha = alpha * 0.28;
+                CTX.beginPath();
+                CTX.arc(0, 0, radius * 1.28, 0, Math.PI * 2);
+                CTX.fill();
+                CTX.globalAlpha = alpha;
             }
 
-            // Gradiente esférico 3D
+            // Gradiente esférico 3D de cuero
             const grad = CTX.createRadialGradient(-radius * 0.28, -radius * 0.28, radius * 0.1, 0, 0, radius);
             if (typeKey === 'money') {
-                grad.addColorStop(0, '#ffffff');
-                grad.addColorStop(0.45, '#38bdf8');
-                grad.addColorStop(1, '#f43f5e');
+                grad.addColorStop(0, '#fffaf0');
+                grad.addColorStop(0.45, '#2b6cb0');
+                grad.addColorStop(1, '#c0392b');
             } else {
-                grad.addColorStop(0, '#fed7aa');
+                grad.addColorStop(0, '#ffd4a3');
                 grad.addColorStop(0.35, bInfo.mainColor);
                 grad.addColorStop(1, bInfo.secColor);
             }
@@ -2116,10 +2268,9 @@
             CTX.clip();
 
             CTX.rotate(rotation);
-            CTX.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+            CTX.strokeStyle = 'rgba(28, 18, 12, 0.85)';
             CTX.lineWidth = Math.max(1.5, radius * 0.075);
 
-            // Línea ecuatorial y meridiano
             CTX.beginPath();
             CTX.moveTo(-radius, 0);
             CTX.lineTo(radius, 0);
@@ -2127,7 +2278,6 @@
             CTX.lineTo(0, radius);
             CTX.stroke();
 
-            // Curvas laterales de baloncesto
             CTX.beginPath();
             CTX.arc(-radius * 0.72, 0, radius * 0.7, -Math.PI * 0.42, Math.PI * 0.42);
             CTX.stroke();
@@ -2137,7 +2287,7 @@
             CTX.restore();
 
             // Contorno exterior nítido
-            CTX.strokeStyle = isOnFire ? '#fde047' : 'rgba(255, 255, 255, 0.35)';
+            CTX.strokeStyle = isOnFire ? '#f7d87c' : 'rgba(28, 18, 12, 0.55)';
             CTX.lineWidth = 2;
             CTX.beginPath();
             CTX.arc(0, 0, radius, 0, Math.PI * 2);
@@ -2155,69 +2305,46 @@
         }
 
         function renderCourt(dt) {
-            CTX.clearRect(0, 0, CW, CH);
+            // 1. Fondo pre-renderizado de Estadio + Parquet de Arce
+            if (courtBgCanvas) {
+                CTX.drawImage(courtBgCanvas, 0, 0);
+            } else {
+                CTX.clearRect(0, 0, CW, CH);
+            }
 
-            // 1. Fondo de Arena Neón y Parquet en Perspectiva Pseudo-3D
-            const bgGrad = CTX.createLinearGradient(0, 0, 0, CH);
-            bgGrad.addColorStop(0, '#070b16');
-            bgGrad.addColorStop(0.45, '#0e172a');
-            bgGrad.addColorStop(0.46, '#172542');
-            bgGrad.addColorStop(1, '#080e1c');
-            CTX.fillStyle = bgGrad;
-            CTX.fillRect(0, 0, CW, CH);
-
-            // Líneas de perspectiva de la cancha (suelo desde y=400 hasta y=860)
-            CTX.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-            CTX.lineWidth = 2;
-            CTX.beginPath();
-            // Línea de fondo
-            CTX.moveTo(0, 400);
-            CTX.lineTo(CW, 400);
-            // Líneas de pintura (Key) en perspectiva
-            CTX.moveTo(210, 400);
-            CTX.lineTo(75, CH);
-            CTX.moveTo(390, 400);
-            CTX.lineTo(525, CH);
-            // Arco de triples
-            CTX.arc(300, 740, 255, Math.PI * 1.1, Math.PI * 1.9);
-            CTX.stroke();
-
-            // 2. JUMBOTRON LED DEL ESTADIO (Marcador en vivo + Fase de Tu Aro Individual + Modo Suspenso 15s)
+            // 2. MARCADOR DEL ESTADIO (Jumbotron clásico universitario)
             const me = playersState[myId];
             const myPhase = getMyPersonalPhaseLabel(me ? me.score : 0);
             const blind = isScoreboardBlind();
 
             CTX.save();
-            // Panel LED superior en la pared del estadio
-            CTX.fillStyle = 'rgba(6, 11, 22, 0.9)';
-            CTX.strokeStyle = blind ? '#f43f5e' : 'rgba(255, 107, 0, 0.45)';
-            CTX.lineWidth = 2;
+            CTX.fillStyle = '#141d2b';
+            CTX.strokeStyle = blind ? '#c0392b' : '#d9541e';
+            CTX.lineWidth = 2.5;
             CTX.beginPath();
-            CTX.roundRect(14, 10, CW - 28, 72, 14);
+            CTX.roundRect(14, 10, CW - 28, 72, 12);
             CTX.fill();
             CTX.stroke();
 
-            // Cabecera del Jumbotron: Tu Fase Individual a la izquierda y Estado/Viento a la derecha
-            CTX.font = '900 11.5px Outfit, sans-serif';
+            CTX.font = '800 11.5px Outfit, sans-serif';
             CTX.textAlign = 'left';
             CTX.fillStyle = myPhase.color;
             CTX.fillText(`🏀 TU ARO INDIVIDUAL • ${myPhase.text}`, 26, 28);
 
             CTX.textAlign = 'right';
             if (blind) {
-                CTX.fillStyle = '#fde047';
+                CTX.fillStyle = '#f7d87c';
                 CTX.fillText('🕵️ ¡ÚLTIMOS 15s: MARCADOR EN SUSPENSO!', CW - 26, 28);
             } else if (Math.abs(windSpeed) > 6) {
                 const dir = windSpeed > 0 ? '💨 ►' : '◄ 💨';
                 const strength = Math.round(Math.abs(windSpeed) / 10);
-                CTX.fillStyle = '#38bdf8';
+                CTX.fillStyle = '#8ecae6';
                 CTX.fillText(`VIENTO EN TU CANCHA: ${dir} ${strength} km/h`, CW - 26, 28);
             } else {
-                CTX.fillStyle = '#94a3b8';
+                CTX.fillStyle = '#cfc5b4';
                 CTX.fillText('MARCADOR EN VIVO', CW - 26, 28);
             }
 
-            // Tarjetas del Marcador en Vivo dentro del Jumbotron
             const pList = blind
                 ? Object.values(playersState)
                 : Object.values(playersState).sort((a, b) => b.score - a.score);
@@ -2227,9 +2354,9 @@
 
             pList.forEach((p, idx) => {
                 const isMe = p.id === myId;
-                CTX.fillStyle = isMe ? 'rgba(30, 41, 59, 0.95)' : 'rgba(15, 23, 42, 0.85)';
-                CTX.strokeStyle = isMe ? p.color : 'rgba(148, 163, 184, 0.3)';
-                CTX.lineWidth = isMe ? 2 : 1;
+                CTX.fillStyle = isMe ? '#24344c' : '#1b2738';
+                CTX.strokeStyle = isMe ? p.color : 'rgba(227, 214, 190, 0.28)';
+                CTX.lineWidth = isMe ? 2.5 : 1;
                 CTX.beginPath();
                 CTX.roundRect(startCardX, 36, cardW, 38, 8);
                 CTX.fill();
@@ -2237,13 +2364,13 @@
 
                 CTX.textAlign = 'left';
                 CTX.font = '800 11px Outfit, sans-serif';
-                CTX.fillStyle = '#f8fafc';
+                CTX.fillStyle = '#faf4e6';
                 const rankTag = blind ? '🔒' : `#${idx + 1}`;
                 const shortNick = p.nick.length > 10 ? p.nick.slice(0, 10) : p.nick;
                 CTX.fillText(`${rankTag} ${shortNick}`, startCardX + 8, 51);
 
                 CTX.font = '900 13px Outfit, sans-serif';
-                CTX.fillStyle = blind ? '#38bdf8' : '#fbbf24';
+                CTX.fillStyle = blind ? '#8ecae6' : '#f5b83d';
                 const ptsLabel = blind ? '??? PTS' : `${p.score} PTS ${p.streak >= 3 ? '🔥' : ''}`;
                 CTX.fillText(ptsLabel, startCardX + 8, 68);
 
@@ -2251,45 +2378,58 @@
             });
             CTX.restore();
 
-            // 3. Soporte y Tablero de Cristal Neón (Backboard)
+            // 3. Soporte y Tablero de Cristal Templado (Backboard)
             const hx = hoop.x;
             const hy = hoop.y;
-            const bw = 184;
+            const bw = 186;
             const bh = 118;
             const bx = hx - bw / 2;
             const by = hy - 102;
 
-            // Poste trasero
-            CTX.fillStyle = '#1e293b';
-            CTX.fillRect(hx - 10, by + bh, 20, 400 - (by + bh));
+            // Poste metálico trasero
+            CTX.fillStyle = '#334152';
+            CTX.fillRect(hx - 11, by + bh, 22, 400 - (by + bh));
+            CTX.fillStyle = '#4e6075';
+            CTX.fillRect(hx - 6, by + bh, 6, 400 - (by + bh));
 
-            // Cristal del tablero
+            // Cristal templado con reflejo diagonal suave (sin shadowBlur)
             CTX.save();
-            CTX.fillStyle = 'rgba(15, 28, 52, 0.82)';
-            CTX.strokeStyle = hoop.frozenTimer > 0 ? '#38bdf8' : '#f8fafc';
-            CTX.lineWidth = 4;
-            CTX.shadowColor = hoop.frozenTimer > 0 ? '#38bdf8' : '#ff6b00';
-            CTX.shadowBlur = 16;
+            CTX.fillStyle = hoop.frozenTimer > 0 ? 'rgba(130, 195, 235, 0.34)' : 'rgba(240, 248, 255, 0.24)';
+            CTX.strokeStyle = hoop.frozenTimer > 0 ? '#5fa8d3' : '#f8fafc';
+            CTX.lineWidth = 4.5;
             CTX.beginPath();
-            CTX.roundRect(bx, by, bw, bh, 12);
+            CTX.roundRect(bx, by, bw, bh, 10);
             CTX.fill();
             CTX.stroke();
 
+            // Brillo diagonal del cristal
+            CTX.save();
+            CTX.beginPath();
+            CTX.roundRect(bx + 2, by + 2, bw - 4, bh - 4, 8);
+            CTX.clip();
+            CTX.fillStyle = 'rgba(255, 255, 255, 0.11)';
+            CTX.beginPath();
+            CTX.moveTo(bx + 18, by);
+            CTX.lineTo(bx + 68, by);
+            CTX.lineTo(bx + 18, by + bh);
+            CTX.lineTo(bx - 12, by + bh);
+            CTX.closePath();
+            CTX.fill();
+            CTX.restore();
+
             // Recuadro interior de tiro al tablero (Bank Shot Target)
             const bankActive = hoop.bankBonusTimer > 0;
-            CTX.strokeStyle = bankActive ? '#00f0ff' : 'rgba(255, 255, 255, 0.55)';
-            CTX.lineWidth = bankActive ? 3.5 : 2.5;
-            if (bankActive) {
-                CTX.shadowColor = '#00f0ff';
-                CTX.shadowBlur = 15;
-            }
+            CTX.strokeStyle = bankActive ? '#f5c542' : '#d9541e';
+            CTX.lineWidth = bankActive ? 4.5 : 3;
             CTX.strokeRect(hx - 36, hy - 54, 72, 46);
-
             if (bankActive) {
+                CTX.strokeStyle = '#fff5d1';
+                CTX.lineWidth = 1.5;
+                CTX.strokeRect(hx - 39, hy - 57, 78, 52);
                 CTX.font = '900 11px Outfit, sans-serif';
-                CTX.fillStyle = '#00f0ff';
+                CTX.fillStyle = '#f5c542';
                 CTX.textAlign = 'center';
-                CTX.fillText('TABLERO +2', hx, hy - 60);
+                CTX.fillText('TABLERO +2', hx, hy - 62);
             }
             CTX.restore();
 
@@ -2301,7 +2441,7 @@
                 }
             });
 
-            // 5. Balones Fantasma de Rivales / Bots (proyectados con transparencia mientras tu aro mantiene su propio ritmo)
+            // 5. Balones Fantasma de Rivales / Bots
             ghostBalls.forEach(g => {
                 const zc = Math.min(1.15, g.z);
                 const targetX = hoop.x + (g.offsetX || 0);
@@ -2311,23 +2451,22 @@
                 const gr = Math.max(16, 42 - 21 * zc);
 
                 CTX.save();
-                CTX.globalAlpha = 0.36;
-                if (g.isOnFire) {
-                    CTX.shadowColor = '#ff6b00';
-                    CTX.shadowBlur = 14;
-                }
+                CTX.globalAlpha = 0.4;
                 CTX.fillStyle = g.color;
                 CTX.beginPath();
                 CTX.arc(gx, gy, gr, 0, Math.PI * 2);
                 CTX.fill();
-                CTX.strokeStyle = g.isOnFire ? '#fde047' : '#ffffff';
-                CTX.lineWidth = 1.5;
+                CTX.strokeStyle = g.isOnFire ? '#f7d87c' : '#fffaf0';
+                CTX.lineWidth = g.isOnFire ? 2.5 : 1.5;
                 CTX.stroke();
 
                 if (g.nick && zc < 0.92) {
                     CTX.font = '800 10px Outfit, sans-serif';
-                    CTX.fillStyle = '#ffffff';
                     CTX.textAlign = 'center';
+                    CTX.strokeStyle = '#18130e';
+                    CTX.lineWidth = 3;
+                    CTX.strokeText(g.nick, gx, gy - gr - 4);
+                    CTX.fillStyle = '#fffaf0';
                     CTX.fillText(g.nick, gx, gy - gr - 4);
                 }
                 CTX.restore();
@@ -2340,10 +2479,9 @@
             const bottomR = effRimR * 0.56;
             const sway = hoop.netSway;
 
-            // Dibujar hilos entrelazados de la red
             CTX.save();
-            CTX.strokeStyle = hoop.frozenTimer > 0 ? 'rgba(147, 197, 253, 0.85)' : 'rgba(248, 250, 252, 0.82)';
-            CTX.lineWidth = 1.8;
+            CTX.strokeStyle = hoop.frozenTimer > 0 ? 'rgba(180, 224, 248, 0.9)' : 'rgba(255, 250, 240, 0.9)';
+            CTX.lineWidth = 2;
             const strands = 8;
             for (let i = 0; i <= strands; i++) {
                 const t = i / strands;
@@ -2364,11 +2502,16 @@
                 }
             }
 
-            // Hierro del Aro (Elipse frontal)
-            CTX.strokeStyle = hoop.frozenTimer > 0 ? '#38bdf8' : (hoop.magnetTimer > 0 ? '#c084fc' : '#ff5500');
-            CTX.lineWidth = 6;
-            CTX.shadowColor = CTX.strokeStyle;
-            CTX.shadowBlur = 12;
+            // Hierro del Aro esmaltado (sin shadowBlur)
+            const rimColor = hoop.frozenTimer > 0 ? '#4ea5db' : (hoop.magnetTimer > 0 ? '#8b4ca8' : '#e34b1e');
+            CTX.strokeStyle = '#1f1510';
+            CTX.lineWidth = 9;
+            CTX.beginPath();
+            CTX.ellipse(hx, hy, effRimR, 11, 0, 0, Math.PI * 2);
+            CTX.stroke();
+
+            CTX.strokeStyle = rimColor;
+            CTX.lineWidth = 5.5;
             CTX.beginPath();
             CTX.ellipse(hx, hy, effRimR, 11, 0, 0, Math.PI * 2);
             CTX.stroke();
@@ -2383,7 +2526,7 @@
                             const tr = Math.max(8, (46 - 24 * pt.z) * (k / b.trail.length) * 0.65);
                             CTX.save();
                             CTX.globalAlpha = (k / b.trail.length) * 0.35;
-                            CTX.fillStyle = b.isOnFire ? '#ff6b00' : '#fbbf24';
+                            CTX.fillStyle = b.isOnFire ? '#e85d1a' : '#e0a52c';
                             CTX.beginPath();
                             CTX.arc(pt.x, pt.y, tr, 0, Math.PI * 2);
                             CTX.fill();
@@ -2406,8 +2549,8 @@
                         const linY = preview.startY + (preview.targetYAtHoop - preview.startY) * zt;
                         const py = linY - 4 * zt * (1 - zt) * 270;
                         const dotR = Math.max(3, 8 * (1 - zt * 0.5));
-                        CTX.fillStyle = Math.abs(preview.power - 1.0) < 0.12 ? '#4ade80' : '#fbbf24';
-                        CTX.globalAlpha = 1 - zt * 0.6;
+                        CTX.fillStyle = Math.abs(preview.power - 1.0) < 0.12 ? '#2e9e56' : '#f5b83d';
+                        CTX.globalAlpha = 1 - zt * 0.55;
                         CTX.beginPath();
                         CTX.arc(px, py, dotR, 0, Math.PI * 2);
                         CTX.fill();
@@ -2421,9 +2564,9 @@
                 const meOnFire = me && me.streak >= 3;
                 const r = 46 * activeReadyBall.appearScale;
 
-                // Sombra en el parquet
+                // Sombra sobre el parquet
                 CTX.save();
-                CTX.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                CTX.fillStyle = 'rgba(28, 16, 6, 0.36)';
                 CTX.beginPath();
                 CTX.ellipse(activeReadyBall.x, SHOOTER_Y + 46, r * 0.85, 11, 0, 0, Math.PI * 2);
                 CTX.fill();
@@ -2432,7 +2575,7 @@
                 drawBasketball(activeReadyBall.x, activeReadyBall.y, r, activeReadyBall.type, matchElapsed * 0.7, meOnFire);
             }
 
-            // 10. Partículas y Textos Flotantes
+            // 10. Partículas y Textos Flotantes con contorno nítido (sin shadowBlur)
             for (let i = particles.length - 1; i >= 0; i--) {
                 const pt = particles[i];
                 pt.x += pt.vx * dt;
@@ -2453,8 +2596,9 @@
             }
 
             CTX.save();
-            CTX.font = '900 20px Outfit, sans-serif';
+            CTX.font = '900 21px Outfit, sans-serif';
             CTX.textAlign = 'center';
+            CTX.lineJoin = 'round';
             for (let i = floatingTexts.length - 1; i >= 0; i--) {
                 const ft = floatingTexts[i];
                 ft.y -= 38 * dt;
@@ -2464,9 +2608,10 @@
                     continue;
                 }
                 CTX.globalAlpha = Math.min(1, ft.life * 1.4);
+                CTX.strokeStyle = '#18130e';
+                CTX.lineWidth = 4;
+                CTX.strokeText(ft.text, ft.x, ft.y);
                 CTX.fillStyle = ft.color;
-                CTX.shadowColor = 'rgba(0,0,0,0.95)';
-                CTX.shadowBlur = 6;
                 CTX.fillText(ft.text, ft.x, ft.y);
             }
             CTX.restore();
