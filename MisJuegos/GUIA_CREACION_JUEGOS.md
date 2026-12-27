@@ -4,11 +4,26 @@ Este documento establece los estándares obligatorios de diseño, usabilidad, co
 
 ---
 
-## 1. Identidad Artística Propia
+## 1. Identidad Artística Propia, Audio y Rendimiento Visual
 
 - Cada juego debe contar con una **identidad visual única** acorde a su temática (paleta de colores, tipografías, fondos, tarjetas, botones y efectos visuales propios).
+- **Evitar repetir la estética oscura/neón por defecto:** priorizar variedad real de materiales, iluminación y paletas entre juegos (madera y cartón vintage, pergamino/expedición, cerámica/botánica, papel y tinta, deportes diurnos, arcade retro solo cuando realmente encaje con la temática).
 - Todas las pantallas del juego (pantalla previa de nombre, menú principal, sala de espera/lobby, tablero o arena de juego y pantalla de resultados) deben mantener **coherencia estética** entre sí.
-- Los sonidos de interfaz y juego deben integrarse con el módulo compartido del arcade (`../../sounds.js`, `ArcadeAudio.bindUI()`).
+
+### Audio Temático (`sounds.js`)
+Los sonidos de interfaz y juego deben integrarse con el módulo compartido del arcade (`../../sounds.js`), eligiendo la familia sonora que mejor acompañe la estética del título en lugar de reutilizar siempre efectos retro/8-bit:
+- **Retro / Arcade:** `click()`, `back()`, `shoot()`, `hit()`, `coin()`, `alarm()`, `victory()`, `defeat()`.
+- **Juegos de mesa / Madera y dados:** `woodClick()`, `woodBack()`, `woodTap()`, `diceShake()`, `diceRoll()`, `diceLand()`, `pieceHop()`, `ladderClimb()`, `snakeSlide()`, `shieldBlock()`, `bump()`.
+- **Cartas y papel:** `card()`, `cardFlip()`, `cardDeal()`, `paperRustle()`.
+- **UI cálida / Acústica:** `softPop()`, `softChime()`, `marimbaNote()`, `warmVictory()`, `warmDefeat()`, `waterDrop()`, `whoosh()`.
+- Para enlazar automáticamente la interfaz con el tono del juego, usar `ArcadeAudio.bindUI({ theme })` (`'wood'`, `'soft'` o `'arcade'` por defecto).
+
+### Rendimiento Visual en Navegador (Obligatorio)
+Una estética rica no debe volver lento el juego en móviles ni en navegadores modestos:
+- **Pre-renderizado de capas estáticas:** dibujar tableros, marcos, texturas y decoraciones fijas una sola vez en un `<canvas>` offscreen (o en una capa estática separada) y redibujar por frame únicamente los elementos dinámicos (fichas, dados, partículas).
+- **Evitar efectos costosos por frame:** no abusar de `ctx.shadowBlur` ni de animaciones CSS con `filter: blur(...)` o `backdrop-filter` dentro de `requestAnimationFrame`; usar sombras pre-renderizadas o degradados simples en su lugar.
+- **Limitar el DPR del canvas:** usar `Math.min(window.devicePixelRatio || 1, 2)` para mantener nitidez sin multiplicar innecesariamente el número de píxeles en pantallas Retina/3x.
+- **Render bajo demanda en juegos por turnos:** pausar el bucle `requestAnimationFrame` cuando no haya animaciones activas en pantalla y disparar frames solo cuando cambie el estado o se interactúe.
 
 ---
 
@@ -142,15 +157,42 @@ document.addEventListener('touchend', (e) => {
 
 ---
 
-## 8. Integración y Checklist Rápido antes de Publicar
+## 8. Módulo Universal de Sensores Móviles (`sensors.js`)
+
+Cuando un juego se beneficie de inclinación/giroscopio, detección de sacudida, brújula, vibración háptica o bloqueo de suspensión de pantalla en **iOS** y **Android**, debe utilizar el módulo compartido del Arcade (`../../sensors.js`) en lugar de registrar listeners y permisos manualmente:
+
+```html
+<script src="../../sensors.js"></script>
+```
+
+### API principal (`ArcadeSensors`)
+- **Capacidades y contexto seguro:** `getCapabilities()`, `isMobile()`, `isSecureContext()`, `supportsOrientation()`, `supportsMotion()`, `supportsVibration()`, `supportsWakeLock()`, `needsPermission()`.
+- **Permisos unificados (iOS 13+ / Android):** `await ArcadeSensors.requestPermission('orientation' | 'motion' | 'all')` (siempre disparado desde un gesto del usuario, como un toque o clic).
+- **Giroscopio / Inclinación:** `startTilt({ maxAngle, deadzone, smoothing, adaptOrientation, onTilt })`, `getTilt()`, `recalibrateTilt()`, `isTiltActive()`, `stopTilt()`.
+- **Acelerómetro / Sacudida:** `startShake({ threshold, cooldownMs, minPeaks, windowMs, onMotion, onShake })`, `isShakeActive()`, `stopShake()`.
+- **Brújula:** `startCompass(onHeading)`, `stopCompass()`.
+- **Vibración háptica:** `vibrate(pattern)`, `vibratePreset('tap' | 'light' | 'medium' | 'heavy' | 'double' | 'success' | 'error' | 'dice')`.
+- **Wake Lock y limpieza:** `requestWakeLock()`, `releaseWakeLock()`, `stopAll()`.
+
+### Regla obligatoria de degradación elegante
+- **Los sensores son siempre mejora progresiva:** nunca bloquear el juego si el dispositivo no tiene sensores, está en HTTP sin HTTPS o el usuario deniega el permiso.
+- **Respaldo táctil/ratón silencioso:** todo juego con sensores debe seguir siendo 100% jugable con toque o ratón de forma natural.
+- **Referencia viva del proyecto:** [`MisJuegos/dual/index.html`](./dual/index.html) implementa el uso estándar de `ArcadeSensors` para inclinación en iOS y Android.
+
+---
+
+## 9. Integración y Checklist Rápido antes de Publicar
 
 Antes de dar por terminado un nuevo juego e incorporarlo a la grilla de `/index.html`:
 
-- [ ] Tiene su propia carpeta en `MisJuegos/<juego>/` y su propia estética visual coherente.
+- [ ] Tiene su propia carpeta en `MisJuegos/<juego>/` y una estética visual propia y variada (sin caer en neón por defecto).
+- [ ] El audio usa `../../sounds.js` con la familia sonora acorde a la temática (y `ArcadeAudio.bindUI({ theme })` si aplica).
+- [ ] Optimizado para navegador: capas estáticas pre-renderizadas, DPR limitado (`<= 2`), sin `shadowBlur` ni filtros pesados por frame, y render bajo demanda en juegos por turnos.
 - [ ] Permite volver al menú principal del Arcade (`../../index.html`).
 - [ ] Si admite **3 o más jugadores**, inicia obligatoriamente en la pantalla previa de nombre (sin nombres aleatorios precargados y validando vacío).
 - [ ] Si usa **colores de jugador**, la selección se realiza en el **lobby** viendo los colores de los demás y sincronizada por P2P.
-- [ ] El multijugador usa `../../p2p.js` siguiendo [`DOCUMENTACION_P2P.txt`](./DOCUMENTACION_P2P.txt) y el audio usa `../../sounds.js`.
+- [ ] El multijugador usa `../../p2p.js` siguiendo [`DOCUMENTACION_P2P.txt`](./DOCUMENTACION_P2P.txt).
+- [ ] Si utiliza sensores móviles, usa `../../sensors.js` con permisos iOS/Android desde gesto del usuario y respaldo táctil/ratón.
 - [ ] Funciona en **PC**, **iOS** y **Android**, tanto en **vertical** como en **horizontal**.
 - [ ] Tiene deshabilitado el **zoom por doble toque en iOS** (`viewport`, `touch-action` y respaldo JS).
 - [ ] Probado sin errores de consola ni excepciones al iniciar, confirmar nombre, abrir lobby y cambiar de color/modo.

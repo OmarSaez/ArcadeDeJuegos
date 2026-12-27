@@ -12,6 +12,7 @@
 (function (global) {
     let ctx = null;
     let muted = localStorage.getItem('arcade_sound_muted') === 'true';
+    let uiTheme = 'arcade';
 
     function getCtx() {
         if (muted) return null;
@@ -34,6 +35,69 @@
             data[i] = Math.random() * 2 - 1;
         }
         return buffer;
+    }
+
+    // Ruido filtrado auxiliar para madera, cartas, papel y ráfagas de aire
+    function playFilteredNoise(c, opts = {}) {
+        const startOffset = opts.startOffset || 0;
+        const duration = opts.duration || 0.08;
+        const filterType = opts.filterType || 'bandpass';
+        const freq = opts.freq || 1000;
+        const endFreq = opts.endFreq;
+        const Q = typeof opts.Q === 'number' ? opts.Q : 1.5;
+        const peakGain = typeof opts.peakGain === 'number' ? opts.peakGain : 0.14;
+
+        const now = c.currentTime + startOffset;
+        const src = c.createBufferSource();
+        src.buffer = createNoiseBuffer(c, duration + 0.02);
+
+        const filter = c.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.setValueAtTime(freq, now);
+        if (typeof endFreq === 'number' && endFreq > 0) {
+            filter.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+        filter.Q.setValueAtTime(Q, now);
+
+        const gain = c.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.008, duration * 0.2));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        src.start(now);
+        src.stop(now + duration + 0.015);
+    }
+
+    // Tono cálido de barra de madera / marimba (fundamental + 4º armónico breve)
+    function playMarimbaTone(c, freq, startOffset = 0, duration = 0.28, peakGain = 0.16) {
+        const now = c.currentTime + startOffset;
+
+        const osc1 = c.createOscillator();
+        const gain1 = c.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        gain1.gain.setValueAtTime(0.0001, now);
+        gain1.gain.linearRampToValueAtTime(peakGain, now + 0.006);
+        gain1.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc1.connect(gain1);
+        gain1.connect(c.destination);
+        osc1.start(now);
+        osc1.stop(now + duration + 0.02);
+
+        const osc2 = c.createOscillator();
+        const gain2 = c.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 4, now);
+        gain2.gain.setValueAtTime(0.0001, now);
+        gain2.gain.linearRampToValueAtTime(peakGain * 0.22, now + 0.004);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.06, duration * 0.25));
+        osc2.connect(gain2);
+        gain2.connect(c.destination);
+        osc2.start(now);
+        osc2.stop(now + Math.min(0.075, duration * 0.3));
     }
 
     const ArcadeAudio = {
@@ -666,7 +730,384 @@
             });
         },
 
-        // 24. Prevención global de zoom accidental en iOS / móviles (doble tap y pellizco)
+        // --- FAMILIA JUEGOS DE MESA / MADERA Y DADOS ---
+
+        // 24. Clic seco de botón de madera
+        woodClick() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.032, filterType: 'bandpass', freq: 1450, endFreq: 750, Q: 3.2, peakGain: 0.16 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(290, now);
+            osc.frequency.exponentialRampToValueAtTime(165, now + 0.042);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        },
+
+        // 25. Clic grave y cálido de volver/cancelar en madera
+        woodBack() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.038, filterType: 'bandpass', freq: 920, endFreq: 480, Q: 2.8, peakGain: 0.14 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.exponentialRampToValueAtTime(125, now + 0.065);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.075);
+        },
+
+        // 26. Golpe seco de madera contra madera (fichas, peones, casillas)
+        woodTap(pitch = 1) {
+            const c = getCtx();
+            if (!c) return;
+            const p = Math.max(0.5, Math.min(2, pitch));
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.035, filterType: 'bandpass', freq: 1100 * p, endFreq: 600 * p, Q: 4.5, peakGain: 0.18 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(340 * p, now);
+            osc.frequency.exponentialRampToValueAtTime(175 * p, now + 0.045);
+            gain.gain.setValueAtTime(0.13, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.055);
+        },
+
+        // 27. Sacudida de dado dentro de cubilete
+        diceShake(intensity = 0.7) {
+            const c = getCtx();
+            if (!c) return;
+            const level = Math.max(0.2, Math.min(1, intensity));
+            const hits = 2 + Math.floor(Math.random() * 3);
+            for (let i = 0; i < hits; i++) {
+                const offset = i * (0.032 + Math.random() * 0.025);
+                const freq = 950 + Math.random() * 900;
+                playFilteredNoise(c, {
+                    startOffset: offset,
+                    duration: 0.024 + Math.random() * 0.015,
+                    filterType: 'bandpass',
+                    freq,
+                    endFreq: freq * 0.65,
+                    Q: 5.5,
+                    peakGain: (0.08 + Math.random() * 0.07) * level
+                });
+                const t = c.currentTime + offset;
+                const osc = c.createOscillator();
+                const gain = c.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(260 + Math.random() * 190, t);
+                osc.frequency.exponentialRampToValueAtTime(150, t + 0.025);
+                gain.gain.setValueAtTime(0.06 * level, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+                osc.connect(gain);
+                gain.connect(c.destination);
+                osc.start(t);
+                osc.stop(t + 0.032);
+            }
+        },
+
+        // 28. Tirada de dado rodando y rebotando sobre tablero de madera
+        diceRoll() {
+            const c = getCtx();
+            if (!c) return;
+            const bounces = 6;
+            let offset = 0;
+            for (let i = 0; i < bounces; i++) {
+                const decay = 1 - (i / bounces) * 0.68;
+                const freq = 1050 + Math.random() * 700;
+                playFilteredNoise(c, {
+                    startOffset: offset,
+                    duration: 0.028 + decay * 0.012,
+                    filterType: 'bandpass',
+                    freq,
+                    endFreq: freq * 0.55,
+                    Q: 4.8,
+                    peakGain: 0.16 * decay
+                });
+                const t = c.currentTime + offset;
+                const osc = c.createOscillator();
+                const gain = c.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(290 + Math.random() * 140, t);
+                osc.frequency.exponentialRampToValueAtTime(140, t + 0.032);
+                gain.gain.setValueAtTime(0.11 * decay, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
+                osc.connect(gain);
+                gain.connect(c.destination);
+                osc.start(t);
+                osc.stop(t + 0.042);
+
+                offset += 0.052 + i * 0.028 + Math.random() * 0.018;
+            }
+        },
+
+        // 29. Asentamiento final del dado
+        diceLand() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.042, filterType: 'bandpass', freq: 1250, endFreq: 520, Q: 4.0, peakGain: 0.2 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(115, now + 0.055);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.065);
+        },
+
+        // 30. Salto suave de ficha de madera (sube levemente con cada casilla)
+        pieceHop(stepIndex = 0) {
+            const c = getCtx();
+            if (!c) return;
+            const idx = Math.max(0, Math.min(12, stepIndex));
+            const pitch = 1 + idx * 0.04;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.022, filterType: 'bandpass', freq: 980 * pitch, endFreq: 540 * pitch, Q: 3.5, peakGain: 0.12 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(260 * pitch, now);
+            osc.frequency.exponentialRampToValueAtTime(360 * pitch, now + 0.045);
+            osc.frequency.exponentialRampToValueAtTime(210 * pitch, now + 0.08);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+        },
+
+        // 31. Subida por escalera (notas ascendentes pentatónicas de marimba)
+        ladderClimb(steps = 5) {
+            const c = getCtx();
+            if (!c) return;
+            const scale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+            const count = Math.max(2, Math.min(scale.length, steps));
+            for (let i = 0; i < count; i++) {
+                playMarimbaTone(c, scale[i], i * 0.075, 0.22, 0.13);
+            }
+        },
+
+        // 32. Deslizamiento suave por serpiente (bajada tonal + roce cepillado)
+        snakeSlide() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.42, filterType: 'bandpass', freq: 2200, endFreq: 420, Q: 2.2, peakGain: 0.11 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(560, now);
+            osc.frequency.exponentialRampToValueAtTime(165, now + 0.42);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.11, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.46);
+        },
+
+        // 33. Bloqueo con escudo/amuleto (golpe sordo de madera + destello de bronce)
+        shieldBlock() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.05, filterType: 'lowpass', freq: 650, endFreq: 220, Q: 1.5, peakGain: 0.16 });
+            [523.25, 783.99, 1174.66].forEach((freq, idx) => {
+                const osc = c.createOscillator();
+                const gain = c.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + 0.015);
+                gain.gain.setValueAtTime(0.0001, now + 0.015);
+                gain.gain.linearRampToValueAtTime(0.09 / (idx + 1), now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+                osc.connect(gain);
+                gain.connect(c.destination);
+                osc.start(now + 0.015);
+                osc.stop(now + 0.38);
+            });
+        },
+
+        // 34. Empuje de ficha rival (golpe seco + choque grave)
+        bump() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            playFilteredNoise(c, { duration: 0.045, filterType: 'bandpass', freq: 820, endFreq: 320, Q: 3.0, peakGain: 0.18 });
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(195, now);
+            osc.frequency.exponentialRampToValueAtTime(88, now + 0.12);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        },
+
+        // --- FAMILIA CARTAS Y PAPEL ---
+
+        // 35. Volteo rápido de carta
+        cardFlip() {
+            const c = getCtx();
+            if (!c) return;
+            playFilteredNoise(c, { duration: 0.065, filterType: 'bandpass', freq: 1800, endFreq: 3400, Q: 1.8, peakGain: 0.14 });
+        },
+
+        // 36. Repartir una o varias cartas
+        cardDeal(count = 1) {
+            const c = getCtx();
+            if (!c) return;
+            const total = Math.max(1, Math.min(5, count));
+            for (let i = 0; i < total; i++) {
+                playFilteredNoise(c, {
+                    startOffset: i * 0.09,
+                    duration: 0.055,
+                    filterType: 'highpass',
+                    freq: 1600,
+                    endFreq: 2600,
+                    Q: 0.9,
+                    peakGain: 0.11
+                });
+            }
+        },
+
+        // 37. Roce suave de pergamino / hoja de papel
+        paperRustle() {
+            const c = getCtx();
+            if (!c) return;
+            playFilteredNoise(c, { duration: 0.18, filterType: 'bandpass', freq: 2400, endFreq: 1350, Q: 0.8, peakGain: 0.09 });
+        },
+
+        // --- FAMILIA ORGÁNICA / ACÚSTICA Y UI CÁLIDA ---
+
+        // 38. Pop orgánico suave
+        softPop() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(620, now + 0.048);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.13, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.075);
+        },
+
+        // 39. Campanilla cálida tipo kalimba
+        softChime(pitch = 1) {
+            const c = getCtx();
+            if (!c) return;
+            const p = Math.max(0.5, Math.min(2, pitch));
+            const now = c.currentTime;
+            [659.25 * p, 1318.5 * p].forEach((freq, idx) => {
+                const osc = c.createOscillator();
+                const gain = c.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(idx === 0 ? 0.13 : 0.045, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + (idx === 0 ? 0.42 : 0.22));
+                osc.connect(gain);
+                gain.connect(c.destination);
+                osc.start(now);
+                osc.stop(now + 0.45);
+            });
+        },
+
+        // 40. Nota individual de marimba
+        marimbaNote(freq = 523.25, duration = 0.28) {
+            const c = getCtx();
+            if (!c) return;
+            playMarimbaTone(c, freq, 0, duration, 0.15);
+        },
+
+        // 41. Victoria cálida acústica (arpegio maj9 de marimba/kalimba)
+        warmVictory() {
+            const c = getCtx();
+            if (!c) return;
+            const notes = [392.0, 493.88, 587.33, 739.99, 880.0, 987.77];
+            notes.forEach((freq, idx) => {
+                playMarimbaTone(c, freq, idx * 0.09, idx === notes.length - 1 ? 0.58 : 0.34, 0.14);
+            });
+        },
+
+        // 42. Derrota cálida (acorde descendente de madera)
+        warmDefeat() {
+            const c = getCtx();
+            if (!c) return;
+            const notes = [440.0, 392.0, 329.63, 261.63];
+            notes.forEach((freq, idx) => {
+                playMarimbaTone(c, freq, idx * 0.13, 0.38, 0.12);
+            });
+        },
+
+        // 43. Gota de agua limpia
+        waterDrop() {
+            const c = getCtx();
+            if (!c) return;
+            const now = c.currentTime;
+            const osc = c.createOscillator();
+            const gain = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(380, now);
+            osc.frequency.exponentialRampToValueAtTime(980, now + 0.075);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+            osc.connect(gain);
+            gain.connect(c.destination);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        },
+
+        // 44. Desplazamiento de aire ('in' sube, 'out' baja)
+        whoosh(direction = 'in') {
+            const c = getCtx();
+            if (!c) return;
+            const isOut = direction === 'out';
+            playFilteredNoise(c, {
+                duration: 0.22,
+                filterType: 'bandpass',
+                freq: isOut ? 1800 : 320,
+                endFreq: isOut ? 280 : 1900,
+                Q: 1.4,
+                peakGain: 0.11
+            });
+        },
+
+        // 45. Prevención global de zoom accidental en iOS / móviles (doble tap y pellizco)
         preventZoom() {
             if (global.__arcadeAntiZoomBound) return;
             global.__arcadeAntiZoomBound = true;
@@ -769,8 +1210,11 @@
             }, { passive: false, capture: true });
         },
 
-        // 25. Auto-conectar sonidos de interfaz a botones de la página actual
-        bindUI() {
+        // 46. Auto-conectar sonidos de interfaz a botones de la página actual
+        bindUI(options = {}) {
+            if (options && typeof options.theme === 'string') {
+                uiTheme = options.theme;
+            }
             this.preventZoom();
             if (global.__arcadeUIBound) return;
             global.__arcadeUIBound = true;
@@ -779,7 +1223,7 @@
                 const btn = e.target.closest('button, .btn, .arcade-btn, .primary-btn, .secondary-btn, .buy-btn, .warp-btn, .promo-btn, .vote-btn, .color-opt, .diff-option, .ban-tab, .dialog-card-btn, .help-fab, .qr-fab, .chat-option, .editor-cell, .color-btn, .tool-btn, .word-option, .custom-file-upload, .ref-btn, .close-ref');
                 if (!btn || btn.disabled) return;
                 const text = (btn.innerText || '').toLowerCase();
-                if (btn.classList.contains('secondary') ||
+                const isBack = btn.classList.contains('secondary') ||
                     btn.classList.contains('secondary-btn') ||
                     btn.classList.contains('close-ref') ||
                     text.includes('volver') ||
@@ -788,10 +1232,21 @@
                     text.includes('salir') ||
                     text.includes('cerrar') ||
                     text.includes('abandonar') ||
-                    text.includes('limpiar')) {
-                    ArcadeAudio.back();
+                    text.includes('limpiar');
+                if (isBack) {
+                    if (uiTheme === 'wood' || uiTheme === 'soft') {
+                        ArcadeAudio.woodBack();
+                    } else {
+                        ArcadeAudio.back();
+                    }
                 } else {
-                    ArcadeAudio.click();
+                    if (uiTheme === 'wood') {
+                        ArcadeAudio.woodClick();
+                    } else if (uiTheme === 'soft') {
+                        ArcadeAudio.softPop();
+                    } else {
+                        ArcadeAudio.click();
+                    }
                 }
             }, true);
         }
