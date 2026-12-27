@@ -4,19 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Bomber Neón - Arcade de Omar</title>
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>Bomberman - Arcade de Omar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="../../p2p.js"></script>
     <style>
         :root {
-            --bg-dark: #090d16;
-            --panel-bg: rgba(15, 23, 42, 0.9);
-            --accent: #38bdf8;
-            --accent-green: #4ade80;
-            --accent-amber: #fbbf24;
-            --accent-pink: #f43f5e;
-            --text: #f8fafc;
+            --bg-dark: #1d241e;
+            --panel-bg: #f6efe0;
+            --accent: #c84b26;
+            --accent-green: #2e7d47;
+            --accent-amber: #d49a2a;
+            --accent-pink: #b83a2d;
+            --stone-dark: #2c241d;
+            --stone-mid: #594a3c;
+            --stone-soft: #9e8a6f;
+            --text: #2b221a;
+            --text-soft: #665647;
         }
 
         * {
@@ -31,7 +35,7 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+            background: radial-gradient(circle at 50% 25%, #374537 0%, #232c24 58%, #161c17 100%);
             color: var(--text);
             font-family: 'Outfit', sans-serif;
         }
@@ -57,31 +61,37 @@
         }
 
         .glass-panel {
-            background: var(--panel-bg);
-            border: 1px solid rgba(56, 189, 248, 0.28);
+            background: linear-gradient(180deg, #faf3e6 0%, #ede2cc 100%);
+            border: 3px solid var(--stone-mid);
             border-radius: 22px;
-            padding: 20px 18px;
+            padding: 22px 18px;
             max-width: 670px;
             width: 100%;
             margin: auto;
             flex-shrink: 0;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(56, 189, 248, 0.12);
-            backdrop-filter: blur(12px);
+            box-shadow:
+                inset 0 0 0 2px rgba(212, 154, 42, 0.35),
+                inset 0 2px 0 rgba(255, 255, 255, 0.65),
+                0 18px 40px rgba(10, 12, 9, 0.55);
             text-align: center;
+            color: var(--text);
         }
 
         .game-title {
-            font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1.2rem, 3.8vw, 2rem);
-            color: #fbbf24;
-            text-shadow: 0 0 18px rgba(251, 191, 36, 0.6), 0 4px 0 #b45309;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: clamp(1.7rem, 5vw, 2.55rem);
+            color: #c84b26;
+            text-shadow: 0 3px 0 #5c1e0e;
             margin: 0 0 8px 0;
-            line-height: 1.4;
+            line-height: 1.15;
+            letter-spacing: 0.5px;
         }
 
         .subtitle {
-            color: #94a3b8;
-            font-size: 0.92rem;
+            color: var(--text-soft);
+            font-size: 0.94rem;
+            font-weight: 500;
             margin: 0 0 16px 0;
         }
 
@@ -93,37 +103,40 @@
         }
 
         .mode-card {
-            background: rgba(30, 41, 59, 0.78);
-            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: #fffaf0;
+            border: 2px solid #c6b599;
             border-radius: 16px;
-            padding: 12px 10px;
+            padding: 13px 10px;
             cursor: pointer;
-            transition: transform 0.18s, border-color 0.18s, background 0.18s;
+            transition: transform 0.16s, border-color 0.16s, background 0.16s, box-shadow 0.16s;
             text-align: center;
             color: var(--text);
+            box-shadow: 0 3px 0 #bfb095;
         }
 
         .mode-card:hover {
-            transform: translateY(-3px);
+            transform: translateY(-2px);
             border-color: var(--accent);
-            background: rgba(56, 189, 248, 0.12);
+            background: #fffdf7;
+            box-shadow: 0 5px 0 #a33e20;
         }
 
         .mode-card .m-icon {
-            font-size: 1.9rem;
+            font-size: 1.95rem;
             margin-bottom: 4px;
         }
 
         .mode-card h3 {
             margin: 0 0 4px 0;
-            font-size: 1rem;
-            color: #fff;
+            font-size: 1.02rem;
+            font-family: 'Fredoka', sans-serif;
+            color: var(--stone-dark);
         }
 
         .mode-card p {
             margin: 0;
             font-size: 0.78rem;
-            color: #94a3b8;
+            color: var(--text-soft);
         }
 
         .row-group {
@@ -136,72 +149,77 @@
         }
 
         input[type="text"], select {
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(148, 163, 184, 0.35);
-            color: #fff;
+            background: #fffdf8;
+            border: 2px solid var(--stone-soft);
+            color: var(--text);
             padding: 9px 12px;
             border-radius: 12px;
             font-family: 'Outfit', sans-serif;
-            font-size: 1rem;
+            font-size: 0.98rem;
+            font-weight: 600;
             outline: none;
             text-align: center;
         }
 
         input[type="text"]:focus, select:focus {
             border-color: var(--accent);
-            box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+            background: #fff;
         }
 
         .arcade-btn {
-            background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
-            color: #fff;
-            border: none;
+            background: linear-gradient(180deg, #d9582e 0%, #b33d1a 100%);
+            color: #fffaf0;
+            border: 2px solid #6e230d;
             border-radius: 12px;
             padding: 11px 20px;
             font-family: 'Outfit', sans-serif;
             font-weight: 800;
-            font-size: 0.95rem;
+            font-size: 0.94rem;
             cursor: pointer;
-            box-shadow: 0 4px 0 #1d4ed8, 0 6px 16px rgba(37, 99, 235, 0.35);
-            transition: transform 0.12s, filter 0.12s;
+            box-shadow: 0 4px 0 #6e230d, 0 6px 14px rgba(25, 14, 6, 0.28);
+            transition: transform 0.1s, filter 0.12s;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
         }
 
         .arcade-btn:hover {
-            filter: brightness(1.1);
-            transform: translateY(-2px);
+            filter: brightness(1.06);
+            transform: translateY(-1px);
         }
 
         .arcade-btn:active {
             transform: translateY(2px);
-            box-shadow: 0 1px 0 #1d4ed8;
+            box-shadow: 0 1px 0 #6e230d;
         }
 
         .arcade-btn.green {
-            background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%);
-            box-shadow: 0 4px 0 #15803d, 0 6px 16px rgba(22, 163, 74, 0.35);
+            background: linear-gradient(180deg, #388e4c 0%, #246934 100%);
+            border-color: #164422;
+            box-shadow: 0 4px 0 #164422, 0 6px 14px rgba(22, 68, 34, 0.28);
         }
 
         .arcade-btn.amber {
-            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-            color: #0f172a;
-            box-shadow: 0 4px 0 #b45309, 0 6px 16px rgba(217, 119, 6, 0.35);
+            background: linear-gradient(180deg, #e0a52c 0%, #bd8218 100%);
+            border-color: #6b470c;
+            color: #261706;
+            box-shadow: 0 4px 0 #6b470c, 0 6px 14px rgba(107, 71, 12, 0.26);
         }
 
         .arcade-btn.secondary {
-            background: rgba(51, 65, 85, 0.85);
-            color: #cbd5e1;
-            box-shadow: 0 4px 0 #1e293b;
+            background: linear-gradient(180deg, #dfd3bc 0%, #c8b89b 100%);
+            border-color: #7d6d58;
+            color: var(--stone-dark);
+            box-shadow: 0 4px 0 #7d6d58;
         }
 
         .config-box {
-            background: rgba(15, 23, 42, 0.65);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(110, 90, 68, 0.1);
+            border: 1.5px solid rgba(89, 74, 60, 0.28);
             border-radius: 14px;
             padding: 14px;
             margin: 12px 0;
             text-align: left;
+            color: var(--text);
         }
 
         .config-row {
@@ -211,6 +229,7 @@
             margin: 8px 0;
             gap: 10px;
             font-size: 0.92rem;
+            font-weight: 600;
             flex-wrap: wrap;
         }
 
@@ -222,19 +241,20 @@
         }
 
         .color-opt {
-            width: 30px;
-            height: 30px;
+            width: 32px;
+            height: 32px;
             border-radius: 50%;
             cursor: pointer;
-            border: 3px solid transparent;
-            transition: transform 0.15s;
+            border: 3px solid rgba(43, 34, 26, 0.25);
+            transition: transform 0.14s, border-color 0.14s;
             position: relative;
+            box-shadow: inset 0 3px 5px rgba(255, 255, 255, 0.35), 0 2px 4px rgba(0, 0, 0, 0.22);
         }
 
         .color-opt.selected {
-            border-color: #fff;
-            transform: scale(1.18);
-            box-shadow: 0 0 12px currentColor;
+            border-color: var(--stone-dark);
+            transform: scale(1.16);
+            box-shadow: 0 0 0 3px #e3b96a, 0 3px 8px rgba(0, 0, 0, 0.28);
         }
 
         .color-opt.taken::after {
@@ -242,11 +262,11 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 8px;
-            height: 8px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
-            background: rgba(15, 23, 42, 0.92);
-            border: 1.5px solid #fff;
+            background: rgba(250, 243, 230, 0.95);
+            border: 1.5px solid #2b221a;
             transform: translate(-50%, -50%);
         }
 
@@ -255,7 +275,7 @@
         }
 
         .nick-error {
-            color: #fb7185;
+            color: #a6261d;
             font-size: 0.86rem;
             font-weight: 700;
             margin: 6px 0 0 0;
@@ -265,18 +285,19 @@
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            background: rgba(15, 23, 42, 0.78);
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            padding: 8px 14px;
+            background: rgba(110, 90, 68, 0.12);
+            border: 1.5px solid rgba(89, 74, 60, 0.3);
+            padding: 7px 14px;
             border-radius: 14px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             font-size: 0.95rem;
+            color: var(--stone-dark);
         }
 
         .change-nick-btn {
-            background: rgba(56, 189, 248, 0.16);
-            color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.45);
+            background: #e5d8c0;
+            color: var(--stone-dark);
+            border: 1.5px solid #8a755b;
             border-radius: 8px;
             padding: 4px 10px;
             font-family: 'Outfit', sans-serif;
@@ -291,8 +312,8 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(56, 189, 248, 0.25);
+            background: rgba(110, 90, 68, 0.1);
+            border: 1.5px solid rgba(89, 74, 60, 0.25);
             border-radius: 12px;
             padding: 9px 12px;
             margin: 8px 0 4px 0;
@@ -301,7 +322,7 @@
         .lobby-color-label {
             font-size: 0.84rem;
             font-weight: 700;
-            color: #cbd5e1;
+            color: var(--text-soft);
         }
 
         .player-list {
@@ -312,28 +333,32 @@
         }
 
         .player-pill {
-            background: rgba(30, 41, 59, 0.9);
+            background: #fffaf0;
+            border: 1.5px solid rgba(89, 74, 60, 0.28);
             border-radius: 10px;
             padding: 8px 12px;
             display: flex;
             align-items: center;
             gap: 8px;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 0.9rem;
+            color: var(--stone-dark);
             border-left: 5px solid var(--accent);
         }
 
         .code-badge {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 1.6rem;
-            color: #4ade80;
-            background: rgba(15, 23, 42, 0.95);
-            border: 2px dashed rgba(74, 222, 128, 0.5);
-            padding: 10px 20px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 1.85rem;
+            color: #f7df94;
+            background: #224d33;
+            border: 2.5px dashed #d49a2a;
+            padding: 10px 22px;
             border-radius: 14px;
             display: inline-block;
-            letter-spacing: 4px;
+            letter-spacing: 5px;
             margin: 6px 0;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
         }
 
         .legend-grid {
@@ -341,13 +366,15 @@
             grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
             gap: 6px;
             margin-top: 10px;
-            font-size: 0.76rem;
-            color: #cbd5e1;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--stone-dark);
             text-align: left;
         }
 
         .legend-item {
-            background: rgba(30, 41, 59, 0.6);
+            background: rgba(110, 90, 68, 0.1);
+            border: 1px solid rgba(89, 74, 60, 0.2);
             padding: 5px 8px;
             border-radius: 8px;
             display: flex;
@@ -356,22 +383,22 @@
         }
 
         /* =========================================================
-           ESTRUCTURA DE CONSOLA / SHELL DE JUEGO (PC + GAMEBOY MÓVIL)
+           ESTRUCTURA DE CONSOLA / SHELL DE JUEGO (PC + POCKET MÓVIL)
            ========================================================= */
         #game-shell {
             position: fixed;
             inset: 0;
             display: flex;
             flex-direction: column;
-            background: #070b14;
+            background: #24201c;
             z-index: 10;
         }
 
         #game-hud {
             height: 48px;
             min-height: 48px;
-            background: rgba(9, 13, 22, 0.95);
-            border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+            background: #2f2822;
+            border-bottom: 2px solid #5c4e40;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -393,45 +420,48 @@
             display: flex;
             align-items: center;
             gap: 5px;
-            background: rgba(30, 41, 59, 0.9);
-            padding: 3px 8px;
+            background: #f6efe0;
+            color: #2b221a;
+            padding: 3px 9px;
             border-radius: 999px;
             font-size: 0.78rem;
             font-weight: 700;
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 2px solid #8a755b;
             white-space: nowrap;
         }
 
         .hud-player.dead {
-            opacity: 0.38;
+            opacity: 0.42;
             text-decoration: line-through;
         }
 
         .hud-dot {
-            width: 9px;
-            height: 9px;
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
             display: inline-block;
+            border: 1px solid rgba(0, 0, 0, 0.35);
         }
 
         .hud-center {
             display: flex;
             align-items: center;
             gap: 8px;
-            font-family: 'Press Start 2P', cursive;
-            font-size: clamp(0.62rem, 2.2vw, 0.82rem);
-            color: #fbbf24;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: clamp(0.85rem, 2.6vw, 1.05rem);
+            color: #f4d37d;
             white-space: nowrap;
         }
 
         .hud-timer.danger {
-            color: #f43f5e;
+            color: #ff8b7a;
             animation: blinkDanger 0.5s infinite alternate;
         }
 
         @keyframes blinkDanger {
-            from { opacity: 0.5; transform: scale(0.96); }
-            to { opacity: 1; transform: scale(1.05); }
+            from { opacity: 0.65; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1.06); }
         }
 
         /* Cuerpo principal debajo del HUD */
@@ -445,9 +475,10 @@
             padding: 6px;
             gap: 6px;
             position: relative;
+            background: radial-gradient(circle at 50% 40%, #3a342c 0%, #24201c 100%);
         }
 
-        /* Pantalla / Visor donde vive el Canvas y la barra de Poderes */
+        /* Marco de tablero donde vive el Canvas y la barra de Poderes */
         #screen-bezel {
             flex: 1;
             width: 100%;
@@ -456,11 +487,11 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: radial-gradient(circle at center, #111a2e 0%, #060911 100%);
-            border: 2px solid rgba(56, 189, 248, 0.25);
+            background: #332d28;
+            border: 3px solid #5c5045;
             border-radius: 16px;
             padding: 6px;
-            box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.85), 0 6px 20px rgba(0, 0, 0, 0.5);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.45);
             position: relative;
         }
 
@@ -474,9 +505,10 @@
         }
 
         #game-canvas {
-            background: #0b1120;
+            background: #5e973f;
             border-radius: 10px;
-            box-shadow: 0 0 25px rgba(56, 189, 248, 0.18);
+            border: 2px solid #2b221a;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
             max-width: 100%;
             max-height: 100%;
             width: auto;
@@ -486,9 +518,10 @@
         }
 
         .hud-stats-bar {
-            margin-top: 5px;
-            background: rgba(15, 23, 42, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            margin-top: 6px;
+            background: #f6efe0;
+            color: #2b221a;
+            border: 2px solid #8a755b;
             border-radius: 999px;
             padding: 4px 12px;
             display: flex;
@@ -499,27 +532,27 @@
             font-weight: 700;
         }
 
-        /* Panel de Controles Táctiles (Oculto en PC de escritorio, visible en táctil/móvil) */
+        /* Panel de Controles Táctiles (Consola retro mate cálida) */
         #touch-deck {
             display: none;
             width: 100%;
-            background: linear-gradient(180deg, #162032 0%, #0d1320 100%);
-            border: 2px solid rgba(148, 163, 184, 0.2);
-            border-top: 3px solid rgba(56, 189, 248, 0.35);
+            background: linear-gradient(180deg, #e2dbcd 0%, #ccc2ae 100%);
+            border: 3px solid #8d816c;
             border-radius: 20px;
             padding: 10px 22px;
             justify-content: space-between;
             align-items: center;
-            box-shadow: inset 0 3px 10px rgba(255, 255, 255, 0.05), 0 -4px 20px rgba(0, 0, 0, 0.6);
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 -4px 16px rgba(0, 0, 0, 0.4);
         }
 
         .deck-brand {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.55rem;
-            color: rgba(148, 163, 184, 0.45);
-            letter-spacing: 2px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.74rem;
+            color: #6e6354;
+            letter-spacing: 1.5px;
             text-align: center;
-            line-height: 1.5;
+            line-height: 1.25;
         }
 
         .dpad-zone {
@@ -527,17 +560,17 @@
             height: 138px;
             position: relative;
             touch-action: none;
-            background: radial-gradient(circle, #1e293b 0%, #090d16 100%);
-            border: 3px solid rgba(56, 189, 248, 0.45);
+            background: radial-gradient(circle, #3d3834 0%, #24211e 100%);
+            border: 3px solid #6b6154;
             border-radius: 50%;
-            box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.8), 0 0 14px rgba(56, 189, 248, 0.2);
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65), 0 2px 0 rgba(255, 255, 255, 0.45);
             flex-shrink: 0;
         }
 
-        /* Guías visuales de la cruceta tipo consola */
+        /* Guías visuales de la cruceta */
         .dpad-arrow {
             position: absolute;
-            color: rgba(148, 163, 184, 0.45);
+            color: rgba(232, 223, 206, 0.6);
             font-size: 0.9rem;
             pointer-events: none;
             font-weight: 800;
@@ -555,9 +588,9 @@
             top: 50%;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            background: radial-gradient(circle at 35% 35%, #7dd3fc 0%, #0284c7 80%);
-            border: 2px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 14px rgba(56, 189, 248, 0.7);
+            background: radial-gradient(circle at 35% 35%, #756d63 0%, #443e38 80%);
+            border: 2px solid #968c7f;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.55);
             pointer-events: none;
         }
 
@@ -573,27 +606,28 @@
             width: 96px;
             height: 96px;
             border-radius: 50%;
-            background: radial-gradient(circle at 35% 35%, #fb7185 0%, #e11d48 65%, #9f1239 100%);
-            border: 4px solid rgba(255, 255, 255, 0.5);
-            color: #fff;
-            font-size: 2.4rem;
+            background: radial-gradient(circle at 35% 35%, #e3634a 0%, #c83e26 65%, #912413 100%);
+            border: 4px solid #6b1a0e;
+            color: #fffaf0;
+            font-size: 2.35rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 6px 0 #881337, 0 0 24px rgba(244, 63, 94, 0.65);
+            box-shadow: 0 6px 0 #6b1a0e, 0 8px 14px rgba(0, 0, 0, 0.35);
             touch-action: none;
             cursor: pointer;
         }
 
         .bomb-touch-btn:active {
-            transform: translateY(4px) scale(0.95);
-            box-shadow: 0 2px 0 #881337, 0 0 14px rgba(244, 63, 94, 0.8);
+            transform: translateY(4px) scale(0.96);
+            box-shadow: 0 2px 0 #6b1a0e;
         }
 
         .action-label {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 0.58rem;
-            color: #fda4af;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.72rem;
+            color: #7a271b;
             letter-spacing: 1px;
         }
 
@@ -718,29 +752,31 @@
             top: 42%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: rgba(9, 13, 22, 0.94);
-            border: 2px solid var(--accent-amber);
+            background: linear-gradient(180deg, #faf3e6 0%, #ede2cc 100%);
+            border: 3px solid #c84b26;
             border-radius: 20px;
             padding: 18px 28px;
             text-align: center;
             z-index: 25;
-            box-shadow: 0 0 40px rgba(251, 191, 36, 0.35);
+            box-shadow: inset 0 0 0 2px rgba(212, 154, 42, 0.35), 0 14px 32px rgba(10, 12, 9, 0.55);
             pointer-events: none;
             max-width: 90vw;
         }
 
         #round-banner h2 {
-            font-family: 'Press Start 2P', cursive;
-            margin: 0 0 8px 0;
-            font-size: clamp(0.95rem, 3.2vw, 1.5rem);
-            color: #fbbf24;
-            line-height: 1.4;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+            font-size: clamp(1.25rem, 3.8vw, 1.8rem);
+            color: #c84b26;
+            line-height: 1.2;
         }
 
         #round-banner p {
             margin: 0;
             font-size: 0.95rem;
-            color: #e2e8f0;
+            font-weight: 600;
+            color: #4a3b2e;
         }
     </style>
 </head>
@@ -750,7 +786,7 @@
     <!-- PANTALLA 0: NOMBRE DEL JUGADOR -->
     <div id="screen-nickname" class="screen">
         <div class="glass-panel nick-panel">
-            <h1 class="game-title">💣 BOMBER NEÓN 💣</h1>
+            <h1 class="game-title">💣 BOMBERMAN 💣</h1>
             <p class="subtitle">Ingresa tu nombre para entrar a la arena</p>
             <div style="display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:10px;">
                 <input type="text" id="input-nick" maxlength="12" placeholder="Tu apodo" style="width: 100%; max-width: 280px;">
@@ -764,8 +800,8 @@
     <!-- PANTALLA 1: MENÚ PRINCIPAL -->
     <div id="screen-menu" class="screen hidden">
         <div class="glass-panel">
-            <h1 class="game-title">💣 BOMBER NEÓN 💣</h1>
-            <p class="subtitle">Explosiones en cadena, mundos elementales, portales y caos arcade (1 a 6 jugadores)</p>
+            <h1 class="game-title">💣 BOMBERMAN 💣</h1>
+            <p class="subtitle">Explosiones en cadena, 4 mundos de aventura, portales y caos clásico (1 a 6 jugadores)</p>
 
             <div class="welcome-chip">
                 <span>👤 <strong id="welcome-nick">Jugador</strong></span>
@@ -813,7 +849,7 @@
             </div>
 
             <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                <span id="best-survival-badge" style="font-size: 0.85rem; color: #fbbf24; font-weight: 700;">🏆 Récord Oleadas: 0</span>
+                <span id="best-survival-badge" style="font-size: 0.85rem; color: #a35b12; font-weight: 700;">🏆 Récord Oleadas: 0</span>
                 <button class="arcade-btn secondary" onclick="window.location.href='../../index.html'">⬅ VOLVER AL ARCADE</button>
             </div>
         </div>
@@ -822,10 +858,10 @@
     <!-- PANTALLA 2: CONFIGURACIÓN / LOBBY -->
     <div id="screen-lobby" class="screen hidden">
         <div class="glass-panel">
-            <h2 id="lobby-title" class="game-title" style="font-size: 1.25rem;">CONFIGURAR PARTIDA</h2>
+            <h2 id="lobby-title" class="game-title" style="font-size: 1.45rem;">CONFIGURAR PARTIDA</h2>
 
             <div id="online-code-box" class="hidden">
-                <p style="margin: 2px 0; color: #94a3b8; font-size: 0.85rem;">Comparte este código con tus amigos:</p>
+                <p style="margin: 2px 0; color: #665647; font-size: 0.85rem; font-weight: 600;">Comparte este código con tus amigos:</p>
                 <div id="lobby-code-display" class="code-badge">----</div>
             </div>
 
@@ -842,21 +878,21 @@
                     <select id="sel-map" onchange="syncLobbyConfig()">
                         <option value="random" selected>🎲 Aleatorio (Cambia cada ronda)</option>
                         <option value="progression">🌍 Viaje por los 4 Mundos (En orden)</option>
-                        <option value="classic">🏟️ Mundo 1: Clásico Neón</option>
-                        <option value="portals">🌀 Mundo 2: Laberinto Portal</option>
-                        <option value="ice">❄️ Mundo 3: Cueva de Cristal (Hielo)</option>
-                        <option value="magma">🌋 Mundo 4: Reactor de Magma (Full Poder)</option>
+                        <option value="classic">🌿 Mundo 1: Pradera de Piedra</option>
+                        <option value="portals">🏛️ Mundo 2: Ruinas Antiguas</option>
+                        <option value="ice">❄️ Mundo 3: Glaciar Alpino</option>
+                        <option value="magma">🌋 Mundo 4: Forja Volcánica</option>
                     </select>
                 </div>
 
-                <div class="config-row hidden" id="row-survival-info" style="color: #38bdf8; font-size: 0.85rem; flex-direction: column; align-items: stretch; gap: 8px;">
+                <div class="config-row hidden" id="row-survival-info" style="color: #2b4a5e; font-size: 0.85rem; flex-direction: column; align-items: stretch; gap: 8px;">
                     <div>🌍 <strong>Campaña de 4 Mundos:</strong> Supera 3 oleadas por mundo (12 oleadas en total) mezclando enemigos cada vez más inteligentes:</div>
                     <div class="legend-grid" style="margin-top: 2px;">
-                        <div class="legend-item"><span style="color:#a855f7">●</span> <span><strong>Nv.1 Errante:</strong> Patrulla pasillos</span></div>
-                        <div class="legend-item"><span style="color:#fb923c">●</span> <span><strong>Nv.2 Cazador:</strong> Te persigue</span></div>
-                        <div class="legend-item"><span style="color:#38bdf8">●</span> <span><strong>Nv.3 Táctico:</strong> Caza y esquiva 💣</span></div>
-                        <div class="legend-item"><span style="color:#4ade80">●</span> <span><strong>Nv.4 BomberBot:</strong> Pone 💣 + Ítems</span></div>
-                        <div class="legend-item" style="grid-column: 1 / -1;"><span style="color:#f43f5e">👑</span> <span><strong>Jefe de Mundo:</strong> IA Táctica, Mega-Bombas (🔥3-6), patea bombas y entra en Furia</span></div>
+                        <div class="legend-item"><span style="color:#7c4396">●</span> <span><strong>Nv.1 Errante:</strong> Patrulla pasillos</span></div>
+                        <div class="legend-item"><span style="color:#c86420">●</span> <span><strong>Nv.2 Cazador:</strong> Te persigue</span></div>
+                        <div class="legend-item"><span style="color:#2b6cb0">●</span> <span><strong>Nv.3 Táctico:</strong> Caza y esquiva 💣</span></div>
+                        <div class="legend-item"><span style="color:#2f7d49">●</span> <span><strong>Nv.4 BomberBot:</strong> Pone 💣 + Ítems</span></div>
+                        <div class="legend-item" style="grid-column: 1 / -1;"><span style="color:#b83227">👑</span> <span><strong>Jefe de Mundo:</strong> IA Táctica, Mega-Bombas (🔥3-6), patea bombas y entra en Furia</span></div>
                     </div>
                 </div>
 
@@ -889,7 +925,7 @@
                 </div>
             </div>
 
-            <p id="client-wait-msg" class="hidden" style="color: #38bdf8; font-weight: 600;">Esperando a que el Host inicie la partida...</p>
+            <p id="client-wait-msg" class="hidden" style="color: #25634a; font-weight: 700;">Esperando a que el Host inicie la partida...</p>
 
             <div class="row-group" style="margin-top: 16px;">
                 <button id="btn-start-match" class="arcade-btn amber" onclick="hostStartMatch()">🔥 ¡INICIAR BATALLA!</button>
@@ -915,16 +951,16 @@
                     <canvas id="game-canvas" width="780" height="660"></canvas>
                 </div>
                 <div id="hud-stats-bar" class="hud-stats-bar">
-                    <span id="stat-world" style="color: #38bdf8;">🏟️ Neón</span>
+                    <span id="stat-world" style="color: #2f6b3e;">🌿 Pradera</span>
                     <span id="stat-bombs">💣 1</span>
                     <span id="stat-fire">🔥 2</span>
                     <span id="stat-speed">⚡ 1</span>
-                    <span id="stat-kick" style="opacity: 0.35;">🥾 Patada</span>
-                    <span id="stat-shield" style="opacity: 0.35;">🛡️ Escudo</span>
+                    <span id="stat-kick" style="opacity: 0.38;">🥾 Patada</span>
+                    <span id="stat-shield" style="opacity: 0.38;">🛡️ Escudo</span>
                 </div>
             </div>
 
-            <!-- Mitad inferior tipo GameBoy en Vertical / Lados en Horizontal -->
+            <!-- Mitad inferior tipo consola portátil en Vertical / Lados en Horizontal -->
             <div id="touch-deck">
                 <div id="dpad-zone" class="dpad-zone">
                     <span class="dpad-arrow up">▲</span>
@@ -935,7 +971,7 @@
                 </div>
 
                 <div class="deck-brand">
-                    BOMBER<br>NEÓN<br>POCKET
+                    BOMBERMAN<br>POCKET
                 </div>
 
                 <div class="action-zone">
@@ -970,7 +1006,7 @@
 
     <script src="../../sounds.js"></script>
     <script>
-        if (window.ArcadeAudio) ArcadeAudio.bindUI();
+        if (window.ArcadeAudio) ArcadeAudio.bindUI({ theme: 'wood' });
 
         // --- CONSTANTES DE GRILLA Y MUNDOS ---
         const COLS = 13;
@@ -992,20 +1028,20 @@
 
         const WORLD_ORDER = ['classic', 'portals', 'ice', 'magma'];
         const WORLD_INFO = {
-            classic: { name: 'Sector Neón', icon: '🏟️', floor: '#0b1120', wall: '#1e293b', crate: '#3b82f6', border: '#38bdf8' },
-            portals: { name: 'Laberinto Portal', icon: '🌀', floor: '#130d26', wall: '#2e1065', crate: '#8b5cf6', border: '#c084fc' },
-            ice:     { name: 'Cueva de Cristal', icon: '❄️', floor: '#0c1e35', wall: '#164e63', crate: '#0284c7', border: '#67e8f9' },
-            magma:   { name: 'Reactor de Magma', icon: '🌋', floor: '#1f0d14', wall: '#451a03', crate: '#d97706', border: '#fb923c' }
+            classic: { name: 'Pradera de Piedra', icon: '🌿', floor: '#68a347', floorAlt: '#5e973f', wall: '#879196', wallDark: '#5b6469', crate: '#c86e3c', crateDark: '#8f4722', border: '#c4cdd1' },
+            portals: { name: 'Ruinas Antiguas',   icon: '🏛️', floor: '#c9b38b', floorAlt: '#bda67d', wall: '#6e7660', wallDark: '#4a523f', crate: '#a66f3f', crateDark: '#734925', border: '#a9b398' },
+            ice:     { name: 'Glaciar Alpino',    icon: '❄️', floor: '#d8ebf5', floorAlt: '#c8e1ef', wall: '#6b97b3', wallDark: '#456b84', crate: '#8f694e', crateDark: '#63442e', border: '#eef7fc' },
+            magma:   { name: 'Forja Volcánica',   icon: '🌋', floor: '#3e3531', floorAlt: '#342c29', wall: '#5e534d', wallDark: '#38302c', crate: '#a14823', crateDark: '#692a11', border: '#d97a41' }
         };
         const WAVES_PER_WORLD = 3; // 4 mundos x 3 oleadas = 12 oleadas para completar la campaña
 
         const PALETTE = [
-            { name: 'Cian', hex: '#38bdf8' },
-            { name: 'Coral', hex: '#f43f5e' },
-            { name: 'Esmeralda', hex: '#4ade80' },
-            { name: 'Ámbar', hex: '#fbbf24' },
-            { name: 'Violeta', hex: '#a855f7' },
-            { name: 'Naranja', hex: '#fb923c' }
+            { name: 'Rojo',    hex: '#d63b2f' },
+            { name: 'Azul',    hex: '#2b6cb0' },
+            { name: 'Verde',   hex: '#2f855a' },
+            { name: 'Dorado',  hex: '#d69e2e' },
+            { name: 'Morado',  hex: '#7c3f8c' },
+            { name: 'Naranja', hex: '#dd6b20' }
         ];
 
         const SPAWN_CORNERS = [
@@ -1019,7 +1055,8 @@
 
         // --- ESTADO DEL JUEGO ---
         let myNick = (localStorage.getItem('bomber_nick') || '').trim();
-        let myColor = localStorage.getItem('bomber_color') || PALETTE[0].hex;
+        let savedBomberColor = localStorage.getItem('bomber_color');
+        let myColor = PALETTE.some(c => c.hex === savedBomberColor) ? savedBomberColor : PALETTE[0].hex;
         let bestSurvivalWave = parseInt(localStorage.getItem('bomber_best_wave') || '0', 10);
 
         let currentMode = 'bots'; // 'bots' | 'survival' | 'local2p' | 'online'
@@ -1722,11 +1759,11 @@
             tierList.forEach(t => spawnConfigs.push({ isBoss: false, tier: t }));
 
             const TIER_COLORS = {
-                1: '#a855f7', // Nv.1 Errante (Violeta)
-                2: '#fb923c', // Nv.2 Cazador (Naranja)
-                3: '#38bdf8', // Nv.3 Acechador Táctico (Cian)
-                4: '#4ade80', // Nv.4 BomberBot Mercenario (Esmeralda)
-                5: '#f43f5e'  // Jefe de Mundo (Carmesí Dorado)
+                1: '#7c4396', // Nv.1 Errante (Ciruela)
+                2: '#c86420', // Nv.2 Cazador (Cobre)
+                3: '#2b6cb0', // Nv.3 Acechador Táctico (Azul)
+                4: '#2f7d49', // Nv.4 BomberBot Mercenario (Bosque)
+                5: '#b83227'  // Jefe de Mundo (Carmesí)
             };
 
             spawnConfigs.forEach((cfg, i) => {
@@ -1807,7 +1844,7 @@
                 const div = document.createElement('div');
                 div.className = 'hud-player' + (p.alive ? '' : ' dead');
                 const sc = scores[p.id] || 0;
-                div.innerHTML = `<span class="hud-dot" style="background:${p.color}"></span> <span>${p.nick}</span> <span style="color:#fbbf24">★${sc}</span>`;
+                div.innerHTML = `<span class="hud-dot" style="background:${p.color}"></span> <span>${p.nick}</span> <span style="color:#a35b12">★${sc}</span>`;
                 container.appendChild(div);
             });
 
@@ -1991,7 +2028,7 @@
                 vy: 0,
                 portalCooldown: 0
             });
-            broadcastSfx('place');
+            broadcastSfx('woodTap');
         }
 
         function isCellBlockedForPlayer(c, r, player, ignoreBombAtPlayer = true) {
@@ -2081,8 +2118,8 @@
                 p.x = (dest.c + 0.5) * TILE;
                 p.y = (dest.r + 0.5) * TILE;
                 p.portalCooldown = 1.2;
-                spawnBurst(p.x, p.y, '#a855f7', 16);
-                broadcastSfx('bounce');
+                spawnBurst(p.x, p.y, '#4da37c', 16);
+                broadcastSfx('whoosh');
             }
 
             for (let i = powerups.length - 1; i >= 0; i--) {
@@ -2090,8 +2127,8 @@
                 if (pu.c === pc && pu.r === pr) {
                     applyPowerUp(p, pu.type);
                     powerups.splice(i, 1);
-                    broadcastSfx('coin');
-                    spawnBurst((pc + 0.5) * TILE, (pr + 0.5) * TILE, '#fbbf24', 12);
+                    broadcastSfx('softChime');
+                    spawnBurst((pc + 0.5) * TILE, (pr + 0.5) * TILE, '#e0a52c', 12);
                     if (p.id === myId) updateMyStatsBar();
                 }
             }
@@ -2104,7 +2141,7 @@
                 !bombs.some(b => b !== bomb && b.c === nextC && b.r === nextR)) {
                 bomb.vx = dirX * 340;
                 bomb.vy = dirY * 340;
-                broadcastSfx('slide');
+                broadcastSfx('bump');
             }
         }
 
@@ -2142,7 +2179,7 @@
                 vy: 0,
                 portalCooldown: 0
             });
-            broadcastSfx('place');
+            broadcastSfx('woodTap');
             return true;
         }
 
@@ -2227,8 +2264,8 @@
             if (p.hasShield) {
                 p.hasShield = false;
                 p.invulnTimer = 1.4;
-                spawnBurst(p.x, p.y, '#38bdf8', 22);
-                broadcastSfx('bounce');
+                spawnBurst(p.x, p.y, '#4a9ad4', 22);
+                broadcastSfx('shieldBlock');
                 if (p.id === myId) updateMyStatsBar();
                 return;
             }
@@ -2495,7 +2532,7 @@
                 mon.y = (dest.r + 0.5) * TILE;
                 mon.portalCooldown = 1.4;
                 spawnBurst(mon.x, mon.y, mon.color, 14);
-                broadcastSfx('bounce');
+                broadcastSfx('whoosh');
             }
 
             // Nivel 4 (BomberBot) y Jefe recogen Power-Ups del suelo
@@ -2505,7 +2542,7 @@
                     if (pu.c === mc && pu.r === mr) {
                         applyPowerUp(mon, pu.type);
                         powerups.splice(i, 1);
-                        broadcastSfx('coin');
+                        broadcastSfx('softChime');
                         spawnBurst((mc + 0.5) * TILE, (mr + 0.5) * TILE, mon.color, 12);
                     }
                 }
@@ -2848,7 +2885,7 @@
                             b.x = (dest.c + 0.5) * TILE;
                             b.y = (dest.r + 0.5) * TILE;
                             b.portalCooldown = 0.6;
-                            broadcastSfx('bounce');
+                            broadcastSfx('whoosh');
                         }
                     }
                 }
@@ -2881,8 +2918,8 @@
                             if (mon.hasShield) {
                                 mon.hasShield = false;
                                 mon.invuln = 0.85;
-                                spawnBurst(mon.x, mon.y, '#38bdf8', 20);
-                                broadcastSfx('bounce');
+                                spawnBurst(mon.x, mon.y, '#4a9ad4', 20);
+                                broadcastSfx('shieldBlock');
                                 continue;
                             }
                             mon.hp--;
@@ -2892,7 +2929,7 @@
                                 monsters.splice(m, 1);
                                 const pts = mon.isBoss ? 80 : (mon.tier * 10);
                                 scores[myId] = (scores[myId] || 0) + pts;
-                                broadcastSfx('coin');
+                                broadcastSfx('softChime');
                                 updateScoreboardHUD();
                             } else {
                                 broadcastSfx('hit');
@@ -2901,7 +2938,7 @@
                                     mon.enraged = true;
                                     mon.speed += 28;
                                     mon.maxBombs = (mon.maxBombs || 2) + 1;
-                                    spawnBurst(mon.x, mon.y, '#fbbf24', 32);
+                                    spawnBurst(mon.x, mon.y, '#e0a52c', 32);
                                     broadcastSfx('alarm');
                                 }
                             }
@@ -2930,7 +2967,7 @@
                     setTimeout(() => {
                         showMatchOver(
                             '💀 ¡CAÍSTE EN COMBATE!',
-                            '#f43f5e',
+                            '#a6261d',
                             [{ nick: p1.nick, color: p1.color, score: `Oleada ${survivalWave} • ${scores[myId] || 0} pts` }],
                             false,
                             `Alcanzaste el Mundo ${worldNum} (Oleada ${survivalWave})`,
@@ -2977,16 +3014,16 @@
                         gameActive = false;
                         showMatchOver(
                             '🏆 ¡CAMPEÓN DE LOS 4 MUNDOS!',
-                            '#4ade80',
+                            '#246934',
                             [{ nick: p1.nick, color: p1.color, score: `${ totalCampaignWaves } Oleadas • ${scores[myId] || 0} pts` }],
                             true,
-                            '¡Conquistaste Sector Neón, Laberinto Portal, Cueva de Cristal y Reactor de Magma!',
+                            '¡Conquistaste Pradera de Piedra, Ruinas Antiguas, Glaciar Alpino y Forja Volcánica!',
                             true
                         );
                         return;
                     }
 
-                    broadcastSfx('correct');
+                    broadcastSfx('softChime');
                     waveTransitionPending = true;
                     waveTransitionTimer = 2.2;
 
@@ -3016,10 +3053,10 @@
                     const winner = alivePlayers[0];
                     if (winner) {
                         scores[winner.id] = (scores[winner.id] || 0) + 1;
-                        broadcastSfx('correct');
+                        broadcastSfx('softChime');
                         updateScoreboardHUD();
                     } else {
-                        broadcastSfx('back');
+                        broadcastSfx('woodBack');
                     }
 
                     if (winner && scores[winner.id] >= matchConfig.winsNeeded) {
@@ -3201,7 +3238,7 @@
             document.getElementById('gameover-icon').innerText = isVictory ? '🏆' : '💀';
             const titleEl = document.getElementById('winner-headline');
             titleEl.innerText = headline;
-            titleEl.style.color = color || (isVictory ? '#fbbf24' : '#f43f5e');
+            titleEl.style.color = color || (isVictory ? '#c84b26' : '#a6261d');
             document.getElementById('winner-sub').innerText = subText;
 
             const box = document.getElementById('final-scoreboard');
@@ -3211,7 +3248,7 @@
                 d.className = 'player-pill';
                 d.style.borderLeftColor = item.color;
                 d.style.justifyContent = 'space-between';
-                d.innerHTML = `<span>${item.nick}</span> <span style="color:#fbbf24">${item.score}</span>`;
+                d.innerHTML = `<span>${item.nick}</span> <span style="color:#a35b12">${item.score}</span>`;
                 box.appendChild(d);
             });
 
@@ -3223,8 +3260,8 @@
             showScreen('screen-gameover');
 
             if (window.ArcadeAudio) {
-                if (isVictory) ArcadeAudio.victory();
-                else ArcadeAudio.defeat();
+                if (isVictory) ArcadeAudio.warmVictory();
+                else ArcadeAudio.warmDefeat();
             }
         }
 
@@ -3252,6 +3289,170 @@
             }
         }
 
+        // Sellos pre-renderizados por mundo (sin costo por frame ni shadowBlur)
+        const themeStampCache = {};
+        function getThemeStamps(themeKey) {
+            if (themeStampCache[themeKey]) return themeStampCache[themeKey];
+            const wInfo = WORLD_INFO[themeKey] || WORLD_INFO.classic;
+
+            const makeWall = () => {
+                const cv = document.createElement('canvas');
+                cv.width = TILE;
+                cv.height = TILE;
+                const c = cv.getContext('2d');
+
+                // Sombra base inferior
+                c.fillStyle = 'rgba(20, 14, 10, 0.28)';
+                c.beginPath();
+                c.roundRect(3, 5, TILE - 6, TILE - 4, 7);
+                c.fill();
+
+                // Bloque tallado biselado
+                c.fillStyle = wInfo.wallDark;
+                c.beginPath();
+                c.roundRect(2, 2, TILE - 4, TILE - 4, 7);
+                c.fill();
+
+                c.fillStyle = wInfo.wall;
+                c.beginPath();
+                c.roundRect(3, 3, TILE - 6, TILE - 10, 6);
+                c.fill();
+
+                // Luz superior y líneas de mampostería
+                c.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                c.beginPath();
+                c.roundRect(6, 5, TILE - 12, 8, 3);
+                c.fill();
+
+                c.strokeStyle = 'rgba(25, 18, 12, 0.28)';
+                c.lineWidth = 1.5;
+                c.beginPath();
+                c.moveTo(4, TILE * 0.45);
+                c.lineTo(TILE - 4, TILE * 0.45);
+                c.moveTo(TILE * 0.5, 4);
+                c.lineTo(TILE * 0.5, TILE * 0.45);
+                c.moveTo(TILE * 0.28, TILE * 0.45);
+                c.lineTo(TILE * 0.28, TILE - 8);
+                c.stroke();
+
+                if (themeKey === 'portals') {
+                    // Detalle de musgo antiguo
+                    c.fillStyle = '#5c7c48';
+                    c.beginPath();
+                    c.arc(14, 10, 6, 0, Math.PI * 2);
+                    c.arc(21, 9, 4.5, 0, Math.PI * 2);
+                    c.fill();
+                } else if (themeKey === 'ice') {
+                    // Destello diagonal de hielo
+                    c.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+                    c.lineWidth = 3;
+                    c.beginPath();
+                    c.moveTo(10, 26);
+                    c.lineTo(28, 8);
+                    c.moveTo(22, 34);
+                    c.lineTo(42, 14);
+                    c.stroke();
+                } else if (themeKey === 'magma') {
+                    // Remaches de hierro forjado
+                    c.fillStyle = '#8b7b70';
+                    [[9, 9], [TILE - 9, 9], [9, TILE - 13], [TILE - 9, TILE - 13]].forEach(([rx, ry]) => {
+                        c.beginPath();
+                        c.arc(rx, ry, 2.5, 0, Math.PI * 2);
+                        c.fill();
+                    });
+                }
+
+                c.strokeStyle = 'rgba(25, 18, 12, 0.45)';
+                c.lineWidth = 2;
+                c.beginPath();
+                c.roundRect(2.5, 2.5, TILE - 5, TILE - 5, 7);
+                c.stroke();
+                return cv;
+            };
+
+            const makeCrate = () => {
+                const cv = document.createElement('canvas');
+                cv.width = TILE;
+                cv.height = TILE;
+                const c = cv.getContext('2d');
+
+                // Sombra
+                c.fillStyle = 'rgba(20, 14, 10, 0.25)';
+                c.beginPath();
+                c.roundRect(5, 7, TILE - 10, TILE - 8, 7);
+                c.fill();
+
+                if (themeKey === 'classic') {
+                    // Ladrillo de terracota destructible
+                    c.fillStyle = '#efe0c6';
+                    c.beginPath();
+                    c.roundRect(4, 4, TILE - 8, TILE - 8, 7);
+                    c.fill();
+
+                    c.fillStyle = wInfo.crate;
+                    const bricks = [
+                        [6, 6, 23, 14], [31, 6, 23, 14],
+                        [6, 23, 14, 14], [22, 23, 16, 14], [40, 23, 14, 14],
+                        [6, 40, 23, 14], [31, 40, 23, 14]
+                    ];
+                    bricks.forEach(([bx, by, bw, bh]) => {
+                        c.beginPath();
+                        c.roundRect(bx, by, bw, bh, 3);
+                        c.fill();
+                        c.fillStyle = 'rgba(255, 235, 200, 0.25)';
+                        c.fillRect(bx + 2, by + 1.5, bw - 4, 3);
+                        c.fillStyle = wInfo.crate;
+                    });
+                } else {
+                    // Caja artesanal / arenisca / madera
+                    c.fillStyle = wInfo.crateDark;
+                    c.beginPath();
+                    c.roundRect(4, 4, TILE - 8, TILE - 8, 7);
+                    c.fill();
+
+                    c.fillStyle = wInfo.crate;
+                    c.beginPath();
+                    c.roundRect(6, 6, TILE - 12, TILE - 14, 5);
+                    c.fill();
+
+                    c.strokeStyle = 'rgba(40, 22, 10, 0.42)';
+                    c.lineWidth = 2.5;
+                    c.beginPath();
+                    c.moveTo(10, 10);
+                    c.lineTo(TILE - 10, TILE - 12);
+                    c.moveTo(TILE - 10, 10);
+                    c.lineTo(10, TILE - 12);
+                    c.stroke();
+
+                    c.strokeStyle = 'rgba(255, 240, 210, 0.28)';
+                    c.lineWidth = 1.5;
+                    c.strokeRect(8, 8, TILE - 16, TILE - 18);
+
+                    if (themeKey === 'ice') {
+                        c.fillStyle = '#f2f9fd';
+                        c.beginPath();
+                        c.roundRect(5, 4, TILE - 10, 11, 5);
+                        c.fill();
+                    } else if (themeKey === 'magma') {
+                        c.strokeStyle = '#ff9a47';
+                        c.lineWidth = 1.5;
+                        c.strokeRect(11, 11, TILE - 22, TILE - 24);
+                    }
+                }
+
+                c.strokeStyle = '#402615';
+                c.lineWidth = 2;
+                c.beginPath();
+                c.roundRect(4, 4, TILE - 8, TILE - 8, 7);
+                c.stroke();
+                return cv;
+            };
+
+            const stamps = { wall: makeWall(), crate: makeCrate() };
+            themeStampCache[themeKey] = stamps;
+            return stamps;
+        }
+
         function renderArena(dt, nowMs) {
             CTX.save();
             if (screenShake > 0) {
@@ -3262,10 +3463,11 @@
             }
 
             const wInfo = WORLD_INFO[activeMapTheme] || WORLD_INFO.classic;
+            const stamps = getThemeStamps(activeMapTheme);
             CTX.fillStyle = wInfo.floor;
             CTX.fillRect(0, 0, CANVAS.width, CANVAS.height);
 
-            // Dibujar Celdas
+            // Dibujar Celdas con sellos pre-renderizados
             for (let r = 0; r < ROWS; r++) {
                 if (!grid[r]) continue;
                 for (let c = 0; c < COLS; c++) {
@@ -3273,55 +3475,49 @@
                     const y = r * TILE;
                     const cell = grid[r][c];
 
-                    if ((r + c) % 2 === 0) {
-                        CTX.fillStyle = 'rgba(255, 255, 255, 0.025)';
+                    if ((r + c) % 2 === 1) {
+                        CTX.fillStyle = wInfo.floorAlt;
                         CTX.fillRect(x, y, TILE, TILE);
                     }
 
                     if (cell === CELL_WALL) {
-                        CTX.fillStyle = wInfo.wall;
-                        CTX.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-                        CTX.strokeStyle = wInfo.border;
-                        CTX.globalAlpha = 0.42;
-                        CTX.lineWidth = 2;
-                        CTX.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
-                        CTX.globalAlpha = 1;
-                        CTX.fillStyle = 'rgba(255, 255, 255, 0.07)';
-                        CTX.fillRect(x + 12, y + 12, TILE - 24, TILE - 24);
+                        CTX.drawImage(stamps.wall, x, y);
                     } else if (cell === CELL_CRATE) {
-                        CTX.fillStyle = wInfo.crate;
-                        CTX.beginPath();
-                        CTX.roundRect(x + 5, y + 5, TILE - 10, TILE - 10, 8);
-                        CTX.fill();
-                        CTX.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-                        CTX.lineWidth = 2;
-                        CTX.stroke();
-
-                        CTX.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-                        CTX.beginPath();
-                        CTX.moveTo(x + 12, y + 12);
-                        CTX.lineTo(x + TILE - 12, y + TILE - 12);
-                        CTX.moveTo(x + TILE - 12, y + 12);
-                        CTX.lineTo(x + 12, y + TILE - 12);
-                        CTX.stroke();
+                        CTX.drawImage(stamps.crate, x, y);
                     } else if (cell === CELL_PORTAL) {
                         const cx = x + TILE / 2;
                         const cy = y + TILE / 2;
-                        const pulse = 18 + Math.sin(nowMs * 0.006) * 4;
-                        const grad = CTX.createRadialGradient(cx, cy, 3, cx, cy, pulse + 6);
-                        grad.addColorStop(0, '#f0abfc');
-                        grad.addColorStop(0.6, '#a855f7');
-                        grad.addColorStop(1, 'transparent');
-                        CTX.fillStyle = grad;
+                        const spin = nowMs * 0.0025;
+                        CTX.save();
+                        CTX.translate(cx, cy);
+                        CTX.fillStyle = '#244b3c';
                         CTX.beginPath();
-                        CTX.arc(cx, cy, pulse + 6, 0, Math.PI * 2);
+                        CTX.arc(0, 0, 22, 0, Math.PI * 2);
                         CTX.fill();
+                        CTX.lineWidth = 3;
+                        CTX.strokeStyle = '#d49a2a';
+                        CTX.stroke();
+
+                        CTX.rotate(spin);
+                        CTX.strokeStyle = '#8ad4b0';
+                        CTX.lineWidth = 2.5;
+                        CTX.setLineDash([7, 5]);
+                        CTX.beginPath();
+                        CTX.arc(0, 0, 14, 0, Math.PI * 2);
+                        CTX.stroke();
+                        CTX.setLineDash([]);
+
+                        CTX.fillStyle = '#e8f5e9';
+                        CTX.beginPath();
+                        CTX.arc(0, 0, 5 + Math.sin(nowMs * 0.006) * 1.5, 0, Math.PI * 2);
+                        CTX.fill();
+                        CTX.restore();
                     }
                 }
             }
 
-            // Dibujar PowerUps
-            CTX.font = '26px sans-serif';
+            // Dibujar PowerUps como medallones cálidos de latón y pergamino
+            CTX.font = '24px sans-serif';
             CTX.textAlign = 'center';
             CTX.textBaseline = 'middle';
             powerups.forEach(pu => {
@@ -3329,12 +3525,17 @@
                 const px = (pu.c + 0.5) * TILE;
                 const py = (pu.r + 0.5) * TILE + Math.sin(pu.bob) * 3;
 
-                CTX.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                CTX.fillStyle = 'rgba(20, 12, 6, 0.25)';
+                CTX.beginPath();
+                CTX.ellipse(px, (pu.r + 0.5) * TILE + 18, 13, 5, 0, 0, Math.PI * 2);
+                CTX.fill();
+
+                CTX.fillStyle = '#faf2e0';
                 CTX.beginPath();
                 CTX.arc(px, py, 20, 0, Math.PI * 2);
                 CTX.fill();
-                CTX.strokeStyle = '#fbbf24';
-                CTX.lineWidth = 2;
+                CTX.strokeStyle = '#a87424';
+                CTX.lineWidth = 3;
                 CTX.stroke();
 
                 const icon = pu.type === PU_BOMB ? '💣' :
@@ -3344,47 +3545,89 @@
                 CTX.fillText(icon, px, py + 1);
             });
 
-            // Dibujar Bombas
+            // Dibujar Bombas de hierro fundido con mecha y chispa
             bombs.forEach(b => {
-                const pulse = 1 + Math.sin(nowMs * 0.018) * 0.1;
-                const r = (b.isBossBomb ? 23 : 20) * pulse;
+                const pulse = 1 + Math.sin(nowMs * 0.018) * 0.09;
+                const r = (b.isBossBomb ? 22 : 19) * pulse;
+                const flashing = b.timer < 0.75 && Math.floor(nowMs / 90) % 2 === 0;
 
-                CTX.fillStyle = b.timer < 0.8
-                    ? 'rgba(244, 63, 94, 0.42)'
-                    : (b.fromMonster ? 'rgba(168, 85, 247, 0.28)' : 'rgba(56, 189, 248, 0.18)');
+                // Sombra en el suelo
+                CTX.fillStyle = 'rgba(20, 12, 6, 0.34)';
                 CTX.beginPath();
-                CTX.arc(b.x, b.y, r + 6, 0, Math.PI * 2);
+                CTX.ellipse(b.x, b.y + r * 0.8, r * 0.82, r * 0.34, 0, 0, Math.PI * 2);
                 CTX.fill();
 
-                CTX.fillStyle = b.timer < 0.7 && Math.floor(nowMs / 90) % 2 === 0
-                    ? '#f43f5e'
-                    : (b.isBossBomb ? '#4c0519' : b.fromMonster ? '#1e1b4b' : '#0f172a');
+                // Esfera metálica
+                const bGrad = CTX.createRadialGradient(b.x - r * 0.35, b.y - r * 0.35, 3, b.x, b.y, r);
+                if (flashing) {
+                    bGrad.addColorStop(0, '#ff8b75');
+                    bGrad.addColorStop(0.55, '#c83222');
+                    bGrad.addColorStop(1, '#61130b');
+                } else if (b.isBossBomb) {
+                    bGrad.addColorStop(0, '#78483f');
+                    bGrad.addColorStop(0.55, '#3b1c18');
+                    bGrad.addColorStop(1, '#1a0a08');
+                } else {
+                    bGrad.addColorStop(0, '#626870');
+                    bGrad.addColorStop(0.45, '#2b2e33');
+                    bGrad.addColorStop(1, '#121316');
+                }
+                CTX.fillStyle = bGrad;
                 CTX.beginPath();
                 CTX.arc(b.x, b.y, r, 0, Math.PI * 2);
                 CTX.fill();
-                CTX.strokeStyle = b.isBossBomb ? '#fbbf24' : (b.fromMonster ? '#f43f5e' : '#e2e8f0');
-                CTX.lineWidth = 2.5;
+                CTX.strokeStyle = b.isBossBomb ? '#d49a2a' : '#181410';
+                CTX.lineWidth = 2.2;
                 CTX.stroke();
 
-                CTX.fillStyle = '#fbbf24';
+                // Casquillo de latón y mecha curva
+                CTX.fillStyle = '#c6923a';
+                CTX.fillRect(b.x - 5, b.y - r - 3, 10, 6);
+                CTX.strokeStyle = '#6b470c';
+                CTX.lineWidth = 1.2;
+                CTX.strokeRect(b.x - 5, b.y - r - 3, 10, 6);
+
+                CTX.strokeStyle = '#c9a978';
+                CTX.lineWidth = 2.5;
                 CTX.beginPath();
-                CTX.arc(b.x + 6, b.y - r + 2, 4 + Math.random() * 2, 0, Math.PI * 2);
+                CTX.moveTo(b.x, b.y - r - 3);
+                CTX.quadraticCurveTo(b.x + 8, b.y - r - 10, b.x + 11, b.y - r - 4);
+                CTX.stroke();
+
+                // Chispa ardiente
+                const sp = 4 + Math.random() * 2.5;
+                CTX.fillStyle = '#f97316';
+                CTX.beginPath();
+                CTX.arc(b.x + 11, b.y - r - 4, sp, 0, Math.PI * 2);
+                CTX.fill();
+                CTX.fillStyle = '#fef08a';
+                CTX.beginPath();
+                CTX.arc(b.x + 11, b.y - r - 4, sp * 0.5, 0, Math.PI * 2);
                 CTX.fill();
             });
 
-            // Dibujar Llamas
+            // Dibujar Llamas cálidas en capas redondeadas
             flames.forEach(f => {
                 const alpha = Math.max(0, f.timer / f.maxTimer);
                 const x = f.c * TILE;
                 const y = f.r * TILE;
 
                 CTX.fillStyle = f.fromMonster
-                    ? `rgba(244, 63, 94, ${alpha * 0.88})`
-                    : `rgba(249, 115, 22, ${alpha * 0.85})`;
-                CTX.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+                    ? `rgba(196, 56, 48, ${alpha * 0.9})`
+                    : `rgba(224, 98, 28, ${alpha * 0.9})`;
+                CTX.beginPath();
+                CTX.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 12);
+                CTX.fill();
 
-                CTX.fillStyle = `rgba(254, 240, 138, ${alpha})`;
-                CTX.fillRect(x + 12, y + 12, TILE - 24, TILE - 24);
+                CTX.fillStyle = `rgba(247, 178, 54, ${alpha * 0.95})`;
+                CTX.beginPath();
+                CTX.roundRect(x + 10, y + 10, TILE - 20, TILE - 20, 9);
+                CTX.fill();
+
+                CTX.fillStyle = `rgba(255, 246, 200, ${alpha})`;
+                CTX.beginPath();
+                CTX.roundRect(x + 18, y + 18, TILE - 36, TILE - 36, 7);
+                CTX.fill();
             });
 
             // Dibujar Monstruos por Nivel (Niveles 1 a 4 + Jefes de Mundo)
@@ -3395,75 +3638,77 @@
                     CTX.globalAlpha = 0.55;
                 }
 
-                const r = mon.isBoss ? 25 : (mon.tier === 4 ? 20 : 19);
+                const r = mon.isBoss ? 24 : (mon.tier === 4 ? 19 : 18);
 
-                // Escudo protector si un Nv.4 recogió el ítem 🛡️
+                // Sombra en suelo
+                CTX.fillStyle = 'rgba(20, 12, 6, 0.28)';
+                CTX.beginPath();
+                CTX.ellipse(mon.x, mon.y + r * 0.85, r * 0.85, r * 0.34, 0, 0, Math.PI * 2);
+                CTX.fill();
+
                 if (mon.hasShield) {
-                    CTX.strokeStyle = '#38bdf8';
+                    CTX.strokeStyle = '#4a9ad4';
                     CTX.lineWidth = 3;
+                    CTX.setLineDash([5, 3]);
                     CTX.beginPath();
-                    CTX.arc(mon.x, mon.y, r + 6 + Math.sin(nowMs * 0.01) * 2, 0, Math.PI * 2);
+                    CTX.arc(mon.x, mon.y, r + 6 + Math.sin(nowMs * 0.01) * 1.5, 0, Math.PI * 2);
                     CTX.stroke();
+                    CTX.setLineDash([]);
                 }
 
-                // Halo táctico para Nivel 3 o Aura de Furia para el Jefe
-                if (mon.tier === 3 && !mon.isBoss) {
-                    CTX.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-                    CTX.lineWidth = 2;
+                if (mon.isBoss) {
+                    CTX.fillStyle = mon.enraged ? 'rgba(224, 165, 44, 0.35)' : 'rgba(184, 50, 39, 0.24)';
                     CTX.beginPath();
-                    CTX.arc(mon.x, mon.y, r + 4 + Math.sin(nowMs * 0.012) * 1.5, 0, Math.PI * 2);
-                    CTX.stroke();
-                } else if (mon.isBoss) {
-                    CTX.fillStyle = mon.enraged ? 'rgba(251, 191, 36, 0.32)' : 'rgba(244, 63, 94, 0.22)';
-                    CTX.beginPath();
-                    CTX.arc(mon.x, mon.y, r + 7 + Math.sin(nowMs * 0.016) * 3, 0, Math.PI * 2);
+                    CTX.arc(mon.x, mon.y, r + 6 + Math.sin(nowMs * 0.016) * 2.5, 0, Math.PI * 2);
                     CTX.fill();
                 }
 
-                // Cuerpo principal
+                // Cuerpo principal con contorno oscuro
                 CTX.fillStyle = mon.color;
                 CTX.beginPath();
                 CTX.arc(mon.x, mon.y, r, 0, Math.PI * 2);
                 CTX.fill();
-                CTX.strokeStyle = mon.isBoss ? '#fbbf24' : '#ffffff';
-                CTX.lineWidth = mon.isBoss ? 3 : 2;
+                CTX.strokeStyle = mon.isBoss ? '#e0a52c' : '#241811';
+                CTX.lineWidth = mon.isBoss ? 3.2 : 2.4;
                 CTX.stroke();
+
+                // Brillo superior sutil
+                CTX.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                CTX.beginPath();
+                CTX.ellipse(mon.x - r * 0.28, mon.y - r * 0.35, r * 0.32, r * 0.16, -0.4, 0, Math.PI * 2);
+                CTX.fill();
 
                 const ox = (mon.dirX || 0) * 3;
                 const oy = (mon.dirY || 0) * 3;
 
-                // Rasgos faciales según Nivel de Inteligencia
                 if (mon.tier >= 4 || mon.isBoss) {
-                    // Nivel 4 (BomberBot) y Jefe: Visor táctico oscuro con ojos brillantes
-                    CTX.fillStyle = '#090d16';
+                    CTX.fillStyle = '#241b15';
                     CTX.beginPath();
                     CTX.roundRect(mon.x - 11 + ox, mon.y - 6 + oy, 22, 11, 5);
                     CTX.fill();
 
-                    CTX.fillStyle = mon.isBoss ? '#fbbf24' : '#4ade80';
+                    CTX.fillStyle = mon.isBoss ? '#f5cb5c' : '#7ae582';
                     CTX.beginPath();
                     CTX.arc(mon.x - 5 + ox, mon.y - 1 + oy, 2.6, 0, Math.PI * 2);
                     CTX.arc(mon.x + 5 + ox, mon.y - 1 + oy, 2.6, 0, Math.PI * 2);
                     CTX.fill();
                 } else if (mon.tier === 3) {
-                    // Nivel 3 (Acechador Táctico): Visor cíclope / gafas de radar
-                    CTX.fillStyle = '#090d16';
+                    CTX.fillStyle = '#241b15';
                     CTX.beginPath();
                     CTX.roundRect(mon.x - 10 + ox, mon.y - 5 + oy, 20, 8, 4);
                     CTX.fill();
-                    CTX.fillStyle = '#fef08a';
+                    CTX.fillStyle = '#f5e19a';
                     CTX.beginPath();
                     CTX.arc(mon.x - 4 + ox, mon.y - 1 + oy, 2.2, 0, Math.PI * 2);
                     CTX.arc(mon.x + 4 + ox, mon.y - 1 + oy, 2.2, 0, Math.PI * 2);
                     CTX.fill();
                 } else if (mon.tier === 2) {
-                    // Nivel 2 (Cazador): Ojos con cejas agresivas en V
-                    CTX.fillStyle = '#090d16';
+                    CTX.fillStyle = '#241b15';
                     CTX.beginPath();
-                    CTX.arc(mon.x - 6 + ox, mon.y - 2 + oy, 3.5, 0, Math.PI * 2);
-                    CTX.arc(mon.x + 6 + ox, mon.y - 2 + oy, 3.5, 0, Math.PI * 2);
+                    CTX.arc(mon.x - 6 + ox, mon.y - 2 + oy, 3.3, 0, Math.PI * 2);
+                    CTX.arc(mon.x + 6 + ox, mon.y - 2 + oy, 3.3, 0, Math.PI * 2);
                     CTX.fill();
-                    CTX.strokeStyle = '#090d16';
+                    CTX.strokeStyle = '#241b15';
                     CTX.lineWidth = 2.2;
                     CTX.beginPath();
                     CTX.moveTo(mon.x - 10 + ox, mon.y - 7 + oy);
@@ -3472,69 +3717,99 @@
                     CTX.lineTo(mon.x + 2 + ox, mon.y - 4 + oy);
                     CTX.stroke();
                 } else {
-                    // Nivel 1 (Errante básico): Ojos clásicos
-                    CTX.fillStyle = '#090d16';
+                    CTX.fillStyle = '#241b15';
                     CTX.beginPath();
-                    CTX.arc(mon.x - 6 + ox, mon.y - 3 + oy, 3.5, 0, Math.PI * 2);
-                    CTX.arc(mon.x + 6 + ox, mon.y - 3 + oy, 3.5, 0, Math.PI * 2);
+                    CTX.arc(mon.x - 6 + ox, mon.y - 3 + oy, 3.3, 0, Math.PI * 2);
+                    CTX.arc(mon.x + 6 + ox, mon.y - 3 + oy, 3.3, 0, Math.PI * 2);
                     CTX.fill();
                 }
 
-                // Insignia superior (Coronas del Jefe o Indicador de Nivel)
                 if (mon.isBoss && mon.hp > 0) {
-                    CTX.fillStyle = '#fbbf24';
                     CTX.font = 'bold 12px Outfit, sans-serif';
                     const bossTag = mon.enraged ? '🔥' + '👑'.repeat(mon.hp) + '🔥' : '👑'.repeat(mon.hp);
                     CTX.fillText(bossTag, mon.x, mon.y - 32);
                 } else if (mon.tier >= 2) {
-                    CTX.fillStyle = 'rgba(255,255,255,0.88)';
                     CTX.font = 'bold 10px Outfit, sans-serif';
                     const badge = mon.tier === 4 ? '🤖💣' : `NV.${mon.tier}`;
+                    CTX.strokeStyle = '#1e1712';
+                    CTX.lineWidth = 3;
+                    CTX.strokeText(badge, mon.x, mon.y - 25);
+                    CTX.fillStyle = '#fffaf0';
                     CTX.fillText(badge, mon.x, mon.y - 25);
                 }
                 CTX.globalAlpha = 1;
             });
 
-            // Dibujar Jugadores
+            // Dibujar Jugadores con casco clásico de Bomberman (sin shadowBlur)
             Object.values(entities).forEach(p => {
                 if (!p.alive) return;
                 if (p.invulnTimer > 0 && Math.floor(nowMs / 80) % 2 === 0) return;
 
+                // Sombra en el suelo
+                CTX.fillStyle = 'rgba(20, 12, 6, 0.32)';
+                CTX.beginPath();
+                CTX.ellipse(p.x, p.y + 18, 15, 6, 0, 0, Math.PI * 2);
+                CTX.fill();
+
                 if (p.hasShield) {
-                    CTX.strokeStyle = '#38bdf8';
+                    CTX.strokeStyle = '#4a9ad4';
                     CTX.lineWidth = 3;
+                    CTX.setLineDash([5, 3]);
                     CTX.beginPath();
-                    CTX.arc(p.x, p.y, 26 + Math.sin(nowMs * 0.01) * 2, 0, Math.PI * 2);
+                    CTX.arc(p.x, p.y, 25 + Math.sin(nowMs * 0.01) * 1.5, 0, Math.PI * 2);
                     CTX.stroke();
+                    CTX.setLineDash([]);
                 }
 
+                // Cuerpo / túnica color jugador
                 CTX.fillStyle = p.color;
                 CTX.beginPath();
-                CTX.arc(p.x, p.y, 20, 0, Math.PI * 2);
+                CTX.ellipse(p.x, p.y + 9, 13, 10, 0, 0, Math.PI * 2);
                 CTX.fill();
-                CTX.strokeStyle = '#ffffff';
-                CTX.lineWidth = 2.5;
+                CTX.strokeStyle = '#241811';
+                CTX.lineWidth = 2.2;
                 CTX.stroke();
 
-                const ox = (p.dirX || 0) * 4;
-                const oy = (p.dirY || 0) * 4;
-                CTX.fillStyle = '#0f172a';
+                // Casco crema-blanco clásico
+                CTX.fillStyle = '#faf3e6';
                 CTX.beginPath();
-                CTX.roundRect(p.x - 11 + ox, p.y - 7 + oy, 22, 11, 5);
+                CTX.arc(p.x, p.y - 3, 15.5, 0, Math.PI * 2);
+                CTX.fill();
+                CTX.strokeStyle = '#241811';
+                CTX.lineWidth = 2.4;
+                CTX.stroke();
+
+                // Pompón / antena superior del color del jugador
+                CTX.fillStyle = p.color;
+                CTX.beginPath();
+                CTX.arc(p.x, p.y - 20, 4.5, 0, Math.PI * 2);
+                CTX.fill();
+                CTX.strokeStyle = '#241811';
+                CTX.lineWidth = 1.6;
+                CTX.stroke();
+
+                // Visor / rostro expresivo
+                const ox = (p.dirX || 0) * 3.5;
+                const oy = (p.dirY || 0) * 2.5;
+                CTX.fillStyle = '#241b15';
+                CTX.beginPath();
+                CTX.roundRect(p.x - 10 + ox, p.y - 8 + oy, 20, 10, 5);
                 CTX.fill();
 
-                CTX.fillStyle = '#ffffff';
+                CTX.fillStyle = '#fffaf0';
                 CTX.beginPath();
-                CTX.arc(p.x - 5 + ox, p.y - 2 + oy, 2.5, 0, Math.PI * 2);
-                CTX.arc(p.x + 5 + ox, p.y - 2 + oy, 2.5, 0, Math.PI * 2);
+                CTX.ellipse(p.x - 4.5 + ox, p.y - 3 + oy, 2.2, 3, 0, 0, Math.PI * 2);
+                CTX.ellipse(p.x + 4.5 + ox, p.y - 3 + oy, 2.2, 3, 0, 0, Math.PI * 2);
                 CTX.fill();
 
+                // Nombre legible con contorno (sin shadowBlur)
                 CTX.font = 'bold 11px Outfit, sans-serif';
-                CTX.fillStyle = '#ffffff';
-                CTX.shadowColor = 'rgba(0,0,0,0.9)';
-                CTX.shadowBlur = 4;
-                CTX.fillText(p.nick, p.x, p.y - 28);
-                CTX.shadowBlur = 0;
+                CTX.strokeStyle = '#1e1712';
+                CTX.lineWidth = 3.2;
+                CTX.lineJoin = 'round';
+                CTX.strokeText(p.nick, p.x, p.y - 30);
+                CTX.fillStyle = '#fffaf0';
+                CTX.fillText(p.nick, p.x, p.y - 30);
             });
 
             // Partículas
