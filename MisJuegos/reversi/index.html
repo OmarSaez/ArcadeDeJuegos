@@ -1,0 +1,2859 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Reversi — Arcade de Omar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="../../p2p.js"></script>
+    <script src="../../sounds.js"></script>
+    <style>
+        :root {
+            --wood-darkest: #150e09;
+            --wood-dark: #241911;
+            --wood-mid: #462e1a;
+            --wood-warm: #5c3d22;
+            --felt: #1f6241;
+            --felt-dark: #15452e;
+            --brass: #c9973b;
+            --brass-light: #e7c275;
+            --brass-dark: #87601a;
+            --card-bg: #f7f0e2;
+            --card-alt: #ebe0ca;
+            --ink: #241911;
+            --ink-soft: #634d39;
+            --danger: #9e2d24;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Outfit', sans-serif;
+            color: var(--ink);
+            background: radial-gradient(ellipse at 50% 22%, #3a271a 0%, #231710 60%, #150e09 100%);
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            overscroll-behavior: none;
+        }
+
+        input,
+        textarea,
+        select {
+            -webkit-user-select: text;
+            user-select: text;
+            touch-action: manipulation;
+            font-family: inherit;
+        }
+
+        canvas {
+            touch-action: none;
+            display: block;
+        }
+
+        h1,
+        h2,
+        h3,
+        .serif {
+            font-family: 'Fraunces', Georgia, serif;
+        }
+
+        /* --- PANTALLAS --- */
+        .screen {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100dvh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding:
+                max(14px, env(safe-area-inset-top))
+                max(14px, env(safe-area-inset-right))
+                max(16px, env(safe-area-inset-bottom))
+                max(14px, env(safe-area-inset-left));
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .scrollable-screen {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            justify-content: safe center;
+        }
+
+        /* --- TARJETA DE CLUB CLÁSICO --- */
+        .club-card {
+            width: 100%;
+            max-width: 470px;
+            background: linear-gradient(180deg, #faf4e8 0%, #ebe0ca 100%);
+            border: 3px solid var(--wood-warm);
+            border-radius: 18px;
+            padding: 24px 22px;
+            box-shadow:
+                inset 0 0 0 2px rgba(201, 151, 59, 0.42),
+                inset 0 2px 0 rgba(255, 255, 255, 0.65),
+                0 16px 36px rgba(10, 6, 3, 0.55);
+            position: relative;
+            margin: auto 0;
+        }
+
+        .club-card.wide {
+            max-width: 550px;
+        }
+
+        .brass-pin {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, var(--brass-light), var(--brass) 60%, var(--brass-dark));
+            border: 1px solid #593b10;
+        }
+
+        .brass-pin.tl { top: 10px; left: 10px; }
+        .brass-pin.tr { top: 10px; right: 10px; }
+        .brass-pin.bl { bottom: 10px; left: 10px; }
+        .brass-pin.br { bottom: 10px; right: 10px; }
+
+        .brand-emblem {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .brand-disc-pair {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 18px;
+            border-radius: 999px;
+            background: linear-gradient(145deg, #216643, #15452e);
+            border: 3px solid var(--brass);
+            box-shadow: 0 4px 12px rgba(15, 8, 4, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.14);
+            margin-bottom: 10px;
+        }
+
+        .mini-disc {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #241911;
+            box-shadow: inset 0 4px 6px rgba(255, 255, 255, 0.32), 0 2px 5px rgba(0, 0, 0, 0.35);
+        }
+
+        .mini-disc.dark {
+            background: radial-gradient(circle at 35% 30%, #55524e, #1f1e1d 60%, #0b0a0a);
+            border-color: #d9c7a3;
+        }
+
+        .mini-disc.light {
+            background: radial-gradient(circle at 35% 30%, #ffffff, #f2e9d5 62%, #c6b599);
+            margin-left: -10px;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: clamp(1.85rem, 5.5vw, 2.35rem);
+            font-weight: 800;
+            line-height: 1.05;
+            color: var(--wood-dark);
+        }
+
+        .brand-subtitle {
+            margin: 6px 0 0;
+            font-size: 0.9rem;
+            color: var(--ink-soft);
+            font-weight: 500;
+        }
+
+        /* --- BOTONES --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            border: 2px solid var(--wood-dark);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.97rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.08s ease, filter 0.14s ease;
+            text-decoration: none;
+            color: #fffaf0;
+            background: linear-gradient(180deg, #6e4a2a 0%, #4d321a 100%);
+            box-shadow: 0 3px 0 #331f0f, 0 6px 12px rgba(15, 8, 4, 0.25);
+        }
+
+        .btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #331f0f;
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn.primary {
+            background: linear-gradient(180deg, #25704a 0%, #174931 100%);
+            border-color: #103322;
+            box-shadow: 0 3px 0 #0d2b1d, 0 6px 12px rgba(15, 8, 4, 0.24);
+        }
+
+        .btn.brass {
+            background: linear-gradient(180deg, #e0af52 0%, #b88326 100%);
+            border-color: #6b4911;
+            color: #261608;
+            box-shadow: 0 3px 0 #66440e, 0 6px 12px rgba(15, 8, 4, 0.22);
+        }
+
+        .btn.secondary {
+            background: linear-gradient(180deg, #ebe0ca 0%, #d9c8a9 100%);
+            border-color: #8b6a46;
+            color: var(--wood-dark);
+            box-shadow: 0 3px 0 #82623f;
+        }
+
+        .btn.small {
+            width: auto;
+            padding: 7px 12px;
+            font-size: 0.84rem;
+            border-radius: 10px;
+        }
+
+        .btn-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* --- INPUTS --- */
+        .field-label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 2px solid #96724c;
+            background: #fffdf8;
+            color: var(--ink);
+            font-size: 1.04rem;
+            font-weight: 600;
+            outline: none;
+            box-shadow: inset 0 2px 4px rgba(36, 25, 17, 0.08);
+        }
+
+        .text-input:focus {
+            border-color: var(--felt);
+            background: #fff;
+        }
+
+        .text-input.code-input {
+            text-transform: uppercase;
+            letter-spacing: 0.24em;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .inline-error {
+            min-height: 20px;
+            margin: 6px 0 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--danger);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 14px 0;
+            color: var(--ink-soft);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(92, 61, 34, 0.28);
+        }
+
+        .profile-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(92, 61, 34, 0.1);
+            border: 1.5px solid rgba(92, 61, 34, 0.24);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 16px;
+        }
+
+        .profile-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--wood-dark);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .join-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .join-row .text-input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .join-row .btn {
+            width: auto;
+            white-space: nowrap;
+            padding-inline: 18px;
+        }
+
+        /* --- LOBBY --- */
+        .lobby-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .lobby-header h2 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: var(--wood-dark);
+        }
+
+        .mode-tag {
+            display: inline-flex;
+            align-items: center;
+            background: var(--felt);
+            color: #faf4e8;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid #103322;
+        }
+
+        .room-code-box {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: linear-gradient(135deg, #215b3e, #153c28);
+            border: 2px solid var(--brass);
+            border-radius: 12px;
+            padding: 10px 14px;
+            color: #f7f0e2;
+            margin-bottom: 14px;
+        }
+
+        .room-code-box.visible {
+            display: flex;
+        }
+
+        .room-code-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #d6cdb6;
+        }
+
+        .room-code-value {
+            font-family: 'Fraunces', serif;
+            font-size: 1.65rem;
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            color: var(--brass-light);
+            line-height: 1.1;
+        }
+
+        .section-box {
+            background: rgba(255, 252, 245, 0.75);
+            border: 1.5px solid rgba(92, 61, 34, 0.26);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--ink-soft);
+            margin-bottom: 8px;
+        }
+
+        .roster-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .roster-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fffdf8;
+            border: 1.5px solid rgba(92, 61, 34, 0.24);
+            border-radius: 10px;
+            padding: 8px 10px;
+        }
+
+        .roster-disc {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid #241911;
+            box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .roster-name-text {
+            flex: 1;
+            min-width: 0;
+            font-weight: 700;
+            font-size: 0.94rem;
+            color: var(--wood-dark);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .roster-name-input {
+            flex: 1;
+            min-width: 0;
+            border: 1.5px solid rgba(92, 61, 34, 0.32);
+            background: #fffdf8;
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--wood-dark);
+        }
+
+        .badge {
+            font-size: 0.67rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 7px;
+            border-radius: 999px;
+            background: rgba(92, 61, 34, 0.14);
+            color: var(--wood-mid);
+            white-space: nowrap;
+        }
+
+        .badge.host { background: rgba(201, 151, 59, 0.28); color: #66420b; }
+        .badge.bot { background: rgba(35, 82, 130, 0.15); color: #193f66; }
+        .badge.you { background: rgba(31, 98, 65, 0.18); color: #16472f; }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1.5px solid rgba(92, 61, 34, 0.3);
+            background: #f3e9d6;
+            color: var(--wood-dark);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        /* Paleta de fichas de baquelita (siempre accesible para Host y Clientes) */
+        .color-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 4px 0 2px;
+        }
+
+        .color-swatch {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 3px solid rgba(36, 25, 17, 0.3);
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.12s ease;
+            box-shadow: inset 0 4px 6px rgba(255, 255, 255, 0.28), 0 2px 6px rgba(0, 0, 0, 0.24);
+        }
+
+        .color-swatch:hover { transform: scale(1.08); }
+
+        .color-swatch.selected {
+            border-color: var(--wood-dark);
+            box-shadow: 0 0 0 3px var(--brass-light), inset 0 4px 6px rgba(255, 255, 255, 0.32), 0 3px 8px rgba(0, 0, 0, 0.3);
+            transform: scale(1.1);
+        }
+
+        .color-swatch.taken::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(250, 244, 232, 0.95);
+            border: 1.5px solid #241911;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .color-swatch.selected.taken::after { display: none; }
+
+        .color-hint {
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--ink-soft);
+            margin-top: 6px;
+        }
+
+        .config-locked {
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        .config-group {
+            margin-bottom: 10px;
+        }
+
+        .config-group:last-child { margin-bottom: 0; }
+
+        .config-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--wood-dark);
+            margin-bottom: 5px;
+        }
+
+        .seg-control {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        .seg-control.three {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .seg-btn {
+            border: 1.5px solid #96724c;
+            background: #f3e9d6;
+            color: var(--wood-dark);
+            border-radius: 10px;
+            padding: 8px 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .seg-btn.active {
+            background: linear-gradient(180deg, #25704a, #174931);
+            color: #fffaf0;
+            border-color: #103322;
+        }
+
+        .config-desc {
+            font-size: 0.75rem;
+            color: var(--ink-soft);
+            margin-top: 4px;
+        }
+
+        .status-note {
+            text-align: center;
+            font-size: 0.82rem;
+            color: var(--ink-soft);
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        /* --- PANTALLA DE JUEGO --- */
+        #game-screen {
+            padding:
+                max(8px, env(safe-area-inset-top))
+                max(10px, env(safe-area-inset-right))
+                max(10px, env(safe-area-inset-bottom))
+                max(10px, env(safe-area-inset-left));
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .game-layout {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .game-topbar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .desktop-topbar {
+            display: none;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hud-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            height: 36px;
+            min-width: 36px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 2px solid var(--brass);
+            background: linear-gradient(180deg, #4b311d, #2f1d11);
+            color: #f7f0e2;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .mode-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(247, 240, 226, 0.12);
+            border: 1px solid rgba(231, 194, 117, 0.45);
+            color: var(--brass-light);
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .board-stage {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #board-canvas {
+            border-radius: 14px;
+            box-shadow: 0 12px 28px rgba(8, 4, 2, 0.65), 0 0 0 1px rgba(231, 194, 117, 0.25);
+            cursor: pointer;
+        }
+
+        .game-panel {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .players-hud {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+            gap: 6px;
+            width: 100%;
+        }
+
+        .score-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 11px;
+            background: rgba(247, 240, 226, 0.92);
+            border: 2px solid #8a643d;
+            color: var(--ink);
+            min-width: 0;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+
+        .score-pill.active {
+            background: #fffcf4;
+            border-color: var(--brass-light);
+            box-shadow: 0 0 0 2px rgba(231, 194, 117, 0.6), 0 4px 12px rgba(0, 0, 0, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .score-disc {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid #241911;
+            box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.28);
+        }
+
+        .score-info {
+            flex: 1;
+            min-width: 0;
+            line-height: 1.15;
+        }
+
+        .score-name {
+            font-size: 0.78rem;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .score-meta {
+            font-size: 0.67rem;
+            color: var(--ink-soft);
+            font-weight: 600;
+        }
+
+        .score-count {
+            font-family: 'Fraunces', serif;
+            font-size: 1.28rem;
+            font-weight: 800;
+            color: var(--wood-dark);
+            flex-shrink: 0;
+        }
+
+        .balance-bar {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            overflow: hidden;
+            display: flex;
+            background: rgba(15, 10, 6, 0.55);
+            border: 1.5px solid rgba(201, 151, 59, 0.55);
+        }
+
+        .balance-seg {
+            height: 100%;
+            transition: width 0.28s ease;
+        }
+
+        .status-banner {
+            text-align: center;
+            padding: 7px 12px;
+            border-radius: 999px;
+            background: rgba(18, 12, 7, 0.6);
+            border: 1px solid rgba(231, 194, 117, 0.32);
+            color: #f7ebd2;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+
+        @media (min-aspect-ratio: 11/10), (min-width: 860px) {
+            .game-layout {
+                flex-direction: row;
+                align-items: stretch;
+                justify-content: center;
+                gap: 20px;
+            }
+
+            .game-topbar { display: none; }
+
+            .desktop-topbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+
+            .board-stage {
+                flex: 1;
+                max-width: min(82vh, 720px);
+            }
+
+            .game-panel {
+                width: min(310px, 34vw);
+                justify-content: center;
+                gap: 12px;
+            }
+
+            .players-hud {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .score-pill { padding: 10px 12px; }
+            .score-name { font-size: 0.92rem; }
+            .score-meta { font-size: 0.74rem; }
+            .score-count { font-size: 1.55rem; }
+            .status-banner { border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; }
+        }
+
+        /* --- MODALES --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 9, 5, 0.74);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+            overflow-y: auto;
+            touch-action: pan-y;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .rules-list {
+            margin: 12px 0 18px;
+            padding-left: 18px;
+            color: var(--ink);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .rules-list li { margin-bottom: 6px; }
+
+        .results-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 14px 0 18px;
+        }
+
+        .result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(92, 61, 34, 0.08);
+            border: 1.5px solid rgba(92, 61, 34, 0.24);
+            border-radius: 10px;
+            padding: 9px 12px;
+            font-weight: 700;
+        }
+
+        .winner-disc {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            border: 4px solid var(--brass);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: inset 0 5px 8px rgba(255, 255, 255, 0.25), 0 6px 14px rgba(0, 0, 0, 0.28);
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #241911;
+            color: #f7f0e2;
+            border: 2px solid var(--brass);
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 200;
+            white-space: nowrap;
+        }
+
+        .toast-msg.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 1. PANTALLA PREVIA DE NOMBRE -->
+    <section id="name-screen" class="screen scrollable-screen active">
+        <div class="club-card">
+            <span class="brass-pin tl"></span>
+            <span class="brass-pin tr"></span>
+            <span class="brass-pin bl"></span>
+            <span class="brass-pin br"></span>
+
+            <div class="brand-emblem">
+                <div class="brand-disc-pair">
+                    <span class="mini-disc dark"></span>
+                    <span class="mini-disc light"></span>
+                </div>
+                <h1 class="brand-title">Reversi</h1>
+                <p class="brand-subtitle">Club Clásico de Mesa • 2 a 4 jugadores</p>
+            </div>
+
+            <form id="name-form" novalidate>
+                <label class="field-label" for="nick-input">Tu nombre o apodo</label>
+                <input id="nick-input" class="text-input" type="text" maxlength="16" autocomplete="nickname"
+                    placeholder="Ej: Laura, Diego...">
+                <div id="name-error" class="inline-error" role="alert"></div>
+
+                <div class="btn-stack">
+                    <button type="submit" class="btn primary">Continuar</button>
+                    <a href="../../index.html" class="btn secondary">← Volver al Arcade</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- 2. MENÚ PRINCIPAL -->
+    <section id="menu-screen" class="screen scrollable-screen">
+        <div class="club-card">
+            <span class="brass-pin tl"></span>
+            <span class="brass-pin tr"></span>
+            <span class="brass-pin bl"></span>
+            <span class="brass-pin br"></span>
+
+            <div class="brand-emblem">
+                <div class="brand-disc-pair">
+                    <span class="mini-disc dark"></span>
+                    <span class="mini-disc light"></span>
+                </div>
+                <h1 class="brand-title">Reversi</h1>
+                <p class="brand-subtitle">Encierra las fichas del rival y conquista las esquinas</p>
+            </div>
+
+            <div class="profile-bar">
+                <div class="profile-name">👤 <span id="menu-nick">Jugador</span></div>
+                <button id="btn-change-nick" type="button" class="btn secondary small">Cambiar</button>
+            </div>
+
+            <div class="btn-stack">
+                <button id="btn-mode-bot" type="button" class="btn primary">🤖 Jugar vs Bot IA</button>
+                <button id="btn-mode-local" type="button" class="btn brass">♟️ Local (Mismo dispositivo)</button>
+                <button id="btn-host-online" type="button" class="btn">🌐 Crear Sala Online (Host)</button>
+            </div>
+
+            <div class="divider">o únete con código</div>
+
+            <div class="join-row">
+                <input id="join-code-input" class="text-input code-input" type="text" maxlength="4"
+                    placeholder="ABCD" aria-label="Código de sala">
+                <button id="btn-join-online" type="button" class="btn primary">Unirse</button>
+            </div>
+            <div id="menu-error" class="inline-error" role="alert"></div>
+
+            <div class="btn-row">
+                <button id="btn-open-rules-menu" type="button" class="btn secondary">📖 Reglas</button>
+                <a href="../../index.html" class="btn secondary">← Arcade</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. SALA DE ESPERA / LOBBY -->
+    <section id="lobby-screen" class="screen scrollable-screen">
+        <div class="club-card wide">
+            <span class="brass-pin tl"></span>
+            <span class="brass-pin tr"></span>
+            <span class="brass-pin bl"></span>
+            <span class="brass-pin br"></span>
+
+            <div class="lobby-header">
+                <h2 id="lobby-title">Sala de Juego</h2>
+                <span id="lobby-mode-tag" class="mode-tag">Local</span>
+            </div>
+
+            <div id="room-code-box" class="room-code-box">
+                <div>
+                    <div class="room-code-label">Código de Sala</div>
+                    <div id="room-code-display" class="room-code-value">----</div>
+                </div>
+                <button id="btn-copy-code" type="button" class="btn brass small">📋 Copiar</button>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">
+                    <span>Jugadores (<span id="roster-count">2</span>/4)</span>
+                    <button id="btn-add-player" type="button" class="icon-btn" title="Añadir jugador">+</button>
+                </div>
+                <div id="roster-list" class="roster-list"></div>
+            </div>
+
+            <!-- Selector de color SIEMPRE fuera de los ajustes exclusivos del Host -->
+            <div class="section-box">
+                <div class="section-title">
+                    <span>Tu ficha</span>
+                    <span id="my-color-label" style="font-size:0.75rem;color:var(--wood-dark);">Ébano</span>
+                </div>
+                <div id="color-palette" class="color-palette"></div>
+                <div class="color-hint">Los puntos claros indican fichas ya tomadas por otros jugadores</div>
+            </div>
+
+            <!-- Configuración de partida -->
+            <div id="host-config-box" class="section-box">
+                <div class="section-title">
+                    <span>Configuración</span>
+                    <span id="config-lock-label" style="font-size:0.7rem;"></span>
+                </div>
+
+                <div class="config-group">
+                    <div class="config-label">Tamaño de tablero</div>
+                    <div class="seg-control">
+                        <button type="button" class="seg-btn" data-config="boardSize" data-value="8">Clásico 8×8</button>
+                        <button type="button" class="seg-btn" data-config="boardSize" data-value="10">Extendido 10×10</button>
+                    </div>
+                    <div id="board-size-desc" class="config-desc"></div>
+                </div>
+
+                <div class="config-group" id="ai-diff-group">
+                    <div class="config-label">Dificultad Bot IA</div>
+                    <div class="seg-control three">
+                        <button type="button" class="seg-btn" data-config="aiLevel" data-value="easy">Fácil</button>
+                        <button type="button" class="seg-btn" data-config="aiLevel" data-value="medium">Táctico</button>
+                        <button type="button" class="seg-btn" data-config="aiLevel" data-value="hard">Maestro</button>
+                    </div>
+                </div>
+
+                <div class="config-group">
+                    <div class="config-label">Guía de jugadas válidas</div>
+                    <div class="seg-control">
+                        <button type="button" class="seg-btn" data-config="showHints" data-value="true">Mostrar</button>
+                        <button type="button" class="seg-btn" data-config="showHints" data-value="false">Ocultar</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-stack">
+                <button id="btn-start-game" type="button" class="btn primary">Iniciar Partida</button>
+                <button id="btn-leave-lobby" type="button" class="btn secondary">← Salir al Menú</button>
+            </div>
+            <div id="lobby-status" class="status-note"></div>
+        </div>
+    </section>
+
+    <!-- 4. PANTALLA DE JUEGO -->
+    <section id="game-screen" class="screen">
+        <div class="game-layout">
+            <div class="game-topbar">
+                <button id="btn-exit-game" type="button" class="hud-btn">← Salir</button>
+                <span id="game-mode-chip" class="mode-chip">Reversi 8×8</span>
+                <div class="top-actions">
+                    <button id="btn-rules-game" type="button" class="hud-btn" aria-label="Reglas">?</button>
+                    <button id="btn-mute-game" type="button" class="hud-btn" aria-label="Sonido">🔊</button>
+                </div>
+            </div>
+
+            <div id="board-stage" class="board-stage">
+                <canvas id="board-canvas"></canvas>
+            </div>
+
+            <div class="game-panel">
+                <div class="desktop-topbar">
+                    <button id="btn-exit-game-desk" type="button" class="hud-btn">← Salir</button>
+                    <span id="game-mode-chip-desk" class="mode-chip">Reversi 8×8</span>
+                    <div class="top-actions">
+                        <button id="btn-rules-game-desk" type="button" class="hud-btn">?</button>
+                        <button id="btn-mute-game-desk" type="button" class="hud-btn">🔊</button>
+                    </div>
+                </div>
+
+                <div id="players-hud" class="players-hud"></div>
+                <div id="balance-bar" class="balance-bar" aria-label="Proporción de fichas"></div>
+                <div id="status-banner" class="status-banner">¡Comienza la partida!</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL DE REGLAS -->
+    <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+        <div class="club-card">
+            <span class="brass-pin tl"></span>
+            <span class="brass-pin tr"></span>
+            <span class="brass-pin bl"></span>
+            <span class="brass-pin br"></span>
+            <h2 id="rules-title" style="margin:0;color:var(--wood-dark);">📖 Reglas de Reversi</h2>
+            <ul class="rules-list">
+                <li><strong>Objetivo:</strong> terminar con más fichas de tu color sobre el tablero.</li>
+                <li><strong>Cómo capturar:</strong> coloca una ficha para <strong>encerrar</strong> una o más fichas rivales en línea recta (horizontal, vertical o diagonal) entre tu nueva ficha y otra de tu color.</li>
+                <li><strong>Volteo:</strong> todas las fichas encerradas se voltean y pasan a ser tuyas.</li>
+                <li><strong>Sin jugadas:</strong> si no tienes ningún movimiento válido, pasas turno automáticamente.</li>
+                <li><strong>Final:</strong> termina cuando nadie puede mover o el tablero está lleno.</li>
+                <li><strong>Consejo de club:</strong> las <strong>esquinas</strong> nunca pueden ser volteadas; protégelas y evita regalar las casillas adyacentes a ellas.</li>
+                <li><strong>3 o 4 jugadores:</strong> se juega en el tablero <strong>Extendido 10×10</strong>; puedes encerrar fichas de cualquier rival.</li>
+            </ul>
+            <button id="btn-close-rules" type="button" class="btn primary">Entendido</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE FIN DE PARTIDA -->
+    <div id="gameover-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="club-card" style="text-align:center;">
+            <span class="brass-pin tl"></span>
+            <span class="brass-pin tr"></span>
+            <span class="brass-pin bl"></span>
+            <span class="brass-pin br"></span>
+            <div id="winner-disc" class="winner-disc">👑</div>
+            <h2 id="gameover-title" style="margin:0;color:var(--wood-dark);">¡Fin de la partida!</h2>
+            <p id="gameover-sub" style="margin:6px 0 0;color:var(--ink-soft);font-weight:600;"></p>
+            <div id="results-list" class="results-list"></div>
+            <div class="btn-stack">
+                <button id="btn-rematch" type="button" class="btn primary">🔄 Revancha</button>
+                <button id="btn-back-lobby" type="button" class="btn brass">Volver al Lobby</button>
+                <button id="btn-over-menu" type="button" class="btn secondary">Menú Principal</button>
+            </div>
+            <div id="over-wait-note" class="status-note"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. CONSTANTES Y ACABADOS DE BAQUELITA
+            // =========================================================================
+            const GAME_ID = 'REVERSI';
+            const STORAGE_NICK_KEY = 'arcade_reversi_nick';
+            const STORAGE_COLOR_KEY = 'arcade_reversi_color';
+            const MAX_PLAYERS = 4;
+
+            const DIRS = [
+                [-1, -1], [-1, 0], [-1, 1],
+                [0, -1],           [0, 1],
+                [1, -1],  [1, 0],  [1, 1]
+            ];
+
+            const DISC_COLORS = [
+                { id: 'ebony',    name: 'Ébano',   hex: '#1f1e1d', light: '#524f4c', dark: '#0d0c0c', rim: '#d9c7a3', text: '#fffaf0' },
+                { id: 'ivory',    name: 'Marfil',  hex: '#f3ebd8', light: '#ffffff', dark: '#cabaa0', rim: '#5c462e', text: '#241911' },
+                { id: 'burgundy', name: 'Burdeos', hex: '#94262e', light: '#cf5961', dark: '#591217', rim: '#e6c28b', text: '#fffaf0' },
+                { id: 'sapphire', name: 'Zafiro',  hex: '#235282', light: '#5689bd', dark: '#13304f', rim: '#d9c7a3', text: '#fffaf0' },
+                { id: 'amber',    name: 'Ámbar',   hex: '#c9831c', light: '#ebb45b', dark: '#804e09', rim: '#4a2c05', text: '#241911' },
+                { id: 'plum',     name: 'Ciruela', hex: '#6d3770', light: '#a668a8', dark: '#401b42', rim: '#e6c28b', text: '#fffaf0' }
+            ];
+
+            const BOT_NAMES = ['Arturo (IA)', 'Beatriz (IA)', 'Héctor (IA)'];
+
+            // =========================================================================
+            // 2. ESTADO GLOBAL (Inicializado antes de cualquier renderizado)
+            // =========================================================================
+            let currentScreen = 'name-screen';
+            let currentMode = 'local'; // 'bot' | 'local' | 'online'
+            let myId = 'local-0';
+            let myNick = '';
+            let myColor = DISC_COLORS[0].hex;
+            let isHost = true;
+            let peer = null;
+            let conn = null;
+            let clientConns = {};
+            let roomCode = '';
+            let lobbyRoster = [];
+            let gameConfig = {
+                boardSize: 8,
+                aiLevel: 'medium', // 'easy' | 'medium' | 'hard'
+                showHints: true
+            };
+            let gameState = null;
+
+            // Caché y render del tablero
+            const boardCanvas = document.getElementById('board-canvas');
+            const boardCtx = boardCanvas.getContext('2d');
+            const boardCacheCanvas = document.createElement('canvas');
+            const boardCacheCtx = boardCacheCanvas.getContext('2d');
+            let boardSizeCss = 360;
+            let boardDpr = 1;
+            let boardFrame = 22;
+            let cellSize = 40;
+            let cacheDirty = true;
+            let cachedGridSize = 0;
+
+            // Animación de volteo bajo demanda
+            let rafId = null;
+            let isAnimating = false;
+            let hoverCell = null; // { r, c }
+            let flipAnims = []; // { r, c, fromIdx, toIdx, startMs, delayMs, durMs }
+            let placePop = null; // { r, c, startMs, durMs }
+            let passBannerTimer = null;
+
+            // Preferencias guardadas
+            try {
+                const savedNick = localStorage.getItem(STORAGE_NICK_KEY);
+                const savedColor = localStorage.getItem(STORAGE_COLOR_KEY);
+                if (savedColor && DISC_COLORS.some(c => c.hex === savedColor)) {
+                    myColor = savedColor;
+                }
+                if (savedNick) {
+                    document.getElementById('nick-input').value = savedNick;
+                }
+            } catch (e) { }
+
+            if (window.ArcadeAudio && typeof ArcadeAudio.bindUI === 'function') {
+                ArcadeAudio.bindUI({ theme: 'wood' });
+            }
+
+            // Respaldo JS anti-zoom iOS Safari
+            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+            let lastTouchEndAt = 0;
+            document.addEventListener('touchend', (e) => {
+                const tag = e.target && e.target.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                const now = Date.now();
+                if (now - lastTouchEndAt <= 300) e.preventDefault();
+                lastTouchEndAt = now;
+            }, { passive: false });
+
+            // =========================================================================
+            // 3. UTILIDADES GENERALES
+            // =========================================================================
+            function playSound(name, ...args) {
+                if (window.ArcadeAudio && typeof ArcadeAudio[name] === 'function') {
+                    ArcadeAudio[name](...args);
+                }
+            }
+
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.add('visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('visible'), 2200);
+            }
+
+            function getColorInfo(hex) {
+                return DISC_COLORS.find(c => c.hex.toLowerCase() === String(hex || '').toLowerCase()) || DISC_COLORS[0];
+            }
+
+            function nextAvailableColor(usedColors) {
+                const taken = new Set(usedColors.map(c => String(c).toLowerCase()));
+                const free = DISC_COLORS.find(c => !taken.has(c.hex.toLowerCase()));
+                return free ? free.hex : DISC_COLORS[usedColors.length % DISC_COLORS.length].hex;
+            }
+
+            function effectiveBoardSize() {
+                if (lobbyRoster.length >= 3) return 10;
+                return gameConfig.boardSize === 10 ? 10 : 8;
+            }
+
+            function showScreen(id) {
+                document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+                const target = document.getElementById(id);
+                if (target) target.classList.add('active');
+                currentScreen = id;
+
+                if (id === 'game-screen') {
+                    syncBoardLayout();
+                } else {
+                    stopRenderLoop();
+                }
+            }
+
+            function updateMuteButtons() {
+                const muted = window.ArcadeAudio ? ArcadeAudio.isMuted() : false;
+                const icon = muted ? '🔇' : '🔊';
+                document.getElementById('btn-mute-game').textContent = icon;
+                document.getElementById('btn-mute-game-desk').textContent = icon;
+            }
+
+            // =========================================================================
+            // 4. REGLAS PURAS DE REVERSI (2, 3 o 4 jugadores)
+            // =========================================================================
+            function createInitialBoard(size, numPlayers) {
+                const board = Array.from({ length: size }, () => Array(size).fill(-1));
+                const m = size / 2;
+
+                if (numPlayers <= 2) {
+                    // Apertura clásica diagonal 2×2
+                    board[m - 1][m - 1] = 1;
+                    board[m][m] = 1;
+                    board[m - 1][m] = 0;
+                    board[m][m - 1] = 0;
+                } else if (numPlayers === 3) {
+                    // 3×4 centrado: exactamente 4 fichas por jugador, jugadas válidas para todos
+                    const pattern = [
+                        [0, 1, 2, 0],
+                        [2, 0, 1, 2],
+                        [1, 2, 0, 1]
+                    ];
+                    const r0 = m - 2; // 3 en 10×10
+                    const c0 = m - 2; // 3 en 10×10
+                    for (let r = 0; r < pattern.length; r++) {
+                        for (let c = 0; c < pattern[r].length; c++) {
+                            board[r0 + r][c0 + c] = pattern[r][c];
+                        }
+                    }
+                } else {
+                    // 4×4 cíclico: exactamente 4 fichas por jugador, jugadas válidas para todos
+                    const pattern = [
+                        [0, 1, 2, 3],
+                        [3, 0, 1, 2],
+                        [2, 3, 0, 1],
+                        [1, 2, 3, 0]
+                    ];
+                    const base = m - 2; // 3 en 10×10
+                    for (let r = 0; r < 4; r++) {
+                        for (let c = 0; c < 4; c++) {
+                            board[base + r][base + c] = pattern[r][c];
+                        }
+                    }
+                }
+                return board;
+            }
+
+            function getFlips(board, size, r, c, playerIdx) {
+                if (r < 0 || r >= size || c < 0 || c >= size) return [];
+                if (board[r][c] !== -1) return [];
+                const flips = [];
+
+                for (let d = 0; d < DIRS.length; d++) {
+                    const dr = DIRS[d][0];
+                    const dc = DIRS[d][1];
+                    const line = [];
+                    let nr = r + dr;
+                    let nc = c + dc;
+                    while (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+                        const cell = board[nr][nc];
+                        if (cell === -1) break;
+                        if (cell === playerIdx) {
+                            if (line.length > 0) {
+                                for (let k = 0; k < line.length; k++) flips.push(line[k]);
+                            }
+                            break;
+                        }
+                        line.push({ r: nr, c: nc });
+                        nr += dr;
+                        nc += dc;
+                    }
+                }
+                return flips;
+            }
+
+            function getLegalMoves(board, size, playerIdx) {
+                const moves = [];
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (board[r][c] !== -1) continue;
+                        const flips = getFlips(board, size, r, c, playerIdx);
+                        if (flips.length > 0) {
+                            moves.push({ r, c, flips });
+                        }
+                    }
+                }
+                return moves;
+            }
+
+            function cloneBoard(board) {
+                return board.map(row => row.slice());
+            }
+
+            function countDiscs(board, size, numPlayers) {
+                const counts = Array(numPlayers).fill(0);
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        const v = board[r][c];
+                        if (v >= 0 && v < numPlayers) counts[v]++;
+                    }
+                }
+                return counts;
+            }
+
+            // =========================================================================
+            // 5. INTELIGENCIA ARTIFICIAL (Fácil, Táctico, Maestro)
+            // =========================================================================
+            function positionalWeight(r, c, size, board) {
+                const last = size - 1;
+                const isCorner = (r === 0 || r === last) && (c === 0 || c === last);
+                if (isCorner) return 110;
+
+                // C-squares y X-squares cerca de esquinas vacías
+                const corners = [[0, 0], [0, last], [last, 0], [last, last]];
+                for (let i = 0; i < corners.length; i++) {
+                    const cr = corners[i][0];
+                    const cc = corners[i][1];
+                    if (board[cr][cc] === -1) {
+                        const dr = Math.abs(r - cr);
+                        const dc = Math.abs(c - cc);
+                        if (dr === 1 && dc === 1) return -48; // X-square
+                        if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) return -26; // C-square
+                    }
+                }
+
+                if (r === 0 || r === last || c === 0 || c === last) return 16;
+                if (r === 1 || r === last - 1 || c === 1 || c === last - 1) return -6;
+                return 3;
+            }
+
+            function evalBoardFor(board, size, playerIdx, numPlayers) {
+                let empty = 0;
+                let myDiscs = 0;
+                let oppDiscs = 0;
+                let posScore = 0;
+
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        const v = board[r][c];
+                        if (v === -1) {
+                            empty++;
+                        } else if (v === playerIdx) {
+                            myDiscs++;
+                            posScore += positionalWeight(r, c, size, board);
+                        } else {
+                            oppDiscs++;
+                            posScore -= positionalWeight(r, c, size, board) * (numPlayers === 2 ? 1 : 0.45);
+                        }
+                    }
+                }
+
+                if (empty <= 10) {
+                    return (myDiscs - oppDiscs) * 14 + posScore * 0.4;
+                }
+
+                const myMob = getLegalMoves(board, size, playerIdx).length;
+                const oppMob = numPlayers === 2 ? getLegalMoves(board, size, 1 - playerIdx).length : 0;
+                return posScore + (myMob - oppMob) * 6 + (myDiscs - oppDiscs) * 0.5;
+            }
+
+            function alphaBeta2P(board, size, depth, alpha, beta, curIdx, rootIdx) {
+                const moves = getLegalMoves(board, size, curIdx);
+                if (depth === 0) return evalBoardFor(board, size, rootIdx, 2);
+
+                if (moves.length === 0) {
+                    const oppMoves = getLegalMoves(board, size, 1 - curIdx);
+                    if (oppMoves.length === 0) {
+                        const cnt = countDiscs(board, size, 2);
+                        return (cnt[rootIdx] - cnt[1 - rootIdx]) * 1000;
+                    }
+                    return alphaBeta2P(board, size, depth - 1, alpha, beta, 1 - curIdx, rootIdx);
+                }
+
+                const maximizing = curIdx === rootIdx;
+                if (maximizing) {
+                    let best = -Infinity;
+                    for (let i = 0; i < moves.length; i++) {
+                        const m = moves[i];
+                        const nb = cloneBoard(board);
+                        nb[m.r][m.c] = curIdx;
+                        m.flips.forEach(f => { nb[f.r][f.c] = curIdx; });
+                        const val = alphaBeta2P(nb, size, depth - 1, alpha, beta, 1 - curIdx, rootIdx);
+                        if (val > best) best = val;
+                        if (val > alpha) alpha = val;
+                        if (beta <= alpha) break;
+                    }
+                    return best;
+                } else {
+                    let best = Infinity;
+                    for (let i = 0; i < moves.length; i++) {
+                        const m = moves[i];
+                        const nb = cloneBoard(board);
+                        nb[m.r][m.c] = curIdx;
+                        m.flips.forEach(f => { nb[f.r][f.c] = curIdx; });
+                        const val = alphaBeta2P(nb, size, depth - 1, alpha, beta, 1 - curIdx, rootIdx);
+                        if (val < best) best = val;
+                        if (val < beta) beta = val;
+                        if (beta <= alpha) break;
+                    }
+                    return best;
+                }
+            }
+
+            function chooseBotMove(state, playerIdx, level) {
+                const moves = getLegalMoves(state.board, state.size, playerIdx);
+                if (moves.length === 0) return null;
+
+                if (level === 'easy') {
+                    return moves[Math.floor(Math.random() * moves.length)];
+                }
+
+                const numP = state.players.length;
+                if (level === 'medium' || numP > 2) {
+                    let bestMove = moves[0];
+                    let bestScore = -Infinity;
+                    moves.forEach(m => {
+                        const nb = cloneBoard(state.board);
+                        nb[m.r][m.c] = playerIdx;
+                        m.flips.forEach(f => { nb[f.r][f.c] = playerIdx; });
+                        let score = positionalWeight(m.r, m.c, state.size, state.board) + m.flips.length * 2.2 + (Math.random() * 2);
+                        if (level === 'hard') {
+                            score += evalBoardFor(nb, state.size, playerIdx, numP) * 0.4;
+                        }
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestMove = m;
+                        }
+                    });
+                    return bestMove;
+                }
+
+                // Maestro 2J: Alpha-Beta profundidad 3
+                let bestMove = moves[0];
+                let bestVal = -Infinity;
+                moves.forEach(m => {
+                    const nb = cloneBoard(state.board);
+                    nb[m.r][m.c] = playerIdx;
+                    m.flips.forEach(f => { nb[f.r][f.c] = playerIdx; });
+                    const val = alphaBeta2P(nb, state.size, 2, -Infinity, Infinity, 1 - playerIdx, playerIdx);
+                    if (val > bestVal) {
+                        bestVal = val;
+                        bestMove = m;
+                    }
+                });
+                return bestMove;
+            }
+
+            // =========================================================================
+            // 6. PRE-RENDERIZADO DEL TABLERO (Nogal + Paño Esmeralda, 0% shadowBlur)
+            // =========================================================================
+            function syncBoardLayout() {
+                const stage = document.getElementById('board-stage');
+                const rect = stage.getBoundingClientRect();
+                const availW = Math.max(220, rect.width - 4);
+                const availH = Math.max(220, rect.height - 4);
+                const size = Math.floor(Math.min(availW, availH, 720));
+                if (size <= 0) return;
+
+                const gridSize = gameState ? gameState.size : effectiveBoardSize();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const changed = size !== boardSizeCss || dpr !== boardDpr || gridSize !== cachedGridSize;
+
+                boardSizeCss = size;
+                boardDpr = dpr;
+                boardFrame = Math.max(18, Math.round(size * 0.052));
+                cellSize = (size - boardFrame * 2) / gridSize;
+
+                if (changed) {
+                    boardCanvas.style.width = size + 'px';
+                    boardCanvas.style.height = size + 'px';
+                    boardCanvas.width = Math.round(size * dpr);
+                    boardCanvas.height = Math.round(size * dpr);
+                    boardCacheCanvas.width = Math.round(size * dpr);
+                    boardCacheCanvas.height = Math.round(size * dpr);
+                    cacheDirty = true;
+                }
+
+                if (cacheDirty) {
+                    renderBoardCache(gridSize);
+                    cacheDirty = false;
+                    cachedGridSize = gridSize;
+                }
+
+                drawFrame(performance.now());
+            }
+
+            function drawRoundedRect(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                ctx.lineTo(x + r, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+                ctx.lineTo(x, y + r);
+                ctx.quadraticCurveTo(x, y, x + r, y);
+                ctx.closePath();
+            }
+
+            function renderBoardCache(gridSize) {
+                const ctx = boardCacheCtx;
+                const s = boardSizeCss;
+                ctx.setTransform(boardDpr, 0, 0, boardDpr, 0, 0);
+                ctx.clearRect(0, 0, s, s);
+
+                // 1. Marco de madera nogal con veta
+                const wood = ctx.createLinearGradient(0, 0, s, s);
+                wood.addColorStop(0, '#6e4727');
+                wood.addColorStop(0.5, '#4b2f18');
+                wood.addColorStop(1, '#311e0e');
+                drawRoundedRect(ctx, 0, 0, s, s, 14);
+                ctx.fillStyle = wood;
+                ctx.fill();
+
+                ctx.save();
+                drawRoundedRect(ctx, 0, 0, s, s, 14);
+                ctx.clip();
+                ctx.strokeStyle = 'rgba(22, 11, 4, 0.18)';
+                ctx.lineWidth = 1.4;
+                for (let y = 4; y < s; y += 7) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.bezierCurveTo(s * 0.35, y + Math.sin(y * 0.08) * 3, s * 0.7, y - Math.cos(y * 0.07) * 3, s, y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Bisel claro y filete de latón
+                drawRoundedRect(ctx, 1.5, 1.5, s - 3, s - 3, 13);
+                ctx.strokeStyle = 'rgba(235, 198, 130, 0.35)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.strokeStyle = '#c9973b';
+                ctx.lineWidth = 2.4;
+                ctx.strokeRect(boardFrame - 2.5, boardFrame - 2.5, cellSize * gridSize + 5, cellSize * gridSize + 5);
+
+                // Chinchetas de latón en las esquinas
+                const pinOff = boardFrame * 0.45;
+                [[pinOff, pinOff], [s - pinOff, pinOff], [pinOff, s - pinOff], [s - pinOff, s - pinOff]].forEach(([px, py]) => {
+                    ctx.beginPath();
+                    ctx.arc(px, py, Math.max(2.6, boardFrame * 0.14), 0, Math.PI * 2);
+                    ctx.fillStyle = '#e7c275';
+                    ctx.fill();
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = '#5a3a0f';
+                    ctx.stroke();
+                });
+
+                // Coordenadas en latón grabadas sobre el marco
+                const coordSize = Math.max(8, Math.round(boardFrame * 0.44));
+                ctx.font = `700 ${coordSize}px Outfit, sans-serif`;
+                ctx.fillStyle = 'rgba(231, 194, 117, 0.85)';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                for (let i = 0; i < gridSize; i++) {
+                    const letter = String.fromCharCode(65 + i);
+                    const cx = boardFrame + (i + 0.5) * cellSize;
+                    ctx.fillText(letter, cx, boardFrame * 0.48);
+                    ctx.fillText(String(i + 1), boardFrame * 0.48, boardFrame + (i + 0.5) * cellSize);
+                }
+
+                // 2. Paño verde esmeralda con sutil cuadriculado de felpa
+                for (let r = 0; r < gridSize; r++) {
+                    for (let c = 0; c < gridSize; c++) {
+                        const x = boardFrame + c * cellSize;
+                        const y = boardFrame + r * cellSize;
+                        ctx.fillStyle = (r + c) % 2 === 0 ? '#206543' : '#1b583a';
+                        ctx.fillRect(x, y, cellSize, cellSize);
+                    }
+                }
+
+                // Brillo cenital cálido muy suave sobre el paño
+                const feltSheen = ctx.createRadialGradient(s * 0.45, s * 0.35, cellSize * 0.5, s * 0.5, s * 0.5, s * 0.6);
+                feltSheen.addColorStop(0, 'rgba(255, 244, 210, 0.08)');
+                feltSheen.addColorStop(1, 'rgba(5, 20, 12, 0.2)');
+                ctx.fillStyle = feltSheen;
+                ctx.fillRect(boardFrame, boardFrame, cellSize * gridSize, cellSize * gridSize);
+
+                // Líneas de cuadrícula finas
+                ctx.strokeStyle = 'rgba(10, 32, 20, 0.55)';
+                ctx.lineWidth = 1.2;
+                for (let i = 0; i <= gridSize; i++) {
+                    const pos = boardFrame + i * cellSize;
+                    ctx.beginPath();
+                    ctx.moveTo(boardFrame, pos);
+                    ctx.lineTo(boardFrame + cellSize * gridSize, pos);
+                    ctx.moveTo(pos, boardFrame);
+                    ctx.lineTo(pos, boardFrame + cellSize * gridSize);
+                    ctx.stroke();
+                }
+
+                // 4 puntos guía clásicos (esquinas interiores 2×2)
+                const starIdx = gridSize === 8 ? [2, 6] : [2, 8];
+                ctx.fillStyle = '#0e2c1d';
+                starIdx.forEach(sr => {
+                    starIdx.forEach(sc => {
+                        ctx.beginPath();
+                        ctx.arc(boardFrame + sc * cellSize, boardFrame + sr * cellSize, Math.max(2.6, cellSize * 0.07), 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                });
+            }
+
+            // =========================================================================
+            // 7. RENDERIZADO DINÁMICO DE FICHAS, VOLTEO 3D Y PISTAS
+            // =========================================================================
+            function drawBakeliteDisc(ctx, cx, cy, r, colorInfo, scaleX = 1, scaleY = 1) {
+                ctx.save();
+                ctx.translate(cx, cy);
+
+                // Sombra apoyada en el paño (sin shadowBlur)
+                ctx.fillStyle = 'rgba(8, 20, 12, 0.42)';
+                ctx.beginPath();
+                ctx.ellipse(2.2, 3.2, r * Math.max(0.2, scaleX), r * scaleY * 0.96, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.scale(Math.max(0.06, scaleX), scaleY);
+
+                // Grosor lateral durante el volteo
+                if (scaleX < 0.85) {
+                    ctx.fillStyle = colorInfo.rim;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Cuerpo principal de resina/baquelita
+                const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.32, r * 0.08, 0, 0, r);
+                grad.addColorStop(0, colorInfo.light);
+                grad.addColorStop(0.58, colorInfo.hex);
+                grad.addColorStop(1, colorInfo.dark);
+
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = colorInfo.rim;
+                ctx.lineWidth = Math.max(1.4, r * 0.09);
+                ctx.stroke();
+
+                // Surco interior clásico de ficha de Reversi
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            function drawFrame(nowMs = performance.now()) {
+                const ctx = boardCtx;
+                ctx.setTransform(boardDpr, 0, 0, boardDpr, 0, 0);
+                ctx.clearRect(0, 0, boardSizeCss, boardSizeCss);
+
+                ctx.drawImage(boardCacheCanvas, 0, 0, boardSizeCss, boardSizeCss);
+                if (!gameState) return;
+
+                const size = gameState.size;
+                const radius = cellSize * 0.39;
+                let stillAnimating = false;
+
+                // Pistas de jugadas válidas (solo si es turno humano y showHints)
+                const canShowHints = gameConfig.showHints && !gameState.finished && !isAnimating && canIControlActiveTurn();
+                const legalMoves = canShowHints ? getLegalMoves(gameState.board, size, gameState.turnIndex) : [];
+
+                if (canShowHints) {
+                    const activeColor = getColorInfo(gameState.players[gameState.turnIndex].color);
+                    legalMoves.forEach(m => {
+                        const cx = boardFrame + (m.c + 0.5) * cellSize;
+                        const cy = boardFrame + (m.r + 0.5) * cellSize;
+                        const isHover = hoverCell && hoverCell.r === m.r && hoverCell.c === m.c;
+
+                        if (isHover) {
+                            ctx.fillStyle = 'rgba(231, 194, 117, 0.24)';
+                            ctx.fillRect(boardFrame + m.c * cellSize + 1, boardFrame + m.r * cellSize + 1, cellSize - 2, cellSize - 2);
+
+                            // Preview translúcido de la ficha + contador de capturas
+                            ctx.globalAlpha = 0.52;
+                            drawBakeliteDisc(ctx, cx, cy, radius, activeColor, 1, 1);
+                            ctx.globalAlpha = 1;
+
+                            ctx.font = `700 ${Math.max(10, Math.round(cellSize * 0.25))}px Outfit, sans-serif`;
+                            ctx.textAlign = 'center';
+                            ctx.textBaseline = 'middle';
+                            ctx.strokeStyle = '#18100a';
+                            ctx.lineWidth = 3;
+                            ctx.strokeText(`+${m.flips.length}`, cx, cy);
+                            ctx.fillStyle = '#fffaf0';
+                            ctx.fillText(`+${m.flips.length}`, cx, cy);
+                        } else {
+                            ctx.beginPath();
+                            ctx.arc(cx, cy, Math.max(4, cellSize * 0.12), 0, Math.PI * 2);
+                            ctx.fillStyle = 'rgba(231, 194, 117, 0.48)';
+                            ctx.fill();
+                            ctx.lineWidth = 1.4;
+                            ctx.strokeStyle = 'rgba(255, 250, 240, 0.55)';
+                            ctx.stroke();
+                        }
+                    });
+                }
+
+                // Mapa de volteos activos
+                const animMap = new Map();
+                const remainingFlips = [];
+                for (let i = 0; i < flipAnims.length; i++) {
+                    const fa = flipAnims[i];
+                    const elapsed = nowMs - fa.startMs - fa.delayMs;
+                    if (elapsed < fa.durMs) {
+                        stillAnimating = true;
+                        remainingFlips.push(fa);
+                        animMap.set(`${fa.r},${fa.c}`, { fa, elapsed });
+                    }
+                }
+                flipAnims = remainingFlips;
+
+                // Dibujar fichas
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        const val = gameState.board[r][c];
+                        if (val === -1) continue;
+
+                        const cx = boardFrame + (c + 0.5) * cellSize;
+                        const cy = boardFrame + (r + 0.5) * cellSize;
+                        const entry = animMap.get(`${r},${c}`);
+
+                        if (entry) {
+                            const { fa, elapsed } = entry;
+                            const t = elapsed <= 0 ? 0 : Math.min(1, elapsed / fa.durMs);
+                            const scaleX = Math.abs(Math.cos(t * Math.PI));
+                            const showIdx = t < 0.5 ? fa.fromIdx : fa.toIdx;
+                            const cInfo = getColorInfo(gameState.players[showIdx].color);
+                            drawBakeliteDisc(ctx, cx, cy, radius, cInfo, scaleX, 1 + Math.sin(t * Math.PI) * 0.08);
+                        } else {
+                            let scale = 1;
+                            if (placePop && placePop.r === r && placePop.c === c) {
+                                const pt = Math.min(1, (nowMs - placePop.startMs) / placePop.durMs);
+                                if (pt < 1) {
+                                    stillAnimating = true;
+                                    scale = 0.72 + Math.sin(pt * Math.PI * 0.7) * 0.34;
+                                } else {
+                                    placePop = null;
+                                }
+                            }
+                            const cInfo = getColorInfo(gameState.players[val].color);
+                            drawBakeliteDisc(ctx, cx, cy, radius, cInfo, scale, scale);
+                        }
+                    }
+                }
+
+                // Marca sutil en la última ficha jugada
+                if (gameState.lastMove) {
+                    const lm = gameState.lastMove;
+                    const cx = boardFrame + (lm.c + 0.5) * cellSize;
+                    const cy = boardFrame + (lm.r + 0.5) * cellSize;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, Math.max(3, cellSize * 0.08), 0, Math.PI * 2);
+                    ctx.fillStyle = '#e7c275';
+                    ctx.fill();
+                    ctx.lineWidth = 1.2;
+                    ctx.strokeStyle = '#241911';
+                    ctx.stroke();
+                }
+
+                if (stillAnimating) {
+                    rafId = requestAnimationFrame(drawFrame);
+                } else {
+                    rafId = null;
+                }
+            }
+
+            function ensureRenderLoop() {
+                if (rafId !== null) return;
+                rafId = requestAnimationFrame(drawFrame);
+            }
+
+            function stopRenderLoop() {
+                if (rafId !== null) {
+                    cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+            }
+
+            // =========================================================================
+            // 8. PANTALLA DE NOMBRE Y MENÚ PRINCIPAL
+            // =========================================================================
+            document.getElementById('name-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('nick-input');
+                const err = document.getElementById('name-error');
+                const clean = input.value.trim();
+                if (!clean) {
+                    err.textContent = 'Escribe tu nombre o apodo para continuar.';
+                    input.focus();
+                    playSound('error');
+                    return;
+                }
+                err.textContent = '';
+                myNick = clean.slice(0, 16);
+                try { localStorage.setItem(STORAGE_NICK_KEY, myNick); } catch (ex) { }
+                document.getElementById('menu-nick').textContent = myNick;
+                showScreen('menu-screen');
+            });
+
+            document.getElementById('btn-change-nick').addEventListener('click', () => {
+                document.getElementById('nick-input').value = myNick;
+                document.getElementById('name-error').textContent = '';
+                showScreen('name-screen');
+                document.getElementById('nick-input').focus();
+            });
+
+            document.getElementById('btn-mode-bot').addEventListener('click', () => {
+                closeP2P();
+                currentMode = 'bot';
+                isHost = true;
+                myId = 'local-0';
+                gameConfig.boardSize = 8;
+                lobbyRoster = [
+                    { id: 'local-0', nick: myNick, color: myColor, isHost: true, isBot: false },
+                    { id: 'bot-1', nick: BOT_NAMES[0], color: nextAvailableColor([myColor]), isHost: false, isBot: true }
+                ];
+                document.getElementById('menu-error').textContent = '';
+                openLobby();
+            });
+
+            document.getElementById('btn-mode-local').addEventListener('click', () => {
+                closeP2P();
+                currentMode = 'local';
+                isHost = true;
+                myId = 'local-0';
+                gameConfig.boardSize = 8;
+                lobbyRoster = [
+                    { id: 'local-0', nick: myNick, color: myColor, isHost: true, isBot: false },
+                    { id: 'local-1', nick: 'Jugador 2', color: nextAvailableColor([myColor]), isHost: false, isBot: false }
+                ];
+                document.getElementById('menu-error').textContent = '';
+                openLobby();
+            });
+
+            document.getElementById('btn-host-online').addEventListener('click', () => {
+                if (!window.ArcadeP2P) {
+                    document.getElementById('menu-error').textContent = 'Módulo P2P no disponible.';
+                    return;
+                }
+                closeP2P();
+                currentMode = 'online';
+                isHost = true;
+                roomCode = '';
+                document.getElementById('menu-error').textContent = '';
+                document.getElementById('lobby-status').textContent = 'Creando sala online...';
+                lobbyRoster = [{ id: 'host', nick: myNick, color: myColor, isHost: true, isBot: false }];
+                openLobby();
+
+                ArcadeP2P.createHost({
+                    game: GAME_ID,
+                    peer,
+                    onPeerCreated: (p) => { peer = p; },
+                    onOpen: (code) => {
+                        isHost = true;
+                        roomCode = code;
+                        myId = code;
+                        lobbyRoster = [{ id: myId, nick: myNick, color: myColor, isHost: true, isBot: false }];
+                        document.getElementById('room-code-display').textContent = code;
+                        document.getElementById('lobby-status').textContent = 'Comparte el código para que se unan (2 a 4 jugadores).';
+                        renderLobby();
+                    },
+                    onConnection: (c) => {
+                        clientConns[c.peer] = c;
+                    },
+                    onData: (data, c) => handleHostData(c.peer, data, c),
+                    onClose: (c) => handleClientDisconnect(c.peer),
+                    onError: (err, userMsg) => {
+                        showToast('Error P2P: ' + userMsg);
+                        document.getElementById('lobby-status').textContent = 'Error P2P: ' + userMsg;
+                    }
+                });
+            });
+
+            document.getElementById('btn-join-online').addEventListener('click', attemptJoinRoom);
+            document.getElementById('join-code-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    attemptJoinRoom();
+                }
+            });
+
+            function attemptJoinRoom() {
+                const input = document.getElementById('join-code-input');
+                const err = document.getElementById('menu-error');
+                const code = input.value.trim().toUpperCase();
+                if (code.length < 4) {
+                    err.textContent = 'Ingresa el código de 4 letras de la sala.';
+                    input.focus();
+                    playSound('error');
+                    return;
+                }
+                if (!window.ArcadeP2P) {
+                    err.textContent = 'Módulo P2P no disponible.';
+                    return;
+                }
+                err.textContent = '';
+                closeP2P();
+                currentMode = 'online';
+                isHost = false;
+                roomCode = code;
+                lobbyRoster = [];
+                document.getElementById('lobby-status').textContent = `Conectando a la sala ${code}...`;
+                openLobby();
+
+                ArcadeP2P.joinRoom(code, {
+                    game: GAME_ID,
+                    peer,
+                    onPeerCreated: (p, c) => {
+                        peer = p;
+                        if (c) conn = c;
+                    },
+                    onOpen: (c, assignedId) => {
+                        conn = c;
+                        myId = assignedId;
+                        document.getElementById('room-code-display').textContent = code;
+                        document.getElementById('lobby-status').textContent = '¡Conectado! Esperando al anfitrión...';
+                        c.send({ type: 'JOIN', nick: myNick, color: myColor });
+                    },
+                    onData: (data) => handleClientData(data),
+                    onClose: () => {
+                        showToast('El anfitrión cerró la sala.');
+                        closeP2P();
+                        showScreen('menu-screen');
+                    },
+                    onError: (errObj, userMsg) => {
+                        closeP2P();
+                        showScreen('menu-screen');
+                        document.getElementById('menu-error').textContent = 'No se pudo conectar: ' + userMsg;
+                        playSound('error');
+                    }
+                });
+            }
+
+            // =========================================================================
+            // 9. LOBBY Y SELECTOR DE COLOR EN VIVO
+            // =========================================================================
+            function openLobby() {
+                showScreen('lobby-screen');
+                renderLobby();
+            }
+
+            function renderLobby() {
+                const titleEl = document.getElementById('lobby-title');
+                const tagEl = document.getElementById('lobby-mode-tag');
+                const codeBox = document.getElementById('room-code-box');
+                const addBtn = document.getElementById('btn-add-player');
+                const startBtn = document.getElementById('btn-start-game');
+                const configBox = document.getElementById('host-config-box');
+                const lockLabel = document.getElementById('config-lock-label');
+                const aiGroup = document.getElementById('ai-diff-group');
+
+                if (currentMode === 'bot') {
+                    titleEl.textContent = 'Partida vs Bot IA';
+                    tagEl.textContent = 'Vs IA';
+                    codeBox.classList.remove('visible');
+                } else if (currentMode === 'local') {
+                    titleEl.textContent = 'Partida Local';
+                    tagEl.textContent = 'Mismo dispositivo';
+                    codeBox.classList.remove('visible');
+                } else {
+                    titleEl.textContent = isHost ? 'Sala Online (Anfitrión)' : 'Sala Online (Invitado)';
+                    tagEl.textContent = 'Online P2P';
+                    codeBox.classList.add('visible');
+                    document.getElementById('room-code-display').textContent = roomCode || '----';
+                }
+
+                const canAddLocal = (currentMode === 'local' || currentMode === 'bot') && lobbyRoster.length < MAX_PLAYERS;
+                addBtn.style.display = canAddLocal ? 'inline-flex' : 'none';
+
+                document.getElementById('roster-count').textContent = String(lobbyRoster.length);
+                const rosterEl = document.getElementById('roster-list');
+                rosterEl.innerHTML = '';
+
+                lobbyRoster.forEach((p, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-item';
+
+                    const disc = document.createElement('span');
+                    disc.className = 'roster-disc';
+                    disc.style.backgroundColor = p.color;
+                    row.appendChild(disc);
+
+                    const canEditName = currentMode === 'local' && !p.isBot && idx > 0;
+                    if (canEditName) {
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.className = 'roster-name-input';
+                        input.maxLength = 16;
+                        input.value = p.nick;
+                        input.addEventListener('change', () => {
+                            const clean = input.value.trim().slice(0, 16) || `Jugador ${idx + 1}`;
+                            p.nick = clean;
+                            input.value = clean;
+                        });
+                        row.appendChild(input);
+                    } else {
+                        const nameSpan = document.createElement('span');
+                        nameSpan.className = 'roster-name-text';
+                        nameSpan.textContent = p.nick;
+                        row.appendChild(nameSpan);
+                    }
+
+                    if (p.id === myId) {
+                        const b = document.createElement('span');
+                        b.className = 'badge you';
+                        b.textContent = 'Tú';
+                        row.appendChild(b);
+                    }
+                    if (p.isHost && currentMode === 'online') {
+                        const b = document.createElement('span');
+                        b.className = 'badge host';
+                        b.textContent = 'Host';
+                        row.appendChild(b);
+                    }
+                    if (p.isBot) {
+                        const b = document.createElement('span');
+                        b.className = 'badge bot';
+                        b.textContent = 'Bot';
+                        row.appendChild(b);
+                    }
+
+                    const canRemove = (currentMode === 'local' || currentMode === 'bot') && idx > 0 && lobbyRoster.length > 2;
+                    if (canRemove) {
+                        const rm = document.createElement('button');
+                        rm.type = 'button';
+                        rm.className = 'icon-btn';
+                        rm.textContent = '×';
+                        rm.title = 'Quitar jugador';
+                        rm.addEventListener('click', () => {
+                            lobbyRoster.splice(idx, 1);
+                            playSound('woodBack');
+                            renderLobby();
+                        });
+                        row.appendChild(rm);
+                    }
+
+                    rosterEl.appendChild(row);
+                });
+
+                // Paleta de fichas (fuera de ajustes del host)
+                const paletteEl = document.getElementById('color-palette');
+                paletteEl.innerHTML = '';
+                const otherColors = new Map();
+                lobbyRoster.forEach(p => {
+                    if (p.id !== myId) otherColors.set(p.color.toLowerCase(), p.nick);
+                });
+
+                DISC_COLORS.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'color-swatch';
+                    btn.style.backgroundColor = c.hex;
+                    const isMine = myColor.toLowerCase() === c.hex.toLowerCase();
+                    const takenBy = otherColors.get(c.hex.toLowerCase());
+                    if (isMine) btn.classList.add('selected');
+                    if (takenBy) {
+                        btn.classList.add('taken');
+                        btn.title = `${c.name} (usado por ${takenBy})`;
+                    } else {
+                        btn.title = c.name;
+                    }
+                    btn.setAttribute('aria-label', btn.title);
+                    btn.addEventListener('click', () => selectMyColor(c.hex));
+                    paletteEl.appendChild(btn);
+                });
+                document.getElementById('my-color-label').textContent = getColorInfo(myColor).name;
+
+                // Configuración del host
+                const editable = isHost || currentMode !== 'online';
+                configBox.classList.toggle('config-locked', !editable);
+                lockLabel.textContent = editable ? '' : 'Solo anfitrión';
+
+                const effSize = effectiveBoardSize();
+                configBox.querySelectorAll('.seg-btn').forEach(btn => {
+                    const key = btn.dataset.config;
+                    const val = btn.dataset.value;
+                    let active = false;
+                    if (key === 'boardSize') active = String(effSize) === val;
+                    else if (key === 'aiLevel') active = gameConfig.aiLevel === val;
+                    else if (key === 'showHints') active = String(gameConfig.showHints) === val;
+                    btn.classList.toggle('active', active);
+                    if (key === 'boardSize' && val === '8') {
+                        btn.disabled = lobbyRoster.length >= 3;
+                    }
+                });
+
+                aiGroup.style.display = lobbyRoster.some(p => p.isBot) ? 'block' : 'none';
+                document.getElementById('board-size-desc').textContent = lobbyRoster.length >= 3
+                    ? 'Con 3 o 4 jugadores se usa automáticamente el tablero Extendido 10×10.'
+                    : (effSize === 8 ? '64 casillas: partida rápida y táctica clásica.' : '100 casillas: partidas más largas y estratégicas.');
+
+                if (currentMode === 'online' && !isHost) {
+                    startBtn.style.display = 'none';
+                } else {
+                    startBtn.style.display = 'inline-flex';
+                    startBtn.disabled = lobbyRoster.length < 2;
+                    startBtn.textContent = lobbyRoster.length < 2 ? 'Esperando jugadores...' : 'Iniciar Partida';
+                }
+            }
+
+            function selectMyColor(hex) {
+                myColor = hex;
+                try { localStorage.setItem(STORAGE_COLOR_KEY, hex); } catch (e) { }
+                playSound('woodTap', 1.15);
+
+                if (currentMode === 'online' && !isHost) {
+                    if (conn && conn.open) conn.send({ type: 'CHANGE_COLOR', color: hex });
+                    renderLobby();
+                    return;
+                }
+
+                const me = lobbyRoster.find(p => p.id === myId);
+                if (me) me.color = hex;
+                renderLobby();
+                if (currentMode === 'online' && isHost) broadcastLobbySync();
+            }
+
+            document.getElementById('btn-add-player').addEventListener('click', () => {
+                if (lobbyRoster.length >= MAX_PLAYERS) return;
+                const newColor = nextAvailableColor(lobbyRoster.map(p => p.color));
+                if (currentMode === 'bot') {
+                    const idx = lobbyRoster.length;
+                    const name = BOT_NAMES[(idx - 1) % BOT_NAMES.length] || `Bot ${idx}`;
+                    lobbyRoster.push({ id: `bot-${Date.now()}-${idx}`, nick: name, color: newColor, isHost: false, isBot: true });
+                } else {
+                    const num = lobbyRoster.length + 1;
+                    lobbyRoster.push({ id: `local-${Date.now()}-${num}`, nick: `Jugador ${num}`, color: newColor, isHost: false, isBot: false });
+                }
+                if (lobbyRoster.length >= 3) gameConfig.boardSize = 10;
+                playSound('woodTap', 1.0);
+                renderLobby();
+            });
+
+            document.querySelectorAll('#host-config-box .seg-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (currentMode === 'online' && !isHost) return;
+                    const key = btn.dataset.config;
+                    const val = btn.dataset.value;
+                    if (key === 'boardSize') {
+                        if (lobbyRoster.length >= 3 && val === '8') return;
+                        gameConfig.boardSize = Number(val);
+                    } else if (key === 'aiLevel') {
+                        gameConfig.aiLevel = val;
+                    } else if (key === 'showHints') {
+                        gameConfig.showHints = val === 'true';
+                    }
+                    cacheDirty = true;
+                    playSound('woodClick');
+                    renderLobby();
+                    if (currentMode === 'online' && isHost) broadcastLobbySync();
+                });
+            });
+
+            document.getElementById('btn-copy-code').addEventListener('click', async () => {
+                if (!roomCode) return;
+                try {
+                    await navigator.clipboard.writeText(roomCode);
+                    showToast(`Código ${roomCode} copiado`);
+                } catch (e) {
+                    showToast(`Código: ${roomCode}`);
+                }
+            });
+
+            document.getElementById('btn-start-game').addEventListener('click', () => {
+                if (lobbyRoster.length < 2) return;
+                if (currentMode === 'online' && !isHost) return;
+                startMatch();
+            });
+
+            document.getElementById('btn-leave-lobby').addEventListener('click', () => {
+                closeP2P();
+                showScreen('menu-screen');
+            });
+
+            // =========================================================================
+            // 10. RED P2P (ArcadeP2P — Host autoritativo)
+            // =========================================================================
+            function broadcastToClients(msg) {
+                Object.values(clientConns).forEach(c => {
+                    if (c && c.open) c.send(msg);
+                });
+            }
+
+            function broadcastLobbySync() {
+                broadcastToClients({ type: 'LOBBY_SYNC', roster: lobbyRoster, config: gameConfig });
+            }
+
+            function handleHostData(senderId, data, c) {
+                if (!data || typeof data !== 'object') return;
+                switch (data.type) {
+                    case 'JOIN': {
+                        if (lobbyRoster.length >= MAX_PLAYERS || currentScreen === 'game-screen') {
+                            c.send({ type: 'REJECTED', reason: 'La sala está llena o la partida ya comenzó.' });
+                            return;
+                        }
+                        const cleanNick = String(data.nick || 'Invitado').trim().slice(0, 16) || 'Invitado';
+                        const validColor = DISC_COLORS.some(col => col.hex === data.color)
+                            ? data.color
+                            : nextAvailableColor(lobbyRoster.map(p => p.color));
+                        lobbyRoster = lobbyRoster.filter(p => p.id !== senderId);
+                        lobbyRoster.push({ id: senderId, nick: cleanNick, color: validColor, isHost: false, isBot: false });
+                        if (lobbyRoster.length >= 3) gameConfig.boardSize = 10;
+                        playSound('softPop');
+                        renderLobby();
+                        broadcastLobbySync();
+                        break;
+                    }
+                    case 'CHANGE_COLOR': {
+                        if (!DISC_COLORS.some(col => col.hex === data.color)) return;
+                        const player = lobbyRoster.find(p => p.id === senderId);
+                        if (player) {
+                            player.color = data.color;
+                            renderLobby();
+                            broadcastLobbySync();
+                        }
+                        break;
+                    }
+                    case 'REQUEST_MOVE': {
+                        if (!gameState || gameState.finished || isAnimating) return;
+                        const active = gameState.players[gameState.turnIndex];
+                        if (!active || active.id !== senderId) return;
+                        const flips = getFlips(gameState.board, gameState.size, data.r, data.c, gameState.turnIndex);
+                        if (flips.length === 0) return;
+                        const moveResult = buildMoveResult(data.r, data.c, flips);
+                        broadcastToClients({ type: 'MOVE_RESULT', move: moveResult });
+                        applyMoveWithAnimation(moveResult);
+                        break;
+                    }
+                }
+            }
+
+            function handleClientData(data) {
+                if (!data || typeof data !== 'object') return;
+                switch (data.type) {
+                    case 'REJECTED':
+                        showToast(data.reason || 'No se pudo entrar a la sala.');
+                        closeP2P();
+                        showScreen('menu-screen');
+                        break;
+                    case 'LOBBY_SYNC':
+                        lobbyRoster = Array.isArray(data.roster) ? data.roster : [];
+                        if (data.config) {
+                            gameConfig = {
+                                boardSize: data.config.boardSize === 10 ? 10 : 8,
+                                aiLevel: data.config.aiLevel || 'medium',
+                                showHints: data.config.showHints !== false
+                            };
+                            cacheDirty = true;
+                        }
+                        const me = lobbyRoster.find(p => p.id === myId);
+                        if (me) {
+                            myColor = me.color;
+                            try { localStorage.setItem(STORAGE_COLOR_KEY, myColor); } catch (e) { }
+                        }
+                        if (currentScreen !== 'lobby-screen') showScreen('lobby-screen');
+                        renderLobby();
+                        break;
+                    case 'START_GAME':
+                        closeModals();
+                        flipAnims = [];
+                        placePop = null;
+                        isAnimating = false;
+                        gameState = data.state;
+                        gameConfig = { ...data.config };
+                        cacheDirty = true;
+                        showScreen('game-screen');
+                        updateGameHUD();
+                        setStatusBanner(`Turno de ${gameState.players[gameState.turnIndex].nick}`);
+                        break;
+                    case 'MOVE_RESULT':
+                        applyMoveWithAnimation(data.move);
+                        break;
+                    case 'BACK_TO_LOBBY':
+                        closeModals();
+                        isAnimating = false;
+                        lobbyRoster = data.roster || lobbyRoster;
+                        if (data.config) gameConfig = { ...data.config };
+                        showScreen('lobby-screen');
+                        renderLobby();
+                        break;
+                }
+            }
+
+            function handleClientDisconnect(peerId) {
+                delete clientConns[peerId];
+                const leftPlayer = lobbyRoster.find(p => p.id === peerId);
+                lobbyRoster = lobbyRoster.filter(p => p.id !== peerId);
+
+                if (currentScreen === 'lobby-screen') {
+                    if (leftPlayer) showToast(`${leftPlayer.nick} salió de la sala.`);
+                    renderLobby();
+                    broadcastLobbySync();
+                } else if (currentScreen === 'game-screen' && leftPlayer) {
+                    showToast(`${leftPlayer.nick} se desconectó.`);
+                    if (lobbyRoster.length < 2) {
+                        closeModals();
+                        isAnimating = false;
+                        showScreen('lobby-screen');
+                        renderLobby();
+                    }
+                }
+            }
+
+            function closeP2P() {
+                Object.values(clientConns).forEach(c => { try { c.close(); } catch (e) { } });
+                clientConns = {};
+                if (conn) { try { conn.close(); } catch (e) { } conn = null; }
+                if (peer) { try { peer.destroy(); } catch (e) { } peer = null; }
+                roomCode = '';
+            }
+
+            // =========================================================================
+            // 11. EJECUCIÓN DE PARTIDA, ANIMACIONES Y TURNOS
+            // =========================================================================
+            function createInitialState() {
+                const size = effectiveBoardSize();
+                const players = lobbyRoster.map(p => ({
+                    id: p.id,
+                    nick: p.nick,
+                    color: p.color,
+                    isBot: !!p.isBot
+                }));
+                return {
+                    size,
+                    players,
+                    board: createInitialBoard(size, players.length),
+                    turnIndex: 0,
+                    lastMove: null,
+                    finished: false
+                };
+            }
+
+            function startMatch() {
+                closeModals();
+                flipAnims = [];
+                placePop = null;
+                hoverCell = null;
+                isAnimating = false;
+                gameState = createInitialState();
+                cacheDirty = true;
+                showScreen('game-screen');
+                updateGameHUD();
+                setStatusBanner(`Turno de ${gameState.players[0].nick}`);
+
+                if (currentMode === 'online' && isHost) {
+                    broadcastToClients({ type: 'START_GAME', state: gameState, config: gameConfig });
+                }
+
+                maybeTriggerBotTurn();
+            }
+
+            function buildMoveResult(r, c, flips) {
+                const playerIdx = gameState.turnIndex;
+                const nb = cloneBoard(gameState.board);
+                nb[r][c] = playerIdx;
+                const flipOrigins = flips.map(f => ({ r: f.r, c: f.c, fromIdx: nb[f.r][f.c] }));
+                flips.forEach(f => { nb[f.r][f.c] = playerIdx; });
+
+                const numP = gameState.players.length;
+                let nextIdx = -1;
+                const skippedNicks = [];
+
+                for (let step = 1; step <= numP; step++) {
+                    const cand = (playerIdx + step) % numP;
+                    if (getLegalMoves(nb, gameState.size, cand).length > 0) {
+                        nextIdx = cand;
+                        break;
+                    }
+                    if (cand !== playerIdx) {
+                        skippedNicks.push(gameState.players[cand].nick);
+                    }
+                }
+
+                const finished = nextIdx === -1;
+                return {
+                    playerIdx,
+                    r,
+                    c,
+                    flips: flipOrigins,
+                    nextTurnIndex: finished ? playerIdx : nextIdx,
+                    skippedNicks,
+                    finished
+                };
+            }
+
+            function applyMoveWithAnimation(move) {
+                if (!gameState) return;
+                const now = performance.now();
+                isAnimating = true;
+                hoverCell = null;
+
+                gameState.board[move.r][move.c] = move.playerIdx;
+                gameState.lastMove = { r: move.r, c: move.c };
+                placePop = { r: move.r, c: move.c, startMs: now, durMs: 220 };
+
+                // Ordenar volteos por distancia al punto colocado para efecto ola
+                const sorted = [...move.flips].sort((a, b) => {
+                    const da = Math.hypot(a.r - move.r, a.c - move.c);
+                    const db = Math.hypot(b.r - move.r, b.c - move.c);
+                    return da - db;
+                });
+
+                flipAnims = sorted.map((f, idx) => {
+                    gameState.board[f.r][f.c] = move.playerIdx;
+                    return {
+                        r: f.r,
+                        c: f.c,
+                        fromIdx: f.fromIdx,
+                        toIdx: move.playerIdx,
+                        startMs: now,
+                        delayMs: Math.min(340, idx * 42),
+                        durMs: 290
+                    };
+                });
+
+                playSound('woodTap', 1.05);
+                const flipTicks = Math.min(4, sorted.length);
+                for (let i = 0; i < flipTicks; i++) {
+                    setTimeout(() => playSound('cardFlip'), 70 + i * 75);
+                }
+
+                const totalAnimMs = Math.max(260, (flipAnims.length > 0 ? flipAnims[flipAnims.length - 1].delayMs + 300 : 220));
+                ensureRenderLoop();
+
+                const mover = gameState.players[move.playerIdx];
+                if (sorted.length >= 5) {
+                    setTimeout(() => playSound('softChime', 1.18), totalAnimMs - 60);
+                    setStatusBanner(`¡Gran jugada de ${mover.nick}! Volteó ${sorted.length} fichas`);
+                }
+
+                setTimeout(() => {
+                    if (!gameState) return;
+                    isAnimating = false;
+                    gameState.turnIndex = move.nextTurnIndex;
+                    gameState.finished = move.finished;
+                    updateGameHUD();
+                    drawFrame(performance.now());
+
+                    if (move.finished) {
+                        showGameOverModal();
+                        return;
+                    }
+
+                    const nextPlayer = gameState.players[gameState.turnIndex];
+                    if (move.skippedNicks && move.skippedNicks.length > 0) {
+                        const skippedText = move.skippedNicks.join(', ');
+                        playSound('softChime', 0.85);
+                        setStatusBanner(`${skippedText} sin jugadas — turno de ${nextPlayer.nick}`);
+                        clearTimeout(passBannerTimer);
+                        passBannerTimer = setTimeout(() => {
+                            if (gameState && !gameState.finished) {
+                                setStatusBanner(`Turno de ${gameState.players[gameState.turnIndex].nick}`);
+                            }
+                        }, 2100);
+                    } else {
+                        setStatusBanner(`Turno de ${nextPlayer.nick}`);
+                    }
+
+                    maybeTriggerBotTurn();
+                }, totalAnimMs);
+            }
+
+            function canIControlActiveTurn() {
+                if (!gameState || gameState.finished || isAnimating) return false;
+                const active = gameState.players[gameState.turnIndex];
+                if (!active || active.isBot) return false;
+                if (currentMode === 'online') return active.id === myId;
+                return true;
+            }
+
+            function attemptPlaceAt(r, c) {
+                if (!canIControlActiveTurn()) return;
+                const flips = getFlips(gameState.board, gameState.size, r, c, gameState.turnIndex);
+                if (flips.length === 0) return;
+
+                if (currentMode === 'online' && !isHost) {
+                    if (conn && conn.open) {
+                        isAnimating = true;
+                        conn.send({ type: 'REQUEST_MOVE', r, c });
+                    }
+                    return;
+                }
+
+                const moveResult = buildMoveResult(r, c, flips);
+                if (currentMode === 'online' && isHost) {
+                    broadcastToClients({ type: 'MOVE_RESULT', move: moveResult });
+                }
+                applyMoveWithAnimation(moveResult);
+            }
+
+            function maybeTriggerBotTurn() {
+                if (!gameState || gameState.finished || isAnimating) return;
+                if (currentMode !== 'bot') return;
+                const active = gameState.players[gameState.turnIndex];
+                if (!active || !active.isBot) return;
+
+                setTimeout(() => {
+                    if (currentScreen !== 'game-screen' || !gameState || gameState.finished || isAnimating) return;
+                    const curr = gameState.players[gameState.turnIndex];
+                    if (!curr || !curr.isBot) return;
+                    const chosen = chooseBotMove(gameState, gameState.turnIndex, gameConfig.aiLevel);
+                    if (chosen) {
+                        const moveResult = buildMoveResult(chosen.r, chosen.c, chosen.flips);
+                        applyMoveWithAnimation(moveResult);
+                    }
+                }, 580);
+            }
+
+            // Eventos táctiles / ratón en el tablero
+            function pointerToCell(e) {
+                const rect = boardCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const size = gameState ? gameState.size : 8;
+                const c = Math.floor((x - boardFrame) / cellSize);
+                const r = Math.floor((y - boardFrame) / cellSize);
+                if (r < 0 || r >= size || c < 0 || c >= size) return null;
+                return { r, c };
+            }
+
+            boardCanvas.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse' || !canIControlActiveTurn() || !gameConfig.showHints) return;
+                const cell = pointerToCell(e);
+                const changed = (!cell && hoverCell) || (cell && (!hoverCell || cell.r !== hoverCell.r || cell.c !== hoverCell.c));
+                if (changed) {
+                    hoverCell = cell;
+                    drawFrame(performance.now());
+                }
+            });
+
+            boardCanvas.addEventListener('pointerleave', () => {
+                if (hoverCell) {
+                    hoverCell = null;
+                    drawFrame(performance.now());
+                }
+            });
+
+            boardCanvas.addEventListener('pointerdown', (e) => {
+                const cell = pointerToCell(e);
+                if (cell) attemptPlaceAt(cell.r, cell.c);
+            });
+
+            // =========================================================================
+            // 12. HUD, MODALES Y RESIZE
+            // =========================================================================
+            function setStatusBanner(text) {
+                document.getElementById('status-banner').textContent = text;
+            }
+
+            function updateGameHUD() {
+                if (!gameState) return;
+                const chipText = `Reversi ${gameState.size}×${gameState.size}`;
+                document.getElementById('game-mode-chip').textContent = chipText;
+                document.getElementById('game-mode-chip-desk').textContent = chipText;
+
+                const counts = countDiscs(gameState.board, gameState.size, gameState.players.length);
+                const totalDiscs = counts.reduce((a, b) => a + b, 0) || 1;
+                const hudEl = document.getElementById('players-hud');
+                hudEl.innerHTML = '';
+
+                const balEl = document.getElementById('balance-bar');
+                balEl.innerHTML = '';
+
+                gameState.players.forEach((p, idx) => {
+                    const pill = document.createElement('div');
+                    pill.className = 'score-pill';
+                    if (!gameState.finished && gameState.turnIndex === idx) {
+                        pill.classList.add('active');
+                    }
+
+                    const disc = document.createElement('span');
+                    disc.className = 'score-disc';
+                    disc.style.backgroundColor = p.color;
+                    pill.appendChild(disc);
+
+                    const info = document.createElement('div');
+                    info.className = 'score-info';
+                    const name = document.createElement('div');
+                    name.className = 'score-name';
+                    name.textContent = p.nick;
+                    const meta = document.createElement('div');
+                    meta.className = 'score-meta';
+                    const legalCount = !gameState.finished && gameState.turnIndex === idx
+                        ? getLegalMoves(gameState.board, gameState.size, idx).length
+                        : 0;
+                    meta.textContent = !gameState.finished && gameState.turnIndex === idx
+                        ? `${legalCount} jugada${legalCount === 1 ? '' : 's'}`
+                        : `${Math.round((counts[idx] / totalDiscs) * 100)}%`;
+                    info.appendChild(name);
+                    info.appendChild(meta);
+                    pill.appendChild(info);
+
+                    const cnt = document.createElement('div');
+                    cnt.className = 'score-count';
+                    cnt.textContent = String(counts[idx]);
+                    pill.appendChild(cnt);
+
+                    hudEl.appendChild(pill);
+
+                    const seg = document.createElement('div');
+                    seg.className = 'balance-seg';
+                    seg.style.width = `${(counts[idx] / totalDiscs) * 100}%`;
+                    seg.style.backgroundColor = p.color;
+                    balEl.appendChild(seg);
+                });
+            }
+
+            function closeModals() {
+                document.getElementById('rules-modal').classList.remove('open');
+                document.getElementById('gameover-modal').classList.remove('open');
+            }
+
+            function openRules() {
+                document.getElementById('rules-modal').classList.add('open');
+            }
+
+            function showGameOverModal() {
+                const counts = countDiscs(gameState.board, gameState.size, gameState.players.length);
+                const total = counts.reduce((a, b) => a + b, 0) || 1;
+                const ranked = gameState.players
+                    .map((p, idx) => ({ ...p, count: counts[idx] }))
+                    .sort((a, b) => b.count - a.count);
+
+                const topCount = ranked[0].count;
+                const winners = ranked.filter(p => p.count === topCount);
+                const wd = document.getElementById('winner-disc');
+
+                if (winners.length > 1) {
+                    wd.style.backgroundColor = '#c9973b';
+                    wd.textContent = '🤝';
+                    document.getElementById('gameover-title').textContent = '¡Empate!';
+                    document.getElementById('gameover-sub').textContent = `${winners.map(w => w.nick).join(' y ')} empataron con ${topCount} fichas`;
+                    playSound('softChime', 1.0);
+                } else {
+                    const w = winners[0];
+                    wd.style.backgroundColor = w.color;
+                    wd.textContent = '👑';
+                    document.getElementById('gameover-title').textContent = `¡${w.nick} gana!`;
+                    document.getElementById('gameover-sub').textContent = `${w.count} fichas (${Math.round((w.count / total) * 100)}% del tablero)`;
+                    const iWon = currentMode === 'local' || w.id === myId;
+                    playSound(iWon ? 'warmVictory' : 'warmDefeat');
+                }
+
+                const listEl = document.getElementById('results-list');
+                listEl.innerHTML = '';
+                ranked.forEach((p, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'result-row';
+                    row.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><span class="roster-disc" style="width:18px;height:18px;background:${p.color};"></span>#${idx + 1} ${p.nick}</span><span class="serif">${p.count}</span>`;
+                    listEl.appendChild(row);
+                });
+
+                const isOnlineGuest = currentMode === 'online' && !isHost;
+                document.getElementById('btn-rematch').style.display = isOnlineGuest ? 'none' : 'inline-flex';
+                document.getElementById('btn-back-lobby').style.display = isOnlineGuest ? 'none' : 'inline-flex';
+                document.getElementById('over-wait-note').textContent = isOnlineGuest
+                    ? 'Esperando a que el anfitrión inicie la revancha...'
+                    : '';
+
+                document.getElementById('gameover-modal').classList.add('open');
+            }
+
+            document.getElementById('btn-open-rules-menu').addEventListener('click', openRules);
+            document.getElementById('btn-rules-game').addEventListener('click', openRules);
+            document.getElementById('btn-rules-game-desk').addEventListener('click', openRules);
+            document.getElementById('btn-close-rules').addEventListener('click', () => {
+                document.getElementById('rules-modal').classList.remove('open');
+            });
+
+            function toggleMute() {
+                if (window.ArcadeAudio) {
+                    ArcadeAudio.toggleMute();
+                    updateMuteButtons();
+                    if (!ArcadeAudio.isMuted()) playSound('woodClick');
+                }
+            }
+            document.getElementById('btn-mute-game').addEventListener('click', toggleMute);
+            document.getElementById('btn-mute-game-desk').addEventListener('click', toggleMute);
+
+            function exitToMenu() {
+                closeModals();
+                clearTimeout(passBannerTimer);
+                isAnimating = false;
+                if (currentMode === 'online') closeP2P();
+                showScreen('menu-screen');
+            }
+            document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
+            document.getElementById('btn-exit-game-desk').addEventListener('click', exitToMenu);
+            document.getElementById('btn-over-menu').addEventListener('click', exitToMenu);
+
+            document.getElementById('btn-rematch').addEventListener('click', () => {
+                if (currentMode === 'online' && !isHost) return;
+                startMatch();
+            });
+
+            document.getElementById('btn-back-lobby').addEventListener('click', () => {
+                if (currentMode === 'online' && !isHost) return;
+                closeModals();
+                isAnimating = false;
+                showScreen('lobby-screen');
+                renderLobby();
+                if (currentMode === 'online' && isHost) {
+                    broadcastToClients({ type: 'BACK_TO_LOBBY', roster: lobbyRoster, config: gameConfig });
+                }
+            });
+
+            function handleViewportResize() {
+                if (currentScreen === 'game-screen') syncBoardLayout();
+            }
+            window.addEventListener('resize', handleViewportResize);
+            window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 120));
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', handleViewportResize);
+            }
+
+            updateMuteButtons();
+        })();
+    </script>
+</body>
+
+</html>
