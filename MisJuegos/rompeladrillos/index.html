@@ -3,11 +3,14 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Rompe Ladrillos — Arcade de Omar</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="../../p2p.js"></script>
@@ -18,7 +21,8 @@
     <div class="bg-pattern" aria-hidden="true"></div>
 
     <!-- Botón de audio flotante global -->
-    <button id="btn-mute" class="fab-mute" type="button" title="Silenciar / Activar sonido" aria-label="Sonido">🔊</button>
+    <button id="btn-mute" class="fab-mute" type="button" title="Silenciar / Activar sonido"
+        aria-label="Sonido">🔊</button>
 
     <!-- ============================================================
          1. PANTALLA PREVIA DE NOMBRE (OBLIGATORIA 3+ JUGADORES)
@@ -31,7 +35,8 @@
 
             <div class="field-group">
                 <label for="input-nick" class="field-label">Tu apodo en la partida</label>
-                <input id="input-nick" type="text" maxlength="14" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Escribe tu nombre...">
+                <input id="input-nick" type="text" maxlength="14" autocomplete="off" autocorrect="off"
+                    autocapitalize="words" spellcheck="false" placeholder="Escribe tu nombre...">
                 <p id="name-error" class="inline-error" role="alert" hidden></p>
             </div>
 
@@ -75,7 +80,8 @@
                 </button>
 
                 <div class="join-box">
-                    <input id="input-join-code" class="code-input" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO">
+                    <input id="input-join-code" class="code-input" type="text" maxlength="6" autocomplete="off"
+                        autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO">
                     <button id="btn-join-room" class="btn btn-secondary" type="button">Unirse</button>
                 </div>
                 <p id="menu-error" class="inline-error" role="alert" hidden></p>
@@ -152,7 +158,8 @@
 
             <div id="host-start-controls" class="lobby-footer">
                 <p id="lobby-status-msg" class="lobby-status">Esperando al menos 2 jugadores...</p>
-                <button id="btn-start-match" class="btn btn-primary btn-lg" type="button" disabled>Iniciar Partida</button>
+                <button id="btn-start-match" class="btn btn-primary btn-lg" type="button" disabled>Iniciar
+                    Partida</button>
             </div>
             <div id="client-wait-controls" class="lobby-footer" hidden>
                 <p class="lobby-status">Esperando a que el anfitrión inicie la partida...</p>
@@ -193,6 +200,21 @@
         <div id="game-area" class="game-area">
             <canvas id="game-canvas"></canvas>
 
+            <!-- Zona táctil integrada para móvil vertical (slider a ancho completo + botones abajo) -->
+            <div id="mobile-touchpad" class="mobile-touchpad" aria-label="Zona táctil para mover la barra">
+                <div class="touchpad-track-wrap">
+                    <div id="touchpad-track" class="touchpad-track">
+                        <div id="touchpad-thumb" class="touchpad-thumb"></div>
+                    </div>
+                    <span class="touchpad-hint">‹ Desliza aquí para mover la barra ›</span>
+                </div>
+                <div id="touchpad-actions" class="touchpad-actions">
+                    <button id="btn-game-exit-mobile" class="touchpad-icon-btn" type="button" title="Salir de la partida">✕</button>
+                    <button id="btn-remate-mobile" class="btn-remate-mobile" type="button">🔥 Remate</button>
+                    <button id="btn-mute-mobile" class="touchpad-icon-btn" type="button" title="Silenciar / Activar sonido">🔊</button>
+                </div>
+            </div>
+
             <!-- Aviso flotante de culpa / evento / power-up -->
             <div id="blame-toast" class="blame-toast" hidden></div>
 
@@ -212,7 +234,8 @@
                     </div>
                     <div id="overlay-actions" class="overlay-actions">
                         <button id="btn-overlay-primary" class="btn btn-primary" type="button">Jugar de nuevo</button>
-                        <button id="btn-overlay-lobby" class="btn btn-secondary" type="button" hidden>Volver al Lobby</button>
+                        <button id="btn-overlay-lobby" class="btn btn-secondary" type="button" hidden>Volver al
+                            Lobby</button>
                         <button id="btn-overlay-menu" class="btn btn-ghost" type="button">Menú Principal</button>
                     </div>
                 </div>

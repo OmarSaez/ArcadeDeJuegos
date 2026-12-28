@@ -18,7 +18,7 @@
     const GAME_SLUG = 'ROMPELADRILLOS';
     const MAX_PLAYERS = 4;
 
-    const BOARD_CLASSIC = { w: 720, h: 780 };
+    const BOARD_CLASSIC = { w: 540, h: 780 };
     const BOARD_ARENA = { w: 720, h: 720 };
     const MAX_BALLS = 12;
     const FIRE_COLORS = ['', '#ea580c', '#eab308', '#0284c7']; // Nv.1 Naranja, Nv.2 Oro, Nv.3 Azul incandescente
@@ -132,6 +132,7 @@
     const bricksCacheCtx = bricksCacheCanvas.getContext('2d');
     let bgCacheKey = '';
     let bricksDirty = true;
+    let bricksCacheRot = null;
 
     const lastHud = {
         score: null,
@@ -291,9 +292,10 @@
     }
 
     function updateMuteButton() {
-        if (!dom.btnMute) return;
         const muted = window.ArcadeAudio ? window.ArcadeAudio.isMuted() : false;
-        dom.btnMute.textContent = muted ? '🔇' : '🔊';
+        const icon = muted ? '🔇' : '🔊';
+        if (dom.btnMute) dom.btnMute.textContent = icon;
+        if (dom.btnMuteMobile) dom.btnMuteMobile.textContent = icon;
     }
 
     // ------------------------------------------------------------------------
@@ -470,19 +472,19 @@
         stopLoop();
         matchActive = false;
         Object.values(clientConns).forEach((c) => {
-            try { c.close(); } catch (_) {}
+            try { c.close(); } catch (_) { }
         });
         clientConns = {};
         if (p2pCtrl && typeof p2pCtrl.close === 'function') {
-            try { p2pCtrl.close(); } catch (_) {}
+            try { p2pCtrl.close(); } catch (_) { }
         }
         p2pCtrl = null;
         if (conn) {
-            try { conn.close(); } catch (_) {}
+            try { conn.close(); } catch (_) { }
         }
         conn = null;
         if (peer) {
-            try { peer.destroy(); } catch (_) {}
+            try { peer.destroy(); } catch (_) { }
         }
         peer = null;
         isHost = false;
@@ -499,7 +501,7 @@
         if (!isHost) return;
         Object.values(clientConns).forEach((c) => {
             if (c && c.open) {
-                try { c.send(msg); } catch (_) {}
+                try { c.send(msg); } catch (_) { }
             }
         });
     }
@@ -667,13 +669,13 @@
         switch (data.type) {
             case 'JOIN': {
                 if (lobbyRoster.length >= MAX_PLAYERS) {
-                    try { c.send({ type: 'ROOM_FULL' }); } catch (_) {}
-                    setTimeout(() => { try { c.close(); } catch (_) {} }, 120);
+                    try { c.send({ type: 'ROOM_FULL' }); } catch (_) { }
+                    setTimeout(() => { try { c.close(); } catch (_) { } }, 120);
                     return;
                 }
                 if (matchActive) {
-                    try { c.send({ type: 'MATCH_IN_PROGRESS' }); } catch (_) {}
-                    setTimeout(() => { try { c.close(); } catch (_) {} }, 120);
+                    try { c.send({ type: 'MATCH_IN_PROGRESS' }); } catch (_) { }
+                    setTimeout(() => { try { c.close(); } catch (_) { } }, 120);
                     return;
                 }
                 const existing = lobbyRoster.find(p => p.id === peerId);
@@ -870,13 +872,13 @@
 
     function generateClassicBricks(lvl, mode) {
         const list = [];
-        const cols = 10;
+        const cols = 8;
         const rows = Math.min(10, 4 + (lvl - 1));
-        const marginX = 36;
-        const topY = 74;
-        const gap = 7;
+        const marginX = 8;
+        const topY = 58;
+        const gap = 6;
         const brickW = (boardW - marginX * 2 - gap * (cols - 1)) / cols;
-        const brickH = 26;
+        const brickH = 28;
         const seed = Math.floor(Math.random() * 99999) + lvl * 131;
 
         const playerColors = mode === 'shared'
@@ -936,9 +938,9 @@
 
     function generateArenaBricks(lvl) {
         const list = [];
-        const grid = 13;
-        const cellSize = 30;
-        const gap = 5;
+        const grid = 9;
+        const cellSize = 44;
+        const gap = 6;
         const totalSize = grid * cellSize + (grid - 1) * gap;
         const startX = (boardW - totalSize) / 2;
         const startY = (boardH - totalSize) / 2;
@@ -946,7 +948,7 @@
 
         activeTemplate = 1 + Math.floor(Math.random() * 3);
         const seed = Math.floor(Math.random() * 99999) + lvl * 277;
-        const densityThreshold = Math.max(0.16, 0.50 - (lvl - 1) * 0.055);
+        const densityThreshold = Math.max(0.14, 0.44 - (lvl - 1) * 0.055);
         const occupied = Array.from({ length: grid }, () => Array(grid).fill(false));
 
         for (let r = 0; r <= center; r++) {
@@ -957,16 +959,16 @@
 
                 let inTemplate = false;
                 if (activeTemplate === 1) {
-                    const isCross = (dx === 0 || dy === 0) && dist <= 5.5 && dist >= 1.2;
-                    const isDiag = Math.abs(dx - dy) <= 1 && dist >= 2.2 && dist <= 5.2;
-                    inTemplate = isCross || isDiag || (dx <= 1 && dy <= 1 && dist > 0.2);
+                    const isCross = (dx === 0 || dy === 0) && dist <= 4.1 && dist >= 0.9;
+                    const isDiag = Math.abs(dx - dy) <= 0.6 && dist >= 1.3 && dist <= 4.3;
+                    inTemplate = isCross || isDiag;
                 } else if (activeTemplate === 2) {
-                    const isRing = dist >= 2.6 && dist <= 5.4;
-                    const isGate = (dx === 0 || dy === 0) && dist >= 2.4;
+                    const isRing = dist >= 1.9 && dist <= 4.15;
+                    const isGate = (dx === 0 || dy === 0) && dist >= 2.9;
                     inTemplate = isRing && !isGate;
                 } else {
-                    const isCore = dx <= 1.2 && dy <= 1.2;
-                    const isIsland = dx >= 2.6 && dx <= 4.6 && dy >= 2.6 && dy <= 4.6;
+                    const isCore = dx <= 1 && dy <= 1;
+                    const isIsland = dx >= 2.5 && dx <= 4 && dy >= 2.5 && dy <= 4;
                     inTemplate = isCore || isIsland;
                 }
 
@@ -1006,14 +1008,14 @@
             }
         }
 
-        if (list.length < 12) {
+        if (list.length < 10) {
             const fallback = [
                 [center - 2, center - 2], [center - 2, center + 2],
                 [center + 2, center - 2], [center + 2, center + 2],
                 [center - 1, center], [center + 1, center],
                 [center, center - 1], [center, center + 1],
-                [center - 3, center - 1], [center - 3, center + 1],
-                [center + 3, center - 1], [center + 3, center + 1]
+                [center - 3, center], [center + 3, center],
+                [center, center - 3], [center, center + 3]
             ];
             fallback.forEach(([rr, cc]) => {
                 if (!occupied[rr][cc]) {
@@ -1068,7 +1070,7 @@
     }
 
     function getBaseBallSpeed(fireLevel = 0) {
-        const base = currentMode === 'arena360' ? 410 : 500;
+        const base = currentMode === 'arena360' ? 410 : 460;
         return Math.min(1120, base * getSpeedMultiplier(fireLevel));
     }
 
@@ -1110,10 +1112,10 @@
     }
 
     function getBasePaddleWidth() {
-        if (currentMode === 'solo') return 104;
+        if (currentMode === 'solo') return 78;
         if (currentMode === 'shared') {
             const n = Math.max(1, lobbyRoster.length);
-            return Math.max(46, Math.round(196 / n));
+            return Math.max(38, Math.round(148 / n));
         }
         return 112;
     }
@@ -1459,6 +1461,8 @@
                         id: bid,
                         x: nb[1],
                         y: nb[2],
+                        netX: nb[1],
+                        netY: nb[2],
                         vx: nb[3],
                         vy: nb[4],
                         r: 9,
@@ -1471,30 +1475,45 @@
                     };
                     balls.push(lb);
                 } else {
-                    const ex = nb[1] - lb.x;
-                    const ey = nb[2] - lb.y;
-                    const dist = Math.hypot(ex, ey);
-                    if (dist >= 50 || nb[6] >= 0) {
-                        lb.x = nb[1];
-                        lb.y = nb[2];
-                    } else {
-                        lb.x += ex * 0.45;
-                        lb.y += ey * 0.45;
-                    }
+                    lb.netX = nb[1];
+                    lb.netY = nb[2];
                     lb.vx = nb[3];
                     lb.vy = nb[4];
                     lb.colorId = getColorIdByIndex(nb[5]);
                     lb.stuckToSeat = nb[6] >= 0 ? nb[6] : null;
                     lb.fireLevel = nb[7] || 0;
+                    const dist = Math.hypot(lb.netX - lb.x, lb.netY - lb.y);
+                    if (dist > 120 || lb.stuckToSeat !== null) {
+                        lb.x = lb.netX;
+                        lb.y = lb.netY;
+                    }
                 }
             }
             balls = balls.filter(b => seen.has(b.id));
         }
 
         if (Array.isArray(data.u)) {
-            powerups = data.u.map(u => ({
-                id: u[0], x: u[1], y: u[2], type: u[3], r: 14, vx: 0, vy: 0
-            }));
+            const seenPu = new Set();
+            const nextPowerups = [];
+            for (let i = 0; i < data.u.length; i++) {
+                const u = data.u[i];
+                const uid = u[0];
+                seenPu.add(uid);
+                let lp = powerups.find(item => item.id === uid);
+                if (!lp) {
+                    lp = { id: uid, x: u[1], y: u[2], netX: u[1], netY: u[2], type: u[3], r: 14, vx: 0, vy: 0 };
+                } else {
+                    lp.netX = u[1];
+                    lp.netY = u[2];
+                    lp.type = u[3];
+                    if (Math.hypot(lp.netX - lp.x, lp.netY - lp.y) > 120) {
+                        lp.x = lp.netX;
+                        lp.y = lp.netY;
+                    }
+                }
+                nextPowerups.push(lp);
+            }
+            powerups = nextPowerups;
         }
 
         updateHUD();
@@ -1937,29 +1956,84 @@
             if (b.trail.length > 6) b.trail.shift();
         });
 
-        // --- MODO CLIENTE: Extrapolación 60fps de bolas ---
+        // --- MODO CLIENTE: Extrapolación continua 60/120fps + suavizado exponencial ---
         if (!isHost && currentMode !== 'solo') {
             const activeEdges = new Set(paddles.map(p => p.edge));
+            const pull = 1 - Math.exp(-16 * dt);
+            const puLerp = 1 - Math.exp(-18 * dt);
+
+            for (let i = 0; i < powerups.length; i++) {
+                const pu = powerups[i];
+                if (typeof pu.netX === 'number') pu.x += (pu.netX - pu.x) * puLerp;
+                if (typeof pu.netY === 'number') pu.y += (pu.netY - pu.y) * puLerp;
+            }
+
             balls.forEach((b) => {
                 if (b.stuckToSeat !== null) {
                     const ownerPad = paddles.find(p => p.seat === b.stuckToSeat);
                     if (ownerPad) positionStuckBall(b, ownerPad);
+                    b.netX = b.x;
+                    b.netY = b.y;
                     return;
                 }
+
+                // Avanzar tanto el ancla autoritativa como la posición visual entre paquetes
+                if (typeof b.netX !== 'number') b.netX = b.x;
+                if (typeof b.netY !== 'number') b.netY = b.y;
+                b.netX += b.vx * dt;
+                b.netY += b.vy * dt;
                 b.x += b.vx * dt;
                 b.y += b.vy * dt;
+
+                // Rebote predictivo contra paredes sólidas
                 if (b.x - b.r < 0 && !(currentMode === 'arena360' && activeEdges.has('left'))) {
                     b.x = b.r;
+                    b.netX = Math.max(b.r, b.netX);
                     b.vx = Math.abs(b.vx);
                 }
                 if (b.x + b.r > boardW && !(currentMode === 'arena360' && activeEdges.has('right'))) {
                     b.x = boardW - b.r;
+                    b.netX = Math.min(boardW - b.r, b.netX);
                     b.vx = -Math.abs(b.vx);
                 }
                 if (b.y - b.r < 0 && !(currentMode === 'arena360' && activeEdges.has('top'))) {
                     b.y = b.r;
+                    b.netY = Math.max(b.r, b.netY);
                     b.vy = Math.abs(b.vy);
                 }
+
+                // Rebote predictivo contra barras (evita atravesar la paleta antes del paquete del host)
+                for (let pi = 0; pi < paddles.length; pi++) {
+                    const p = paddles[pi];
+                    const cx = Math.max(p.x, Math.min(b.x, p.x + p.w));
+                    const cy = Math.max(p.y, Math.min(b.y, p.y + p.h));
+                    const dx = b.x - cx;
+                    const dy = b.y - cy;
+                    if (dx * dx + dy * dy <= b.r * b.r) {
+                        if (p.edge === 'bottom' && b.vy > 0) {
+                            b.y = p.y - b.r - 1;
+                            b.netY = b.y;
+                            b.vy = -Math.abs(b.vy);
+                        } else if (p.edge === 'top' && b.vy < 0) {
+                            b.y = p.y + p.h + b.r + 1;
+                            b.netY = b.y;
+                            b.vy = Math.abs(b.vy);
+                        } else if (p.edge === 'left' && b.vx < 0) {
+                            b.x = p.x + p.w + b.r + 1;
+                            b.netX = b.x;
+                            b.vx = Math.abs(b.vx);
+                        } else if (p.edge === 'right' && b.vx > 0) {
+                            b.x = p.x - b.r - 1;
+                            b.netX = b.x;
+                            b.vx = -Math.abs(b.vx);
+                        }
+                        break;
+                    }
+                }
+
+                // Corrección continua e independiente de los FPS hacia el ancla autoritativa
+                b.x += (b.netX - b.x) * pull;
+                b.y += (b.netY - b.y) * pull;
             });
             return;
         }
@@ -2168,10 +2242,10 @@
 
         updateHUD();
 
-        // Broadcast compacto a ~55Hz (cada 18ms)
+        // Broadcast compacto a ~35Hz (cada 28ms) para evitar congestión/ráfagas en WebRTC
         if (currentMode !== 'solo' && isHost && matchActive) {
             const now = performance.now();
-            if (now - lastStateSendAt >= 18) {
+            if (now - lastStateSendAt >= 28) {
                 lastStateSendAt = now;
                 const wideRem = Math.max(0, Math.round(activeEffects.wideUntil - now));
                 const slowRem = Math.max(0, Math.round(activeEffects.slowUntil - now));
@@ -2492,6 +2566,8 @@
             bricksCacheCanvas.width = boardW;
             bricksCacheCanvas.height = boardH;
         }
+        const rot = getClientViewRotation();
+        bricksCacheRot = rot;
         const c = bricksCacheCtx;
         c.clearRect(0, 0, boardW, boardH);
 
@@ -2509,21 +2585,28 @@
             } else if (b.special === 'bolt') {
                 col = { fill: '#1d4ed8', top: '#3b82f6', bottom: '#1e3a8a', border: INK_COLOR };
             } else if (b.special === 'life') {
-                col = { fill: '#e11d48', top: '#fb7185', bottom: '#9f1239', border: INK_COLOR };
+                col = { fill: '#fffdf9', top: '#ffffff', bottom: '#e5ddd0', border: INK_COLOR };
             }
 
+            // Contrarrotar cada ladrillo alrededor de su centro para que TODOS los jugadores en 360° vean íconos, brillos y sombras derechos
+            const lx = -b.w / 2;
+            const ly = -b.h / 2;
+            c.save();
+            c.translate(b.x + b.w / 2, b.y + b.h / 2);
+            if (rot !== 0) c.rotate(-rot);
+
             // Sombra proyectada sobre la mesa
-            roundRect(c, b.x + 2, b.y + 4, b.w, b.h, 6);
+            roundRect(c, lx + 2, ly + 4, b.w, b.h, 6);
             c.fillStyle = 'rgba(35, 27, 21, 0.22)';
             c.fill();
 
             // Cuerpo esmaltado con bisel
-            const g = c.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+            const g = c.createLinearGradient(lx, ly, lx, ly + b.h);
             g.addColorStop(0, col.top);
             g.addColorStop(0.6, col.fill);
             g.addColorStop(1, col.bottom);
 
-            roundRect(c, b.x, b.y, b.w, b.h, 6);
+            roundRect(c, lx, ly, b.w, b.h, 6);
             c.fillStyle = g;
             c.fill();
 
@@ -2532,16 +2615,17 @@
             c.stroke();
 
             // Brillo cerámico superior izquierdo
-            roundRect(c, b.x + 4, b.y + 3, b.w - 8, Math.max(4, b.h * 0.24), 3);
+            roundRect(c, lx + 4, ly + 3, b.w - 8, Math.max(4, b.h * 0.24), 3);
             c.fillStyle = 'rgba(255, 252, 245, 0.34)';
             c.fill();
 
             // Grietas visibles al estar dañado
-            drawCeramicCracks(c, b);
+            drawCeramicCracks(c, { x: lx, y: ly, w: b.w, h: b.h, hp: b.hp, maxHp: b.maxHp });
 
             if (b.special) {
-                c.fillStyle = '#fffaf2';
-                c.font = '800 12px "Plus Jakarta Sans", sans-serif';
+                const iconSize = Math.round(Math.min(b.w, b.h) * 0.54);
+                c.fillStyle = b.special === 'life' ? '#be123c' : '#fffaf2';
+                c.font = `800 ${iconSize}px "Plus Jakarta Sans", sans-serif`;
                 c.textAlign = 'center';
                 c.textBaseline = 'middle';
                 const icon = b.special === 'bomb'
@@ -2553,15 +2637,16 @@
                             : (b.special === 'multi4'
                                 ? '+4'
                                 : (b.special === 'life' ? '❤️' : '↔'))));
-                c.fillText(icon, b.x + b.w / 2, b.y + b.h / 2 + 1);
+                c.fillText(icon, 0, 1);
             } else if (b.hp > 1) {
-                const dotGap = 7;
+                const dotGap = b.h >= 38 ? 9 : 7;
+                const dotR = b.h >= 38 ? 3.2 : 2.3;
                 const totalW = (b.hp - 1) * dotGap;
-                const startX = b.x + b.w / 2 - totalW / 2;
-                const dy = b.y + b.h - 7;
+                const startX = -totalW / 2;
+                const dy = ly + b.h - (b.h >= 38 ? 9 : 7);
                 for (let j = 0; j < b.hp; j++) {
                     c.beginPath();
-                    c.arc(startX + j * dotGap, dy, 2.3, 0, Math.PI * 2);
+                    c.arc(startX + j * dotGap, dy, dotR, 0, Math.PI * 2);
                     c.fillStyle = '#fffaf2';
                     c.fill();
                     c.lineWidth = 1;
@@ -2569,6 +2654,8 @@
                     c.stroke();
                 }
             }
+
+            c.restore();
         }
         bricksDirty = false;
     }
@@ -2582,7 +2669,7 @@
         if (bgCacheCanvas.width !== boardW || bgCacheCanvas.height !== boardH) {
             rebuildBgCache();
         }
-        if (bricksDirty) {
+        if (bricksDirty || bricksCacheRot !== rot) {
             rebuildBricksCache();
         }
 
@@ -2762,10 +2849,10 @@
                 let lx = px + p.w / 2;
                 let ly = py + p.h + 15;
                 if (currentMode === 'arena360') {
-                    if (p.edge === 'top') ly = py + p.h + 14;
-                    else if (p.edge === 'left') { lx = px + p.w + 20; ly = py + p.h / 2; }
-                    else if (p.edge === 'right') { lx = px - 20; ly = py + p.h / 2; }
-                    else ly = py + p.h + 14;
+                    if (p.edge === 'top') ly = Math.max(9, py - 9);
+                    else if (p.edge === 'bottom') ly = Math.min(boardH - 8, py + p.h + 9);
+                    else if (p.edge === 'left') { lx = Math.max(36, px + p.w + 18); ly = Math.min(boardH - 20, py + p.h + 12); }
+                    else if (p.edge === 'right') { lx = Math.min(boardW - 36, px - 18); ly = Math.min(boardH - 20, py + p.h + 12); }
                 }
                 ctx.translate(lx, ly);
                 if (rot !== 0) ctx.rotate(-rot);
@@ -2824,6 +2911,14 @@
             ctx.restore();
         }
 
+        // Sincronizar indicador del carril táctil en móvil vertical
+        if (dom.touchpadThumb && dom.mobileTouchpad && dom.mobileTouchpad.offsetParent !== null) {
+            const pct = `${(localTargetNorm * 100).toFixed(1)}%`;
+            if (dom.touchpadThumb.style.left !== pct) {
+                dom.touchpadThumb.style.left = pct;
+            }
+        }
+
         ctx.restore();
     }
 
@@ -2863,8 +2958,9 @@
         const canvas = dom.canvas;
         if (!area || !canvas) return;
         const rect = area.getBoundingClientRect();
-        const availW = Math.max(180, rect.width - 14);
-        const availH = Math.max(180, rect.height - 14);
+        const isMobilePortrait = window.innerWidth <= 680 && window.innerHeight > window.innerWidth;
+        const availW = Math.max(180, isMobilePortrait ? rect.width : (rect.width - 14));
+        const availH = Math.max(180, isMobilePortrait ? (rect.height - 150) : (rect.height - 14));
         const aspect = boardW / boardH;
 
         let cssW = availW;
@@ -2884,7 +2980,14 @@
     // ------------------------------------------------------------------------
     // 14. CONTROLES (TECLADO, RATÓN Y TÁCTIL)
     // ------------------------------------------------------------------------
-    function pointerClientXToNorm(clientX) {
+    function pointerClientXToNorm(clientX, targetEl = null) {
+        const useTouchpad = targetEl && dom.mobileTouchpad && dom.mobileTouchpad.contains(targetEl) && dom.mobileTouchpad.offsetParent !== null;
+        if (useTouchpad && dom.touchpadTrack) {
+            const tRect = dom.touchpadTrack.getBoundingClientRect();
+            const pad = 12;
+            const usable = Math.max(20, tRect.width - pad * 2);
+            return Math.max(0, Math.min(1, (clientX - tRect.left - pad) / usable));
+        }
         const rect = dom.canvas.getBoundingClientRect();
         if (rect.width <= 0) return 0.5;
         const rel = (clientX - rect.left) / rect.width;
@@ -2936,11 +3039,12 @@
         const area = dom.gameArea;
         area.addEventListener('pointerdown', (e) => {
             if (currentScreen !== 'game' || !dom.gameOverlay.hidden) return;
+            if (dom.touchpadActions && dom.touchpadActions.contains(e.target)) return;
             pointerDragging = true;
             pointerDownMoved = false;
             pointerDownX = e.clientX;
             pointerLastY = e.clientY;
-            localTargetNorm = pointerClientXToNorm(e.clientX);
+            localTargetNorm = pointerClientXToNorm(e.clientX, e.target);
         });
 
         area.addEventListener('pointermove', (e) => {
@@ -2962,7 +3066,7 @@
                         pointerLastY = e.clientY;
                     }
                 }
-                localTargetNorm = pointerClientXToNorm(e.clientX);
+                localTargetNorm = pointerClientXToNorm(e.clientX, e.target);
             }
         });
 
@@ -2970,6 +3074,7 @@
             if (!pointerDragging) return;
             pointerDragging = false;
             if (currentScreen === 'game' && !pointerDownMoved && dom.gameOverlay.hidden) {
+                if (dom.touchpadActions && dom.touchpadActions.contains(e.target)) return;
                 if (dom.gameArea.contains(e.target)) {
                     triggerLaunch();
                 }
@@ -3031,6 +3136,13 @@
         dom.hudLives = document.getElementById('hud-lives');
         dom.gameArea = document.getElementById('game-area');
         dom.canvas = document.getElementById('game-canvas');
+        dom.mobileTouchpad = document.getElementById('mobile-touchpad');
+        dom.touchpadTrack = document.getElementById('touchpad-track');
+        dom.touchpadThumb = document.getElementById('touchpad-thumb');
+        dom.touchpadActions = document.getElementById('touchpad-actions');
+        dom.btnGameExitMobile = document.getElementById('btn-game-exit-mobile');
+        dom.btnRemateMobile = document.getElementById('btn-remate-mobile');
+        dom.btnMuteMobile = document.getElementById('btn-mute-mobile');
         mainCtx = dom.canvas ? dom.canvas.getContext('2d', { alpha: false }) : null;
         dom.blameToast = document.getElementById('blame-toast');
         dom.launchHint = document.getElementById('launch-hint');
@@ -3111,7 +3223,7 @@
             startMultiplayerMatch();
         });
 
-        dom.btnGameExit.addEventListener('click', () => {
+        const handleGameExit = () => {
             sfx('back');
             if (currentMode === 'solo') {
                 matchActive = false;
@@ -3127,7 +3239,11 @@
                 cleanupP2P();
                 showScreen('menu');
             }
-        });
+        };
+        dom.btnGameExit.addEventListener('click', handleGameExit);
+        if (dom.btnGameExitMobile) {
+            dom.btnGameExitMobile.addEventListener('click', handleGameExit);
+        }
 
         dom.btnOverlayLobby.addEventListener('click', () => {
             sfx('back');
@@ -3153,6 +3269,21 @@
                 e.preventDefault();
                 e.stopPropagation();
                 triggerLaunch();
+            });
+        }
+
+        if (dom.btnRemateMobile) {
+            dom.btnRemateMobile.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                triggerLaunch();
+            });
+        }
+
+        if (dom.btnMuteMobile) {
+            dom.btnMuteMobile.addEventListener('click', () => {
+                if (window.ArcadeAudio) window.ArcadeAudio.toggleMute();
+                updateMuteButton();
             });
         }
     }
