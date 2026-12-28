@@ -47,7 +47,7 @@ Lista de juegos clásicos y de mesa pensados para ir agregando al Arcade como ho
 - **Estética sugerida:** Atriles de madera cálida y fichas de cerámica esmaltada — paño beige/verde oliva suave, números en tipografía clara y sonidos `woodTap()` / `woodClick()`.
 
 ### 7. ¿Quién es Quién? *(nombre sugerido: "Rostros Ocultos" / "¿Quién Soy?")*
-- [ ] Realizado
+- [x] Realizado
 - **Jugadores:** 2 jugadores — Online P2P *(y modo rápido con pistas vs Bot IA)*.
 - **De qué trata:** Cada jugador elige un personaje secreto y, haciendo preguntas de sí/no por turnos, va abatiendo las tarjetas que no coinciden hasta adivinar el personaje del rival.
 - **Estética sugerida:** Tablero plegable retro de tarjetas ilustradas — plástico cálido mate (rojo/azul clásico), retratos vectoriales simpáticos y efecto `cardFlip()` al tumbar cada ficha.

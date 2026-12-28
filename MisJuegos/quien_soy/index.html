@@ -1,0 +1,3203 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>¿Quién Soy? — Arcade de Omar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="../../p2p.js"></script>
+    <script src="../../sounds.js"></script>
+    <script src="set/set1/set1.js"></script>
+    <style>
+        :root {
+            --plastic: #2460a8;
+            --plastic-dark: #153e70;
+            --plastic-slot: #1a4b87;
+            --plastic-rim: #4b84c9;
+            --toy-red: #cc362b;
+            --toy-red-dark: #8f1f17;
+            --toy-yellow: #d99b1e;
+            --toy-yellow-dark: #946509;
+            --toy-green: #268058;
+            --toy-green-dark: #155237;
+            --ivory: #fffdf8;
+            --ink: #1e2a38;
+            --ink-soft: #53667a;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Outfit', sans-serif;
+            color: var(--ink);
+            background: radial-gradient(ellipse at 50% 18%, #edf4fb 0%, #cdddf0 58%, #b3cae3 100%);
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            overscroll-behavior: none;
+        }
+
+        input,
+        textarea,
+        select {
+            -webkit-user-select: text;
+            user-select: text;
+            touch-action: manipulation;
+            font-family: inherit;
+        }
+
+        h1,
+        h2,
+        h3,
+        .display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .screen {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100dvh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding:
+                max(14px, env(safe-area-inset-top))
+                max(12px, env(safe-area-inset-right))
+                max(14px, env(safe-area-inset-bottom))
+                max(12px, env(safe-area-inset-left));
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .scrollable-screen {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            justify-content: safe center;
+        }
+
+        /* --- CARCASA DE PLÁSTICO RETRO MOLDEADO --- */
+        .toy-panel {
+            width: 100%;
+            max-width: 470px;
+            background: var(--ivory);
+            border: 5px solid var(--plastic);
+            border-radius: 26px;
+            padding: 24px 22px;
+            box-shadow:
+                inset 0 3px 0 rgba(255, 255, 255, 0.9),
+                0 7px 0 var(--plastic-dark),
+                0 18px 34px rgba(18, 38, 61, 0.28);
+            margin: auto 0;
+            position: relative;
+        }
+
+        .toy-panel.wide {
+            max-width: 540px;
+        }
+
+        .brand-wrap {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 74px;
+            height: 74px;
+            border-radius: 22px;
+            background: linear-gradient(180deg, #df483b 0%, #c22e22 100%);
+            border: 4px solid #fffdf8;
+            box-shadow: 0 5px 0 #8a1d14, 0 10px 18px rgba(18, 38, 61, 0.25);
+            font-size: 2.3rem;
+            margin-bottom: 10px;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: clamp(2rem, 6vw, 2.6rem);
+            color: var(--toy-red);
+            text-shadow: 0 3px 0 #1e2a38;
+            line-height: 1.05;
+        }
+
+        .brand-sub {
+            margin: 6px 0 0;
+            font-size: 0.92rem;
+            color: var(--ink-soft);
+            font-weight: 600;
+        }
+
+        /* --- BOTONES TÁCTILES DE PLÁSTICO --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            border: 3px solid var(--plastic-dark);
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.97rem;
+            font-weight: 800;
+            cursor: pointer;
+            text-decoration: none;
+            color: #ffffff;
+            background: linear-gradient(180deg, #3274c4 0%, #20589c 100%);
+            box-shadow: 0 4px 0 var(--plastic-dark);
+            transition: transform 0.08s ease, filter 0.12s ease;
+        }
+
+        .btn:hover:not(:disabled) { filter: brightness(1.06); }
+        .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--plastic-dark); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn.red {
+            background: linear-gradient(180deg, #df483b 0%, #bd2d21 100%);
+            border-color: var(--toy-red-dark);
+            box-shadow: 0 4px 0 var(--toy-red-dark);
+        }
+
+        .btn.yellow {
+            background: linear-gradient(180deg, #f0b637 0%, #d49217 100%);
+            border-color: var(--toy-yellow-dark);
+            color: #2b1d04;
+            box-shadow: 0 4px 0 var(--toy-yellow-dark);
+        }
+
+        .btn.green {
+            background: linear-gradient(180deg, #319c6c 0%, #20704c 100%);
+            border-color: var(--toy-green-dark);
+            box-shadow: 0 4px 0 var(--toy-green-dark);
+        }
+
+        .btn.secondary {
+            background: #e6eef7;
+            border-color: #8ba3bd;
+            color: var(--ink);
+            box-shadow: 0 4px 0 #7b93ad;
+        }
+
+        .btn.small {
+            width: auto;
+            padding: 7px 12px;
+            font-size: 0.84rem;
+            border-radius: 10px;
+            border-width: 2px;
+            box-shadow: 0 3px 0 rgba(18, 38, 61, 0.35);
+        }
+
+        .btn-stack { display: flex; flex-direction: column; gap: 10px; }
+        .btn-row { display: flex; gap: 10px; align-items: center; }
+
+        /* --- INPUTS --- */
+        .field-label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--ink-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+
+        .text-input,
+        .select-input {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 3px solid #9ab2cc;
+            background: #ffffff;
+            color: var(--ink);
+            font-size: 1rem;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .text-input:focus,
+        .select-input:focus {
+            border-color: var(--plastic);
+        }
+
+        .text-input.code-input {
+            text-transform: uppercase;
+            letter-spacing: 0.24em;
+            text-align: center;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.25rem;
+        }
+
+        .inline-error {
+            min-height: 20px;
+            margin: 6px 0 8px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #b4281e;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 14px 0;
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--ink-soft);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 2px;
+            background: #d5e2f0;
+            border-radius: 2px;
+        }
+
+        .profile-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #ebf2fa;
+            border: 2px solid #c3d5e8;
+            border-radius: 14px;
+            padding: 8px 12px;
+            margin-bottom: 16px;
+            font-weight: 800;
+        }
+
+        .join-row { display: flex; gap: 8px; }
+        .join-row .text-input { flex: 1; min-width: 0; }
+        .join-row .btn { width: auto; padding-inline: 18px; }
+
+        /* --- LOBBY --- */
+        .lobby-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .lobby-header h2 { margin: 0; font-size: 1.48rem; color: var(--ink); }
+
+        .mode-tag {
+            background: var(--toy-red);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 2px solid var(--toy-red-dark);
+        }
+
+        .room-code-box {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--plastic);
+            border: 3px solid var(--plastic-dark);
+            border-radius: 14px;
+            padding: 10px 14px;
+            color: #fff;
+            margin-bottom: 12px;
+        }
+
+        .room-code-box.visible { display: flex; }
+
+        .room-code-value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.75rem;
+            letter-spacing: 0.16em;
+            color: #ffe28a;
+            line-height: 1.1;
+        }
+
+        .section-box {
+            background: #f0f5fb;
+            border: 2px solid #c7d8ea;
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--ink-soft);
+            margin-bottom: 8px;
+        }
+
+        .roster-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .roster-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 2px solid #cedced;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-weight: 700;
+        }
+
+        .roster-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            border: 2px solid rgba(20, 30, 45, 0.35);
+            flex-shrink: 0;
+        }
+
+        .badge {
+            font-size: 0.66rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 3px 7px;
+            border-radius: 999px;
+            background: #e1ecf7;
+            color: #1f4f87;
+        }
+
+        .badge.host { background: #fdf0cc; color: #8c5f08; }
+        .badge.bot { background: #dcf2e7; color: #1b6140; }
+
+        .color-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 2px 0;
+        }
+
+        .color-swatch {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            border: 3px solid rgba(30, 42, 56, 0.25);
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.12s ease;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+        }
+
+        .color-swatch.selected {
+            border-color: #1e2a38;
+            box-shadow: 0 0 0 3px #f5cb5c, 0 3px 0 #1e2a38;
+            transform: scale(1.1);
+        }
+
+        .color-swatch.taken::after {
+            content: '';
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #1e2a38;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .color-swatch.selected.taken::after { display: none; }
+
+        .config-locked { opacity: 0.78; pointer-events: none; }
+
+        .status-note {
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--ink-soft);
+            margin-top: 8px;
+        }
+
+        /* --- PANTALLA DE SELECCIÓN DE PERSONAJE SECRETO --- */
+        #pick-screen {
+            padding:
+                max(8px, env(safe-area-inset-top))
+                max(8px, env(safe-area-inset-right))
+                max(8px, env(safe-area-inset-bottom))
+                max(8px, env(safe-area-inset-left));
+            gap: 8px;
+        }
+
+        .pick-shell {
+            width: 100%;
+            height: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .pick-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--ivory);
+            border: 4px solid var(--plastic);
+            border-radius: 18px;
+            padding: 8px 12px;
+            box-shadow: 0 5px 0 var(--plastic-dark), 0 8px 18px rgba(18, 38, 61, 0.22);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .pick-title-wrap {
+            flex: 1;
+            min-width: 140px;
+            line-height: 1.15;
+        }
+
+        .pick-title {
+            margin: 0;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1.05rem, 3.2vw, 1.38rem);
+            color: var(--ink);
+        }
+
+        .pick-sub {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .pick-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            background: #e6eef7;
+            color: var(--ink);
+            border: 2px solid #9ab2cc;
+            white-space: nowrap;
+        }
+
+        .pick-status-pill.ready {
+            background: #dcf2e7;
+            color: #154f33;
+            border-color: #2f8a5e;
+        }
+
+        .pick-status-pill.waiting {
+            background: #fdf0cc;
+            color: #7c5206;
+            border-color: #d49217;
+        }
+
+        .pick-board-wrap {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            background: linear-gradient(180deg, var(--plastic-rim) 0%, var(--plastic) 14%, var(--plastic) 86%, var(--plastic-dark) 100%);
+            border: 4px solid var(--plastic-dark);
+            border-radius: 22px;
+            padding: 10px;
+            box-shadow:
+                inset 0 3px 0 rgba(255, 255, 255, 0.25),
+                0 8px 0 var(--plastic-dark),
+                0 16px 32px rgba(18, 38, 61, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+        }
+
+        .pick-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-auto-rows: minmax(76px, 1fr);
+            gap: 7px;
+        }
+
+        @media (min-aspect-ratio: 10/9), (min-width: 760px) {
+            .pick-grid {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-rows: repeat(4, minmax(0, 1fr));
+                gap: 9px;
+            }
+        }
+
+        .pick-card {
+            position: relative;
+            border: 3px solid #ffffff;
+            border-radius: 11px;
+            padding: 0;
+            background: var(--ivory);
+            box-shadow: 0 3px 0 rgba(16, 30, 48, 0.42);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.1s ease, border-color 0.12s ease, opacity 0.15s ease;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .pick-card:hover:not(:disabled) {
+            transform: translateY(-2px);
+            border-color: #f5cb5c;
+        }
+
+        .pick-card:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .pick-card.selected {
+            border-color: var(--toy-red);
+            box-shadow: 0 0 0 3.5px #f5cb5c, 0 5px 0 #8f1f17;
+            transform: translateY(-2px) scale(1.02);
+            z-index: 2;
+        }
+
+        .pick-card.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--toy-red);
+            color: #ffffff;
+            border: 2px solid #f5cb5c;
+            font-size: 0.78rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .pick-card.locked:not(.selected) {
+            opacity: 0.48;
+            filter: saturate(0.5);
+        }
+
+        .pick-card:disabled {
+            cursor: default;
+        }
+
+        .pick-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--ivory);
+            border: 4px solid var(--plastic);
+            border-radius: 18px;
+            padding: 8px 12px;
+            box-shadow: 0 5px 0 var(--plastic-dark), 0 8px 18px rgba(18, 38, 61, 0.24);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+        }
+
+        .pick-preview {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .pick-preview-frame {
+            width: 50px;
+            height: 50px;
+            border-radius: 11px;
+            border: 3px solid var(--plastic-dark);
+            background: var(--plastic-slot);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+        }
+
+        .pick-preview-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: none;
+        }
+
+        .pick-preview-frame.has-img img {
+            display: block;
+        }
+
+        .pick-preview-frame.has-img .pick-preview-q {
+            display: none;
+        }
+
+        .pick-preview-meta {
+            min-width: 0;
+            line-height: 1.15;
+        }
+
+        .pick-preview-label {
+            font-size: 0.66rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--plastic);
+        }
+
+        .pick-preview-name {
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pick-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .pick-actions .btn {
+            width: auto;
+            padding: 10px 16px;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 560px) {
+            .pick-header { padding: 6px 8px; gap: 6px; }
+            .pick-board-wrap { padding: 7px; }
+            .pick-bar { padding: 7px 9px; gap: 8px; }
+            .pick-preview-frame { width: 42px; height: 42px; }
+            .pick-actions { width: 100%; }
+            .pick-actions .btn { flex: 1; padding: 9px 10px; font-size: 0.88rem; }
+            .pick-status-pill { width: 100%; justify-content: center; font-size: 0.72rem; }
+        }
+
+        /* --- PANTALLA DE JUEGO (TABLERO DE PLÁSTICO) --- */
+        #game-screen {
+            padding:
+                max(8px, env(safe-area-inset-top))
+                max(8px, env(safe-area-inset-right))
+                max(8px, env(safe-area-inset-bottom))
+                max(8px, env(safe-area-inset-left));
+            gap: 8px;
+        }
+
+        .game-shell {
+            width: 100%;
+            height: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .top-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--ivory);
+            border: 4px solid var(--plastic);
+            border-radius: 18px;
+            padding: 6px 10px;
+            box-shadow: 0 5px 0 var(--plastic-dark), 0 8px 18px rgba(18, 38, 61, 0.22);
+            flex-shrink: 0;
+            flex-wrap: nowrap;
+        }
+
+        .secret-slot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #eef4fa;
+            border: 2.5px solid var(--plastic);
+            border-radius: 12px;
+            padding: 3px 8px 3px 4px;
+            min-width: 0;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+
+        .secret-thumb {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            border: 2px solid var(--plastic-dark);
+            object-fit: cover;
+            display: block;
+            background: var(--plastic-slot);
+        }
+
+        .secret-slot.hidden-face .secret-thumb {
+            visibility: hidden;
+        }
+
+        .secret-meta {
+            line-height: 1.15;
+            min-width: 0;
+        }
+
+        .secret-label {
+            font-size: 0.62rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--plastic);
+        }
+
+        .secret-name {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.92rem;
+            color: var(--ink);
+            white-space: nowrap;
+        }
+
+        .rival-pill {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.18;
+            text-align: center;
+        }
+
+        .rival-name {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--ink);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 100%;
+        }
+
+        .rival-count {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .rival-count.danger {
+            background: #fbe4e2;
+            color: #a82016;
+            border: 1.5px solid #cc362b;
+            border-radius: 999px;
+            padding: 1px 8px;
+            font-weight: 800;
+            display: inline-block;
+            margin-top: 2px;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .hud-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            min-width: 36px;
+            padding: 0 9px;
+            border-radius: 10px;
+            border: 2px solid #8ba3bd;
+            background: #ebf2fa;
+            color: var(--ink);
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 2px 0 #7b93ad;
+        }
+
+        .hud-icon-btn.guess-btn {
+            background: linear-gradient(180deg, #f0b637, #d49217);
+            border-color: var(--toy-yellow-dark);
+            color: #2b1d04;
+            box-shadow: 0 2px 0 var(--toy-yellow-dark);
+            padding: 0 11px;
+        }
+
+        .hud-icon-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Carcasa del tablero plástico */
+        .board-wrap {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            background: linear-gradient(180deg, var(--plastic-rim) 0%, var(--plastic) 14%, var(--plastic) 86%, var(--plastic-dark) 100%);
+            border: 4px solid var(--plastic-dark);
+            border-radius: 22px;
+            padding: 10px;
+            box-shadow:
+                inset 0 3px 0 rgba(255, 255, 255, 0.25),
+                0 8px 0 var(--plastic-dark),
+                0 16px 32px rgba(18, 38, 61, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            overflow: hidden;
+            transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .board-wrap.turn-locked {
+            background: linear-gradient(180deg, #98a6b5 0%, #7d8c9c 14%, #758494 86%, #566370 100%);
+            border-color: #4a5663;
+            box-shadow:
+                inset 0 3px 0 rgba(255, 255, 255, 0.18),
+                0 8px 0 #4a5663,
+                0 16px 32px rgba(18, 38, 61, 0.24);
+        }
+
+        .board-wrap.turn-locked .cards-grid {
+            filter: grayscale(0.55) brightness(0.94);
+            pointer-events: none;
+        }
+
+        .board-wrap.turn-locked .char-card {
+            cursor: not-allowed;
+        }
+
+        .board-wrap.turn-locked .reset-cards-btn {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        .board-subbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            color: #fffdf8;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0 2px;
+            flex-shrink: 0;
+            min-width: 0;
+        }
+
+        .turn-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 0 1 auto;
+            min-width: 0;
+        }
+
+        .turn-pill.my-turn {
+            background: #268058;
+            color: #ffffff;
+            border: 2px solid #fffdf8;
+        }
+
+        .turn-pill.rival-turn {
+            background: rgba(20, 30, 42, 0.5);
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .standing-label {
+            white-space: nowrap;
+            font-size: 0.74rem;
+            font-weight: 700;
+            opacity: 0.95;
+            flex-shrink: 0;
+        }
+
+        .subbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+
+        .reset-cards-btn {
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            background: rgba(0, 0, 0, 0.18);
+            color: #fffdf8;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .end-turn-btn {
+            border: 2px solid #155237;
+            background: linear-gradient(180deg, #319c6c, #20704c);
+            color: #ffffff;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-family: inherit;
+            font-size: 0.74rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #155237;
+            white-space: nowrap;
+            transition: transform 0.08s ease, filter 0.12s ease;
+        }
+
+        .end-turn-btn:hover:not(:disabled) {
+            filter: brightness(1.06);
+        }
+
+        .end-turn-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #155237;
+        }
+
+        .end-turn-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+            border-color: rgba(255, 255, 255, 0.35);
+            background: rgba(20, 30, 42, 0.4);
+        }
+
+        .cards-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-rows: repeat(6, minmax(0, 1fr));
+            gap: 7px;
+            perspective: 900px;
+        }
+
+        @media (min-aspect-ratio: 10/9), (min-width: 760px) {
+            .cards-grid {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-rows: repeat(4, minmax(0, 1fr));
+                gap: 9px;
+            }
+        }
+
+        /* Tarjeta abatible 3D de plástico */
+        .char-slot {
+            background: var(--plastic-slot);
+            border-radius: 11px;
+            padding: 3px;
+            box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.35);
+            display: flex;
+            align-items: stretch;
+            justify-content: stretch;
+            position: relative;
+            min-height: 0;
+            min-width: 0;
+        }
+
+        .char-card {
+            flex: 1;
+            border: none;
+            padding: 0;
+            margin: 0;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            transform-origin: center bottom;
+            transition: transform 0.28s cubic-bezier(0.35, 0.1, 0.25, 1);
+            border-radius: 9px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        .char-card.flipped {
+            transform: rotateX(-76deg) translateY(3px);
+            opacity: 0.65;
+        }
+
+        .card-front {
+            position: absolute;
+            inset: 0;
+            background: var(--ivory);
+            border: 2.5px solid #ffffff;
+            border-radius: 9px;
+            box-shadow: 0 3px 0 rgba(16, 30, 48, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            backface-visibility: hidden;
+        }
+
+        .card-img-wrap {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+            background: #dce7f2;
+        }
+
+        .card-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+            display: block;
+            pointer-events: none;
+        }
+
+        .card-name {
+            flex-shrink: 0;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(0.62rem, 1.8vw, 0.84rem);
+            color: var(--ink);
+            text-align: center;
+            padding: 2px 3px 3px;
+            background: #fffdf8;
+            border-top: 2px solid #e2eaf3;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .slot-mark {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.4rem;
+            color: rgba(255, 255, 255, 0.22);
+            pointer-events: none;
+        }
+
+        @media (max-width: 560px) {
+            .top-bar { padding: 5px 7px; gap: 6px; }
+            .secret-thumb { width: 34px; height: 34px; }
+            .secret-name { font-size: 0.78rem; }
+            .secret-label { display: none; }
+            .hud-icon-btn { height: 32px; min-width: 32px; font-size: 0.78rem; padding: 0 7px; }
+            .board-wrap { padding: 7px; }
+            .board-subbar { gap: 4px; font-size: 0.66rem; }
+            .turn-pill { font-size: 0.62rem; padding: 3px 6px; }
+            .standing-label { font-size: 0.62rem; }
+            .subbar-actions { gap: 4px; }
+            .reset-cards-btn { font-size: 0.62rem; padding: 3px 6px; }
+            .end-turn-btn { font-size: 0.62rem; padding: 3px 7px; box-shadow: 0 2px 0 #155237; }
+        }
+
+        /* --- BURBUJA DE CHAT LATERAL (Estilo Batalla Naval) --- */
+        #chat-fab {
+            position: fixed;
+            bottom: max(18px, env(safe-area-inset-bottom));
+            right: max(16px, env(safe-area-inset-right));
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: 4px solid #fffdf8;
+            background: linear-gradient(180deg, #df483b 0%, #bd2d21 100%);
+            color: #ffffff;
+            font-size: 1.55rem;
+            box-shadow: 0 5px 0 var(--toy-red-dark), 0 10px 22px rgba(18, 38, 61, 0.35);
+            cursor: pointer;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #chat-fab.visible { display: flex; }
+
+        .chat-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            min-width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: #f5cb5c;
+            color: #1e2a38;
+            border: 2px solid #1e2a38;
+            font-size: 0.7rem;
+            font-weight: 800;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 5px;
+        }
+
+        .chat-badge.visible { display: flex; }
+
+        #chat-drawer {
+            position: fixed;
+            right: max(12px, env(safe-area-inset-right));
+            bottom: max(84px, calc(env(safe-area-inset-bottom) + 74px));
+            width: min(340px, calc(100vw - 24px));
+            max-height: min(520px, calc(100dvh - 110px));
+            background: var(--ivory);
+            border: 4px solid var(--plastic);
+            border-radius: 20px;
+            box-shadow: 0 8px 0 var(--plastic-dark), 0 18px 36px rgba(18, 38, 61, 0.42);
+            z-index: 70;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #chat-drawer.open { display: flex; }
+
+        .chat-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            background: var(--plastic);
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.98rem;
+        }
+
+        .chat-close {
+            border: none;
+            background: rgba(255, 255, 255, 0.22);
+            color: #fff;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .chat-log {
+            flex: 1;
+            min-height: 110px;
+            max-height: 190px;
+            overflow-y: auto;
+            padding: 8px 10px;
+            background: #eef4fa;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            touch-action: pan-y;
+        }
+
+        .chat-msg {
+            background: #ffffff;
+            border: 2px solid #cbd9e8;
+            border-radius: 11px;
+            padding: 6px 9px;
+            font-size: 0.8rem;
+            line-height: 1.3;
+            max-width: 92%;
+            align-self: flex-start;
+        }
+
+        .chat-msg.me {
+            background: #e1effd;
+            border-color: #7ea8d6;
+            align-self: flex-end;
+        }
+
+        .chat-msg.ans-yes {
+            background: #dcf2e7;
+            border-color: #4aa376;
+        }
+
+        .chat-msg.ans-no {
+            background: #fbe4e2;
+            border-color: #d66a62;
+        }
+
+        .chat-msg-sender {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: var(--ink-soft);
+            margin-bottom: 1px;
+        }
+
+        .quick-replies {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+            padding: 7px 10px;
+            border-top: 2px solid #d5e2f0;
+            background: #fffdf8;
+        }
+
+        .qr-btn {
+            border: 2px solid #8ba3bd;
+            border-radius: 9px;
+            padding: 6px 4px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            background: #ebf2fa;
+            color: var(--ink);
+        }
+
+        .qr-btn.yes { background: #dcf2e7; border-color: #2f8a5e; color: #154f33; }
+        .qr-btn.no { background: #fbe4e2; border-color: #c24238; color: #7a1c15; }
+
+        .quick-questions {
+            padding: 6px 10px 8px;
+            border-top: 2px solid #e3ebf5;
+            background: #f6f9fd;
+            max-height: 126px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            touch-action: pan-y;
+        }
+
+        .qq-chip {
+            border: 1.5px solid #a6bed6;
+            background: #ffffff;
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 4px 8px;
+            font-family: inherit;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .qq-chip:hover { border-color: var(--plastic); background: #ebf3fc; }
+
+        .chat-form {
+            display: flex;
+            gap: 6px;
+            padding: 7px 10px;
+            border-top: 2px solid #d5e2f0;
+            background: #fffdf8;
+        }
+
+        .chat-form input {
+            flex: 1;
+            min-width: 0;
+            border: 2px solid #9ab2cc;
+            border-radius: 9px;
+            padding: 7px 9px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .chat-form button {
+            border: 2px solid var(--plastic-dark);
+            background: var(--plastic);
+            color: #fff;
+            border-radius: 9px;
+            padding: 0 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* --- MODALES --- */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(18, 34, 54, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 100;
+            overflow-y: auto;
+            touch-action: pan-y;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .rules-list {
+            margin: 12px 0 18px;
+            padding-left: 18px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .rules-list li { margin-bottom: 6px; }
+
+        .guess-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+            gap: 8px;
+            max-height: 52dvh;
+            overflow-y: auto;
+            margin: 10px 0 14px;
+            padding: 4px;
+            touch-action: pan-y;
+        }
+
+        .guess-card {
+            border: 2.5px solid #b5c7da;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .guess-card:hover { border-color: var(--toy-red); }
+
+        .guess-card img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            display: block;
+        }
+
+        .guess-card span {
+            display: block;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.72rem;
+            padding: 3px;
+            color: var(--ink);
+        }
+
+        .reveal-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 14px 0 16px;
+        }
+
+        .reveal-card {
+            background: #eef4fa;
+            border: 3px solid var(--plastic);
+            border-radius: 14px;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .reveal-card img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            display: block;
+        }
+
+        .reveal-card .rc-role {
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+            padding-top: 5px;
+        }
+
+        .reveal-card .rc-name {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            color: var(--ink);
+            padding-bottom: 6px;
+        }
+
+        .mirror-badge {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: #fdf0cc;
+            border: 2px solid #d49217;
+            color: #7c5206;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin: 0 auto 8px;
+        }
+
+        .mirror-badge.visible {
+            display: inline-flex;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin: 10px 0 12px;
+        }
+
+        .stat-tile {
+            background: #f0f5fb;
+            border: 2px solid #c7d8ea;
+            border-radius: 11px;
+            padding: 7px 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.66rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--ink-soft);
+        }
+
+        .stat-value {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.02rem;
+            color: var(--ink);
+            margin-top: 2px;
+        }
+
+        .stats-chat-note {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            margin: -4px 0 12px;
+            min-height: 0;
+        }
+
+        .toast-msg {
+            position: fixed;
+            top: max(68px, calc(env(safe-area-inset-top) + 60px));
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: #1e2a38;
+            color: #ffffff;
+            border: 3px solid #f5cb5c;
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 200;
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        .toast-msg.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 1. PANTALLA PREVIA DE NOMBRE -->
+    <section id="name-screen" class="screen scrollable-screen active">
+        <div class="toy-panel">
+            <div class="brand-wrap">
+                <div class="brand-badge">🕵️</div>
+                <h1 class="brand-title">¿Quién Soy?</h1>
+                <p class="brand-sub">Descubre el personaje secreto antes que tu rival</p>
+            </div>
+
+            <form id="name-form" novalidate>
+                <label class="field-label" for="nick-input">Tu nombre o apodo</label>
+                <input id="nick-input" class="text-input" type="text" maxlength="16" autocomplete="nickname"
+                    placeholder="Ej: Camila, Mateo...">
+                <div id="name-error" class="inline-error" role="alert"></div>
+
+                <div class="btn-stack">
+                    <button type="submit" class="btn red">Continuar</button>
+                    <a href="../../index.html" class="btn secondary">← Volver al Arcade</a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- 2. MENÚ PRINCIPAL -->
+    <section id="menu-screen" class="screen scrollable-screen">
+        <div class="toy-panel">
+            <div class="brand-wrap">
+                <div class="brand-badge">🕵️</div>
+                <h1 class="brand-title">¿Quién Soy?</h1>
+                <p class="brand-sub">24 personajes cartoon • Baja tarjetas manualmente</p>
+            </div>
+
+            <div class="profile-bar">
+                <span>👤 <span id="menu-nick">Jugador</span></span>
+                <button id="btn-change-nick" type="button" class="btn secondary small">Cambiar</button>
+            </div>
+
+            <div class="btn-stack">
+                <button id="btn-mode-bot" type="button" class="btn red">🤖 Jugar vs Bot IA</button>
+                <button id="btn-host-online" type="button" class="btn">🌐 Crear Sala Online (Host)</button>
+            </div>
+
+            <div class="divider">o únete con código</div>
+
+            <div class="join-row">
+                <input id="join-code-input" class="text-input code-input" type="text" maxlength="4"
+                    placeholder="ABCD" aria-label="Código de sala">
+                <button id="btn-join-online" type="button" class="btn green">Unirse</button>
+            </div>
+            <div id="menu-error" class="inline-error" role="alert"></div>
+
+            <div class="btn-row">
+                <button id="btn-open-rules-menu" type="button" class="btn secondary">📖 Reglas</button>
+                <a href="../../index.html" class="btn secondary">← Arcade</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. LOBBY -->
+    <section id="lobby-screen" class="screen scrollable-screen">
+        <div class="toy-panel wide">
+            <div class="lobby-header">
+                <h2 id="lobby-title">Preparar Tablero</h2>
+                <span id="lobby-mode-tag" class="mode-tag">Online</span>
+            </div>
+
+            <div id="room-code-box" class="room-code-box">
+                <div>
+                    <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">Código de Sala</div>
+                    <div id="room-code-display" class="room-code-value">----</div>
+                </div>
+                <button id="btn-copy-code" type="button" class="btn yellow small">📋 Copiar</button>
+            </div>
+
+            <div class="section-box">
+                <div class="section-title">
+                    <span>Jugadores (<span id="roster-count">1</span>/2)</span>
+                </div>
+                <div id="roster-list" class="roster-list"></div>
+            </div>
+
+            <!-- Selector de color de tablero plástico (siempre accesible) -->
+            <div class="section-box">
+                <div class="section-title">
+                    <span>Color de tu tablero</span>
+                    <span id="my-color-label" style="color:var(--ink);">Azul Clásico</span>
+                </div>
+                <div id="color-palette" class="color-palette"></div>
+            </div>
+
+            <!-- Set de personajes -->
+            <div id="host-config-box" class="section-box">
+                <div class="section-title">
+                    <span>Set de personajes</span>
+                    <span id="config-lock-label"></span>
+                </div>
+                <select id="set-select" class="select-input" aria-label="Set de personajes"></select>
+                <div id="set-desc" style="font-size:0.76rem;color:var(--ink-soft);margin-top:6px;"></div>
+            </div>
+
+            <div class="btn-stack">
+                <button id="btn-start-game" type="button" class="btn green">Iniciar Partida</button>
+                <button id="btn-leave-lobby" type="button" class="btn secondary">← Salir al Menú</button>
+            </div>
+            <div id="lobby-status" class="status-note"></div>
+        </div>
+    </section>
+
+    <!-- 4. PANTALLA DE SELECCIÓN DE PERSONAJE SECRETO -->
+    <section id="pick-screen" class="screen">
+        <div class="pick-shell">
+            <header class="pick-header">
+                <button id="btn-exit-pick" type="button" class="hud-icon-btn" aria-label="Salir">← Salir</button>
+                <div class="pick-title-wrap">
+                    <h2 class="pick-title">🕵️ Elige quién quieres ser</h2>
+                    <div class="pick-sub">Tu rival tendrá que adivinarlo (¡incluso pueden elegir el mismo!)</div>
+                </div>
+                <div id="pick-rival-status" class="pick-status-pill">Esperando elección...</div>
+            </header>
+
+            <main class="pick-board-wrap">
+                <div id="pick-grid" class="pick-grid"></div>
+            </main>
+
+            <footer class="pick-bar">
+                <div class="pick-preview">
+                    <div id="pick-preview-frame" class="pick-preview-frame">
+                        <span class="pick-preview-q">?</span>
+                        <img id="pick-preview-img" src="" alt="Personaje seleccionado">
+                    </div>
+                    <div class="pick-preview-meta">
+                        <div class="pick-preview-label">Tu personaje secreto</div>
+                        <div id="pick-preview-name" class="pick-preview-name">Toca una tarjeta</div>
+                    </div>
+                </div>
+                <div class="pick-actions">
+                    <button id="btn-pick-random" type="button" class="btn yellow">🎲 Al azar</button>
+                    <button id="btn-pick-ready" type="button" class="btn green" disabled>✅ ¡Listo!</button>
+                </div>
+            </footer>
+        </div>
+    </section>
+
+    <!-- 5. PANTALLA DE JUEGO -->
+    <section id="game-screen" class="screen">
+        <div class="game-shell">
+            <header class="top-bar">
+                <button id="btn-exit-game" type="button" class="hud-icon-btn" aria-label="Salir">←</button>
+
+                <div id="secret-slot" class="secret-slot" title="Toca para ocultar o mostrar tu personaje secreto">
+                    <img id="secret-img" class="secret-thumb" src="" alt="Tu personaje">
+                    <div class="secret-meta">
+                        <div class="secret-label">Tú eres</div>
+                        <div id="secret-name" class="secret-name">—</div>
+                    </div>
+                </div>
+
+                <div class="rival-pill">
+                    <div id="rival-name" class="rival-name">Rival</div>
+                    <div id="rival-count" class="rival-count">24/24 en pie</div>
+                </div>
+
+                <div class="top-actions">
+                    <button id="btn-open-guess" type="button" class="hud-icon-btn guess-btn">🎯 Adivinar</button>
+                    <button id="btn-rules-game" type="button" class="hud-icon-btn" aria-label="Reglas">?</button>
+                    <button id="btn-mute-game" type="button" class="hud-icon-btn" aria-label="Sonido">🔊</button>
+                </div>
+            </header>
+
+            <main id="board-wrap" class="board-wrap">
+                <div class="board-subbar">
+                    <span id="turn-pill" class="turn-pill my-turn">🟢 Tu turno · R1</span>
+                    <span id="standing-label" class="standing-label">24/24 en pie</span>
+                    <div class="subbar-actions">
+                        <button id="btn-reset-cards" type="button" class="reset-cards-btn" title="Levantar todas las tarjetas">↺ Subir</button>
+                        <button id="btn-end-turn" type="button" class="end-turn-btn">✅ Terminar turno</button>
+                    </div>
+                </div>
+                <div id="cards-grid" class="cards-grid"></div>
+            </main>
+        </div>
+    </section>
+
+    <!-- BURBUJA DE CHAT LATERAL (Estilo Batalla Naval) -->
+    <button id="chat-fab" type="button" aria-label="Abrir preguntas y chat">
+        💬
+        <span id="chat-badge" class="chat-badge">0</span>
+    </button>
+
+    <aside id="chat-drawer" aria-label="Preguntas y respuestas">
+        <div class="chat-head">
+            <span>💬 Preguntas y Chat</span>
+            <button id="chat-close" type="button" class="chat-close" aria-label="Cerrar">×</button>
+        </div>
+        <div id="chat-log" class="chat-log"></div>
+        <div class="quick-replies">
+            <button type="button" class="qr-btn yes" data-reply="Sí ✅">Sí ✅</button>
+            <button type="button" class="qr-btn no" data-reply="No ❌">No ❌</button>
+            <button type="button" class="qr-btn" data-reply="No aplica 🤷">No aplica</button>
+        </div>
+        <div id="quick-questions" class="quick-questions"></div>
+        <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" maxlength="120" placeholder="Escribe pregunta o mensaje...">
+            <button type="submit">➤</button>
+        </form>
+    </aside>
+
+    <!-- MODAL DE REGLAS -->
+    <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="toy-panel">
+            <h2 style="margin:0;color:var(--ink);">📖 Reglas de ¿Quién Soy?</h2>
+            <ul class="rules-list">
+                <li><strong>Objetivo:</strong> adivinar el personaje secreto de tu rival antes de que adivine el tuyo.</li>
+                <li><strong>Turnos alternados:</strong> en tu turno haz una pregunta, baja tus tarjetas manualmente y pulsa <strong>✅ Terminar turno</strong> — o arriesga con <strong>🎯 Adivinar</strong>.</li>
+                <li><strong>Espera visual:</strong> cuando no es tu turno, tu tablero se vuelve gris y queda bloqueado, pero el chat <strong>💬</strong> sigue activo para responder <strong>Sí / No</strong>.</li>
+                <li><strong>Tensión final:</strong> cuando al rival le queden <strong>3 o menos</strong> personajes en pie, verás un aviso en su contador para que decidas si arriesgarte.</li>
+                <li><strong>Vs Bot IA:</strong> puedes hacer una pregunta rápida por turno; luego baja tus tarjetas y pulsa <strong>✅ Terminar turno</strong>.</li>
+            </ul>
+            <button id="btn-close-rules" type="button" class="btn">Entendido</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE ADIVINAR -->
+    <div id="guess-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="toy-panel wide">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <h2 style="margin:0;color:var(--ink);">🎯 Elige tu sospechoso</h2>
+                <button id="btn-toggle-guess-all" type="button" class="btn secondary small">Ver los 24</button>
+            </div>
+            <p style="margin:6px 0 0;font-size:0.84rem;color:var(--ink-soft);">Si aciertas ganas al instante; si fallas gana el rival.</p>
+            <div id="guess-grid" class="guess-grid"></div>
+            <button id="btn-cancel-guess" type="button" class="btn secondary">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE FIN DE PARTIDA -->
+    <div id="victory-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="toy-panel" style="text-align:center;">
+            <div id="victory-icon" style="font-size:2.6rem;margin-bottom:4px;">🏆</div>
+            <h2 id="victory-title" style="margin:0;color:var(--ink);">¡Ganaste!</h2>
+            <p id="victory-sub" style="margin:6px 0 0;color:var(--ink-soft);font-weight:600;"></p>
+            <div class="reveal-pair">
+                <div class="reveal-card">
+                    <div class="rc-role">Tu secreto</div>
+                    <img id="reveal-my-img" src="" alt="Tu secreto">
+                    <div id="reveal-my-name" class="rc-name">—</div>
+                </div>
+                <div class="reveal-card">
+                    <div class="rc-role">Secreto rival</div>
+                    <img id="reveal-rival-img" src="" alt="Secreto rival">
+                    <div id="reveal-rival-name" class="rc-name">—</div>
+                </div>
+            </div>
+            <div id="victory-mirror-badge" class="mirror-badge">🪞 ¡Ambos eligieron el mismo personaje!</div>
+            <div id="victory-stats" class="stats-grid">
+                <div class="stat-tile">
+                    <div class="stat-label">Rondas</div>
+                    <div id="stat-rounds" class="stat-value">1</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-label">Duración</div>
+                    <div id="stat-duration" class="stat-value">0s</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-label">Tus bajadas</div>
+                    <div id="stat-my-flipped" class="stat-value">0/24</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="stat-label">Bajadas rival</div>
+                    <div id="stat-rival-flipped" class="stat-value">0/24</div>
+                </div>
+            </div>
+            <div id="stat-chat-note" class="stats-chat-note"></div>
+            <div class="btn-stack">
+                <button id="btn-rematch" type="button" class="btn green">🔄 Revancha</button>
+                <button id="btn-back-lobby" type="button" class="btn yellow">Volver al Lobby</button>
+                <button id="btn-victory-menu" type="button" class="btn secondary">Menú Principal</button>
+            </div>
+            <div id="victory-wait-note" class="status-note"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================================
+            // 1. CONSTANTES, COLORES DE PLÁSTICO Y PREGUNTAS EQUILIBRADAS
+            // =========================================================================
+            const GAME_ID = 'QUIENSOY';
+            const STORAGE_NICK_KEY = 'arcade_quiensoy_nick';
+            const STORAGE_COLOR_KEY = 'arcade_quiensoy_color';
+
+            const BOARD_COLORS = [
+                { id: 'blue',     name: 'Azul Clásico', hex: '#2460a8', dark: '#153e70', slot: '#1a4b87', rim: '#4b84c9' },
+                { id: 'red',      name: 'Rojo Clásico', hex: '#cc362b', dark: '#8f1f17', slot: '#a3241b', rim: '#e46459' },
+                { id: 'mustard',  name: 'Mostaza',      hex: '#c98e1a', dark: '#8a5e09', slot: '#a3710e', rim: '#e6b74c' },
+                { id: 'mint',     name: 'Verde Menta',  hex: '#268058', dark: '#155237', slot: '#1c6645', rim: '#4ead82' },
+                { id: 'lavender', name: 'Lavanda',      hex: '#74489e', dark: '#4c2a6e', slot: '#5d3682', rim: '#9c71c4' }
+            ];
+
+            const TRAIT_QUESTIONS = [
+                { id: 'q_male',     label: '¿Es hombre?',             test: c => c.gender === 'male' },
+                { id: 'q_female',   label: '¿Es mujer?',              test: c => c.gender === 'female' },
+                { id: 'q_black',    label: '¿Pelo negro?',            test: c => c.hairColor === 'black' },
+                { id: 'q_brown',    label: '¿Pelo castaño?',          test: c => c.hairColor === 'brown' },
+                { id: 'q_blonde',   label: '¿Es rubio/a?',            test: c => c.hairColor === 'blonde' },
+                { id: 'q_redhair',  label: '¿Es pelirrojo/a?',        test: c => c.hairColor === 'red' },
+                { id: 'q_gray',     label: '¿Pelo canoso?',           test: c => c.hairColor === 'gray' },
+                { id: 'q_bald',     label: '¿Es calvo?',              test: c => c.hairColor === 'bald' },
+                { id: 'q_long',     label: '¿Pelo largo?',            test: c => c.hairLength === 'long' },
+                { id: 'q_short',    label: '¿Pelo corto?',            test: c => c.hairLength === 'short' },
+                { id: 'q_glasses',  label: '¿Usa lentes?',            test: c => c.glasses === true },
+                { id: 'q_hat',      label: '¿Lleva sombrero/gorra?',  test: c => c.hat === true },
+                { id: 'q_fhair',    label: '¿Tiene barba o bigote?',  test: c => c.facialHair !== 'none' },
+                { id: 'q_beard',    label: '¿Tiene barba?',           test: c => c.facialHair === 'beard' },
+                { id: 'q_mustache', label: '¿Tiene bigote?',          test: c => c.facialHair === 'mustache' },
+                { id: 'q_earrings', label: '¿Usa aretes?',            test: c => c.earrings === true },
+                { id: 'q_freckles', label: '¿Tiene pecas?',           test: c => c.freckles === true },
+                { id: 'q_teeth',    label: '¿Sonrisa con dientes?',   test: c => c.teethSmile === true },
+                { id: 'q_s_red',    label: '¿Ropa roja?',             test: c => c.shirtColor === 'red' },
+                { id: 'q_s_blue',   label: '¿Ropa azul?',             test: c => c.shirtColor === 'blue' },
+                { id: 'q_s_green',  label: '¿Ropa verde?',            test: c => c.shirtColor === 'green' },
+                { id: 'q_s_yellow', label: '¿Ropa amarilla?',         test: c => c.shirtColor === 'yellow' }
+            ];
+
+            const AVAILABLE_SETS = Array.isArray(window.QUIEN_SOY_SETS) ? window.QUIEN_SOY_SETS : [];
+
+            // =========================================================================
+            // 2. ESTADO GLOBAL
+            // =========================================================================
+            let currentScreen = 'name-screen';
+            let currentMode = 'bot'; // 'bot' | 'online'
+            let myId = 'local-0';
+            let myNick = '';
+            let myColor = BOARD_COLORS[0].hex;
+            let isHost = true;
+            let peer = null;
+            let conn = null;
+            let clientConns = {};
+            let roomCode = '';
+            let lobbyRoster = [];
+            let selectedSetId = AVAILABLE_SETS[0] ? AVAILABLE_SETS[0].id : 'set1';
+
+            let activeSet = AVAILABLE_SETS[0] || null;
+            let mySecret = null;
+            let rivalSecret = null; // En online solo se revela al terminar
+            let rivalNick = 'Rival';
+            let flippedIds = new Set();
+            let gameFinished = false;
+            let guessShowAll = false;
+            let secretHidden = false;
+
+            // Selección previa de personaje secreto
+            let selectedPickId = null;
+            let iAmReadyToPlay = false;
+            let hostPickedId = null;
+            let clientPickedId = null;
+            let rivalReadyToPlay = false;
+
+            // Sistema de turnos y estadísticas
+            let currentTurnId = null;
+            let turnCount = 1;
+            let matchStartTime = 0;
+            let rivalStandingCount = 24;
+            let rivalDangerNotified = false;
+            let myQuestionsCount = 0;
+            let rivalQuestionsCount = 0;
+            let askedThisTurn = false;
+
+            // Chat / preguntas
+            let chatOpen = false;
+            let unreadCount = 0;
+
+            // Bot IA
+            let botCandidates = [];
+            let botAskedIds = new Set();
+            let botPendingQuestion = null; // { id, label, test }
+
+            try {
+                const savedNick = localStorage.getItem(STORAGE_NICK_KEY);
+                const savedColor = localStorage.getItem(STORAGE_COLOR_KEY);
+                if (savedColor && BOARD_COLORS.some(c => c.hex === savedColor)) {
+                    myColor = savedColor;
+                }
+                if (savedNick) {
+                    document.getElementById('nick-input').value = savedNick;
+                }
+            } catch (e) { }
+
+            if (window.ArcadeAudio && typeof ArcadeAudio.bindUI === 'function') {
+                ArcadeAudio.bindUI({ theme: 'soft' });
+            }
+
+            // Anti-zoom iOS Safari
+            document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+            let lastTouchEndAt = 0;
+            document.addEventListener('touchend', (e) => {
+                const tag = e.target && e.target.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+                const now = Date.now();
+                if (now - lastTouchEndAt <= 300) e.preventDefault();
+                lastTouchEndAt = now;
+            }, { passive: false });
+
+            // =========================================================================
+            // 3. UTILIDADES
+            // =========================================================================
+            function playSound(name, ...args) {
+                if (window.ArcadeAudio && typeof ArcadeAudio[name] === 'function') {
+                    ArcadeAudio[name](...args);
+                }
+            }
+
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.add('visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove('visible'), 2800);
+            }
+
+            function getColorInfo(hex) {
+                return BOARD_COLORS.find(c => c.hex.toLowerCase() === String(hex || '').toLowerCase()) || BOARD_COLORS[0];
+            }
+
+            function applyBoardTheme(hex) {
+                const info = getColorInfo(hex);
+                const root = document.documentElement.style;
+                root.setProperty('--plastic', info.hex);
+                root.setProperty('--plastic-dark', info.dark);
+                root.setProperty('--plastic-slot', info.slot);
+                root.setProperty('--plastic-rim', info.rim);
+            }
+
+            function getSetById(id) {
+                return AVAILABLE_SETS.find(s => s.id === id) || AVAILABLE_SETS[0] || null;
+            }
+
+            function charImgSrc(setObj, ch) {
+                return (setObj.folder || '') + ch.image;
+            }
+
+            function showScreen(id) {
+                document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+                const target = document.getElementById(id);
+                if (target) target.classList.add('active');
+                currentScreen = id;
+
+                const inGame = id === 'game-screen';
+                document.getElementById('chat-fab').classList.toggle('visible', inGame);
+                if (!inGame) {
+                    chatOpen = false;
+                    document.getElementById('chat-drawer').classList.remove('open');
+                }
+            }
+
+            function updateMuteButton() {
+                const muted = window.ArcadeAudio ? ArcadeAudio.isMuted() : false;
+                document.getElementById('btn-mute-game').textContent = muted ? '🔇' : '🔊';
+            }
+
+            // =========================================================================
+            // 4. NOMBRE, MENÚ Y LOBBY
+            // =========================================================================
+            document.getElementById('name-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('nick-input');
+                const err = document.getElementById('name-error');
+                const clean = input.value.trim();
+                if (!clean) {
+                    err.textContent = 'Escribe tu nombre o apodo para continuar.';
+                    input.focus();
+                    playSound('error');
+                    return;
+                }
+                err.textContent = '';
+                myNick = clean.slice(0, 16);
+                try { localStorage.setItem(STORAGE_NICK_KEY, myNick); } catch (ex) { }
+                document.getElementById('menu-nick').textContent = myNick;
+                showScreen('menu-screen');
+            });
+
+            document.getElementById('btn-change-nick').addEventListener('click', () => {
+                document.getElementById('nick-input').value = myNick;
+                document.getElementById('name-error').textContent = '';
+                showScreen('name-screen');
+                document.getElementById('nick-input').focus();
+            });
+
+            document.getElementById('btn-mode-bot').addEventListener('click', () => {
+                closeP2P();
+                currentMode = 'bot';
+                isHost = true;
+                myId = 'local-0';
+                const botColor = BOARD_COLORS.find(c => c.hex !== myColor)?.hex || BOARD_COLORS[1].hex;
+                lobbyRoster = [
+                    { id: 'local-0', nick: myNick, color: myColor, isHost: true, isBot: false },
+                    { id: 'bot-1', nick: 'Detective IA', color: botColor, isHost: false, isBot: true }
+                ];
+                document.getElementById('menu-error').textContent = '';
+                openLobby();
+            });
+
+            document.getElementById('btn-host-online').addEventListener('click', () => {
+                if (!window.ArcadeP2P) {
+                    document.getElementById('menu-error').textContent = 'Módulo P2P no disponible.';
+                    return;
+                }
+                closeP2P();
+                currentMode = 'online';
+                isHost = true;
+                roomCode = '';
+                document.getElementById('menu-error').textContent = '';
+                document.getElementById('lobby-status').textContent = 'Creando sala online...';
+                lobbyRoster = [{ id: 'host', nick: myNick, color: myColor, isHost: true, isBot: false }];
+                openLobby();
+
+                ArcadeP2P.createHost({
+                    game: GAME_ID,
+                    peer,
+                    onPeerCreated: (p) => { peer = p; },
+                    onOpen: (code) => {
+                        isHost = true;
+                        roomCode = code;
+                        myId = code;
+                        lobbyRoster = [{ id: myId, nick: myNick, color: myColor, isHost: true, isBot: false }];
+                        document.getElementById('room-code-display').textContent = code;
+                        document.getElementById('lobby-status').textContent = 'Comparte el código con tu rival.';
+                        renderLobby();
+                    },
+                    onConnection: (c) => { clientConns[c.peer] = c; },
+                    onData: (data, c) => handleHostData(c.peer, data, c),
+                    onClose: (c) => handleClientDisconnect(c.peer),
+                    onError: (err, userMsg) => {
+                        showToast('Error P2P: ' + userMsg);
+                        document.getElementById('lobby-status').textContent = 'Error P2P: ' + userMsg;
+                    }
+                });
+            });
+
+            document.getElementById('btn-join-online').addEventListener('click', attemptJoinRoom);
+            document.getElementById('join-code-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    attemptJoinRoom();
+                }
+            });
+
+            function attemptJoinRoom() {
+                const input = document.getElementById('join-code-input');
+                const err = document.getElementById('menu-error');
+                const code = input.value.trim().toUpperCase();
+                if (code.length < 4) {
+                    err.textContent = 'Ingresa el código de 4 letras de la sala.';
+                    input.focus();
+                    playSound('error');
+                    return;
+                }
+                err.textContent = '';
+                closeP2P();
+                currentMode = 'online';
+                isHost = false;
+                roomCode = code;
+                lobbyRoster = [];
+                document.getElementById('lobby-status').textContent = `Conectando a la sala ${code}...`;
+                openLobby();
+
+                ArcadeP2P.joinRoom(code, {
+                    game: GAME_ID,
+                    peer,
+                    onPeerCreated: (p, c) => { peer = p; if (c) conn = c; },
+                    onOpen: (c, assignedId) => {
+                        conn = c;
+                        myId = assignedId;
+                        document.getElementById('room-code-display').textContent = code;
+                        document.getElementById('lobby-status').textContent = '¡Conectado! Esperando al anfitrión...';
+                        c.send({ type: 'JOIN', nick: myNick, color: myColor });
+                    },
+                    onData: (data) => handleClientData(data),
+                    onClose: () => {
+                        showToast('El anfitrión cerró la sala.');
+                        closeP2P();
+                        showScreen('menu-screen');
+                    },
+                    onError: (errObj, userMsg) => {
+                        closeP2P();
+                        showScreen('menu-screen');
+                        document.getElementById('menu-error').textContent = 'No se pudo conectar: ' + userMsg;
+                        playSound('error');
+                    }
+                });
+            }
+
+            function populateSetSelect() {
+                const sel = document.getElementById('set-select');
+                sel.innerHTML = '';
+                AVAILABLE_SETS.forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = `${s.name} (${s.characters.length} personajes)`;
+                    sel.appendChild(opt);
+                });
+                sel.value = selectedSetId;
+            }
+
+            function openLobby() {
+                populateSetSelect();
+                showScreen('lobby-screen');
+                renderLobby();
+            }
+
+            function renderLobby() {
+                const isOnline = currentMode === 'online';
+                document.getElementById('lobby-title').textContent = isOnline
+                    ? (isHost ? 'Sala Online (Anfitrión)' : 'Sala Online (Invitado)')
+                    : 'Partida vs Bot IA';
+                document.getElementById('lobby-mode-tag').textContent = isOnline ? 'Online P2P' : 'Vs IA';
+                document.getElementById('room-code-box').classList.toggle('visible', isOnline);
+                if (isOnline) document.getElementById('room-code-display').textContent = roomCode || '----';
+
+                document.getElementById('roster-count').textContent = String(lobbyRoster.length);
+                const rosterEl = document.getElementById('roster-list');
+                rosterEl.innerHTML = '';
+                lobbyRoster.forEach(p => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-item';
+                    row.innerHTML = `
+                        <span class="roster-dot" style="background:${p.color};"></span>
+                        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.nick)}</span>
+                        ${p.id === myId ? '<span class="badge">Tú</span>' : ''}
+                        ${p.isHost && isOnline ? '<span class="badge host">Host</span>' : ''}
+                        ${p.isBot ? '<span class="badge bot">Bot</span>' : ''}
+                    `;
+                    rosterEl.appendChild(row);
+                });
+
+                const paletteEl = document.getElementById('color-palette');
+                paletteEl.innerHTML = '';
+                const otherColors = new Map();
+                lobbyRoster.forEach(p => { if (p.id !== myId) otherColors.set(p.color.toLowerCase(), p.nick); });
+                BOARD_COLORS.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'color-swatch';
+                    btn.style.backgroundColor = c.hex;
+                    if (myColor.toLowerCase() === c.hex.toLowerCase()) btn.classList.add('selected');
+                    const takenBy = otherColors.get(c.hex.toLowerCase());
+                    if (takenBy) {
+                        btn.classList.add('taken');
+                        btn.title = `${c.name} (usado por ${takenBy})`;
+                    } else {
+                        btn.title = c.name;
+                    }
+                    btn.addEventListener('click', () => {
+                        myColor = c.hex;
+                        try { localStorage.setItem(STORAGE_COLOR_KEY, myColor); } catch (e) { }
+                        applyBoardTheme(myColor);
+                        playSound('softPop');
+                        if (isOnline && !isHost) {
+                            if (conn && conn.open) conn.send({ type: 'CHANGE_COLOR', color: myColor });
+                            renderLobby();
+                        } else {
+                            const me = lobbyRoster.find(p => p.id === myId);
+                            if (me) me.color = myColor;
+                            renderLobby();
+                            if (isOnline && isHost) broadcastLobbySync();
+                        }
+                    });
+                    paletteEl.appendChild(btn);
+                });
+                document.getElementById('my-color-label').textContent = getColorInfo(myColor).name;
+                applyBoardTheme(myColor);
+
+                const editable = isHost || !isOnline;
+                document.getElementById('host-config-box').classList.toggle('config-locked', !editable);
+                document.getElementById('config-lock-label').textContent = editable ? '' : 'Solo anfitrión';
+                const setObj = getSetById(selectedSetId);
+                document.getElementById('set-select').value = selectedSetId;
+                document.getElementById('set-desc').textContent = setObj ? setObj.description : '';
+
+                const startBtn = document.getElementById('btn-start-game');
+                if (isOnline && !isHost) {
+                    startBtn.style.display = 'none';
+                } else {
+                    startBtn.style.display = 'inline-flex';
+                    startBtn.disabled = lobbyRoster.length < 2;
+                    startBtn.textContent = lobbyRoster.length < 2 ? 'Esperando rival...' : 'Iniciar Partida';
+                }
+            }
+
+            document.getElementById('set-select').addEventListener('change', (e) => {
+                if (currentMode === 'online' && !isHost) return;
+                selectedSetId = e.target.value;
+                renderLobby();
+                if (currentMode === 'online' && isHost) broadcastLobbySync();
+            });
+
+            document.getElementById('btn-copy-code').addEventListener('click', async () => {
+                if (!roomCode) return;
+                try { await navigator.clipboard.writeText(roomCode); showToast(`Código ${roomCode} copiado`); }
+                catch (e) { showToast(`Código: ${roomCode}`); }
+            });
+
+            document.getElementById('btn-start-game').addEventListener('click', () => {
+                if (lobbyRoster.length < 2 || (currentMode === 'online' && !isHost)) return;
+                hostStartMatch();
+            });
+
+            document.getElementById('btn-leave-lobby').addEventListener('click', () => {
+                closeP2P();
+                showScreen('menu-screen');
+            });
+
+            // =========================================================================
+            // 5. RED P2P (ArcadeP2P — game: 'QUIENSOY')
+            // =========================================================================
+            function broadcastToClients(msg) {
+                Object.values(clientConns).forEach(c => { if (c && c.open) c.send(msg); });
+            }
+
+            function broadcastLobbySync() {
+                broadcastToClients({ type: 'LOBBY_SYNC', roster: lobbyRoster, setId: selectedSetId });
+            }
+
+            function handleHostData(senderId, data, c) {
+                if (!data || typeof data !== 'object') return;
+                switch (data.type) {
+                    case 'JOIN': {
+                        if (lobbyRoster.length >= 2 || currentScreen === 'pick-screen' || currentScreen === 'game-screen') {
+                            c.send({ type: 'REJECTED', reason: 'La sala ya está llena.' });
+                            return;
+                        }
+                        const cleanNick = String(data.nick || 'Rival').trim().slice(0, 16) || 'Rival';
+                        const validColor = BOARD_COLORS.some(col => col.hex === data.color)
+                            ? data.color
+                            : (BOARD_COLORS.find(col => col.hex !== myColor)?.hex || BOARD_COLORS[1].hex);
+                        lobbyRoster = lobbyRoster.filter(p => p.id !== senderId);
+                        lobbyRoster.push({ id: senderId, nick: cleanNick, color: validColor, isHost: false, isBot: false });
+                        playSound('softPop');
+                        renderLobby();
+                        broadcastLobbySync();
+                        break;
+                    }
+                    case 'CHANGE_COLOR': {
+                        if (!BOARD_COLORS.some(col => col.hex === data.color)) return;
+                        const p = lobbyRoster.find(x => x.id === senderId);
+                        if (p) { p.color = data.color; renderLobby(); broadcastLobbySync(); }
+                        break;
+                    }
+                    case 'CHAT_MSG':
+                        if (!data.kind) rivalQuestionsCount++;
+                        addChatMessage(data.senderNick || rivalNick, data.text, false, data.kind);
+                        break;
+                    case 'STANDING_COUNT':
+                        updateRivalCount(Number(data.count));
+                        break;
+                    case 'SECRET_READY': {
+                        if (!activeSet || !activeSet.characters.some(ch => ch.id === data.charId)) return;
+                        clientPickedId = data.charId;
+                        rivalReadyToPlay = true;
+                        playSound('softPop');
+                        updatePickBar();
+                        maybeStartOnlinePlay();
+                        break;
+                    }
+                    case 'END_TURN':
+                        if (gameFinished || currentTurnId !== senderId) return;
+                        currentTurnId = myId;
+                        turnCount++;
+                        updateTurnUI();
+                        playSound('softChime', 1.1);
+                        showToast('¡Es tu turno!');
+                        broadcastToClients({ type: 'TURN_CHANGE', turnId: currentTurnId, turnCount });
+                        break;
+                    case 'GUESS':
+                        if (gameFinished || currentTurnId !== senderId) return;
+                        resolveOnlineGuess(senderId, data.charId);
+                        break;
+                }
+            }
+
+            function handleClientData(data) {
+                if (!data || typeof data !== 'object') return;
+                switch (data.type) {
+                    case 'REJECTED':
+                        showToast(data.reason || 'No se pudo entrar a la sala.');
+                        closeP2P();
+                        showScreen('menu-screen');
+                        break;
+                    case 'LOBBY_SYNC':
+                        lobbyRoster = Array.isArray(data.roster) ? data.roster : [];
+                        if (data.setId) selectedSetId = data.setId;
+                        const me = lobbyRoster.find(p => p.id === myId);
+                        if (me) { myColor = me.color; applyBoardTheme(myColor); }
+                        if (currentScreen !== 'lobby-screen') showScreen('lobby-screen');
+                        renderLobby();
+                        break;
+                    case 'ENTER_PICK':
+                        selectedSetId = data.setId;
+                        activeSet = getSetById(selectedSetId);
+                        rivalNick = data.rivalNick || 'Rival';
+                        selectedPickId = null;
+                        iAmReadyToPlay = false;
+                        hostPickedId = null;
+                        clientPickedId = null;
+                        rivalReadyToPlay = false;
+                        openPickScreen();
+                        break;
+                    case 'RIVAL_PICKED':
+                        rivalReadyToPlay = true;
+                        playSound('softPop');
+                        updatePickBar();
+                        break;
+                    case 'BEGIN_PLAY':
+                        startGameLocal(selectedPickId, null, data.firstTurnId);
+                        break;
+                    case 'TURN_CHANGE':
+                        currentTurnId = data.turnId;
+                        turnCount = Number(data.turnCount) || (turnCount + 1);
+                        updateTurnUI();
+                        if (isMyTurn()) {
+                            playSound('softChime', 1.1);
+                            showToast('¡Es tu turno!');
+                        }
+                        break;
+                    case 'START_GAME':
+                        selectedSetId = data.setId;
+                        activeSet = getSetById(selectedSetId);
+                        rivalNick = data.rivalNick || 'Rival';
+                        startGameLocal(data.yourSecretId, null, myId);
+                        break;
+                    case 'CHAT_MSG':
+                        if (!data.kind) rivalQuestionsCount++;
+                        addChatMessage(data.senderNick || rivalNick, data.text, false, data.kind);
+                        break;
+                    case 'STANDING_COUNT':
+                        updateRivalCount(Number(data.count));
+                        break;
+                    case 'GAME_OVER':
+                        showVictoryModal(data);
+                        break;
+                    case 'BACK_TO_LOBBY':
+                        closeModals();
+                        lobbyRoster = data.roster || lobbyRoster;
+                        if (data.setId) selectedSetId = data.setId;
+                        showScreen('lobby-screen');
+                        renderLobby();
+                        break;
+                }
+            }
+
+            function handleClientDisconnect(peerId) {
+                delete clientConns[peerId];
+                const left = lobbyRoster.find(p => p.id === peerId);
+                lobbyRoster = lobbyRoster.filter(p => p.id !== peerId);
+                if (left) showToast(`${left.nick} salió de la sala.`);
+                if (currentScreen === 'pick-screen' || currentScreen === 'game-screen') {
+                    closeModals();
+                    showScreen('lobby-screen');
+                }
+                renderLobby();
+            }
+
+            function closeP2P() {
+                Object.values(clientConns).forEach(c => { try { c.close(); } catch (e) { } });
+                clientConns = {};
+                if (conn) { try { conn.close(); } catch (e) { } conn = null; }
+                if (peer) { try { peer.destroy(); } catch (e) { } peer = null; }
+                roomCode = '';
+            }
+
+            function sendP2P(msg) {
+                if (currentMode !== 'online') return;
+                if (isHost) broadcastToClients(msg);
+                else if (conn && conn.open) conn.send(msg);
+            }
+
+            // =========================================================================
+            // 6. SELECCIÓN PREVIA, PARTIDA, TABLERO 3D Y ADIVINANZAS
+            // =========================================================================
+            function hostStartMatch() {
+                activeSet = getSetById(selectedSetId);
+                if (!activeSet) return;
+                const chars = activeSet.characters;
+
+                const rival = lobbyRoster.find(p => p.id !== myId);
+                rivalNick = rival ? rival.nick : 'Rival';
+
+                selectedPickId = null;
+                iAmReadyToPlay = false;
+                hostPickedId = null;
+                clientPickedId = null;
+
+                if (currentMode === 'online') {
+                    rivalReadyToPlay = false;
+                    broadcastToClients({
+                        type: 'ENTER_PICK',
+                        setId: activeSet.id,
+                        rivalNick: myNick
+                    });
+                    openPickScreen();
+                } else {
+                    const botChar = chars[Math.floor(Math.random() * chars.length)];
+                    clientPickedId = botChar.id;
+                    rivalReadyToPlay = true;
+                    openPickScreen();
+                }
+            }
+
+            function openPickScreen() {
+                closeModals();
+                toggleChat(false);
+                gameFinished = false;
+                applyBoardTheme(myColor);
+                renderPickGrid();
+                updatePickBar();
+                showScreen('pick-screen');
+                playSound('softPop');
+            }
+
+            function renderPickGrid() {
+                const grid = document.getElementById('pick-grid');
+                grid.innerHTML = '';
+                if (!activeSet) return;
+
+                activeSet.characters.forEach(ch => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'pick-card';
+                    btn.dataset.charId = ch.id;
+                    if (ch.id === selectedPickId) btn.classList.add('selected');
+                    if (iAmReadyToPlay) btn.classList.add('locked');
+                    btn.disabled = iAmReadyToPlay;
+                    btn.setAttribute('aria-label', `Elegir a ${ch.name}`);
+                    btn.innerHTML = `
+                        <div class="card-img-wrap">
+                            <img src="${charImgSrc(activeSet, ch)}" alt="${escapeHtml(ch.name)}" loading="eager">
+                        </div>
+                        <div class="card-name">${escapeHtml(ch.name)}</div>
+                    `;
+                    btn.addEventListener('click', () => selectPickChar(ch.id));
+                    grid.appendChild(btn);
+                });
+            }
+
+            function selectPickChar(charId) {
+                if (iAmReadyToPlay || !activeSet) return;
+                if (!activeSet.characters.some(c => c.id === charId)) return;
+                selectedPickId = charId;
+                document.querySelectorAll('#pick-grid .pick-card').forEach(el => {
+                    el.classList.toggle('selected', el.dataset.charId === charId);
+                });
+                playSound('softPop');
+                updatePickBar();
+            }
+
+            function updatePickBar() {
+                const frame = document.getElementById('pick-preview-frame');
+                const img = document.getElementById('pick-preview-img');
+                const nameEl = document.getElementById('pick-preview-name');
+                const randomBtn = document.getElementById('btn-pick-random');
+                const readyBtn = document.getElementById('btn-pick-ready');
+                const statusPill = document.getElementById('pick-rival-status');
+
+                const ch = activeSet && selectedPickId
+                    ? activeSet.characters.find(c => c.id === selectedPickId)
+                    : null;
+
+                if (ch) {
+                    img.src = charImgSrc(activeSet, ch);
+                    frame.classList.add('has-img');
+                    nameEl.textContent = ch.name;
+                } else {
+                    img.removeAttribute('src');
+                    frame.classList.remove('has-img');
+                    nameEl.textContent = 'Toca una tarjeta';
+                }
+
+                randomBtn.disabled = iAmReadyToPlay;
+                readyBtn.disabled = !ch || iAmReadyToPlay;
+                readyBtn.textContent = iAmReadyToPlay ? '⏳ Esperando...' : '✅ ¡Listo!';
+
+                document.querySelectorAll('#pick-grid .pick-card').forEach(el => {
+                    el.disabled = iAmReadyToPlay;
+                    el.classList.toggle('locked', iAmReadyToPlay);
+                });
+
+                statusPill.classList.remove('ready', 'waiting');
+                if (iAmReadyToPlay && !rivalReadyToPlay) {
+                    statusPill.textContent = `¡Listo! Esperando a ${rivalNick}...`;
+                    statusPill.classList.add('waiting');
+                } else if (rivalReadyToPlay) {
+                    statusPill.textContent = `✅ ${rivalNick} ya eligió`;
+                    statusPill.classList.add('ready');
+                } else {
+                    statusPill.textContent = `⏳ ${rivalNick} está eligiendo...`;
+                    statusPill.classList.add('waiting');
+                }
+            }
+
+            function getRivalId() {
+                if (currentMode === 'bot') return 'bot-1';
+                const rival = lobbyRoster.find(p => p.id !== myId);
+                return rival ? rival.id : 'client';
+            }
+
+            function isMyTurn() {
+                return !gameFinished && currentTurnId === myId;
+            }
+
+            function getRoundNumber() {
+                return Math.max(1, Math.ceil(turnCount / 2));
+            }
+
+            function formatDuration(sec) {
+                const s = Math.max(0, Math.round(sec));
+                if (s < 60) return `${s}s`;
+                const m = Math.floor(s / 60);
+                const rem = s % 60;
+                return `${m}m ${String(rem).padStart(2, '0')}s`;
+            }
+
+            function updateTurnUI() {
+                const mine = isMyTurn();
+                const round = getRoundNumber();
+                const boardWrap = document.getElementById('board-wrap');
+                const pill = document.getElementById('turn-pill');
+                const endBtn = document.getElementById('btn-end-turn');
+                const guessBtn = document.getElementById('btn-open-guess');
+                const resetBtn = document.getElementById('btn-reset-cards');
+
+                boardWrap.classList.toggle('turn-locked', !mine);
+                pill.classList.toggle('my-turn', mine);
+                pill.classList.toggle('rival-turn', !mine);
+                pill.textContent = mine
+                    ? `🟢 Tu turno · R${round}`
+                    : `⏳ Turno de ${rivalNick} · R${round}`;
+
+                endBtn.disabled = !mine;
+                endBtn.textContent = mine ? '✅ Terminar turno' : '⏳ Esperando...';
+                guessBtn.disabled = !mine;
+                resetBtn.disabled = !mine;
+            }
+
+            function maybeStartOnlinePlay() {
+                if (currentMode !== 'online' || !isHost) return;
+                if (hostPickedId && clientPickedId) {
+                    const firstTurnId = Math.random() < 0.5 ? myId : getRivalId();
+                    broadcastToClients({ type: 'BEGIN_PLAY', firstTurnId });
+                    startGameLocal(hostPickedId, clientPickedId, firstTurnId);
+                }
+            }
+
+            document.getElementById('btn-pick-random').addEventListener('click', () => {
+                if (iAmReadyToPlay || !activeSet || !activeSet.characters.length) return;
+                const chars = activeSet.characters;
+                const pool = chars.length > 1 ? chars.filter(c => c.id !== selectedPickId) : chars;
+                const pick = pool[Math.floor(Math.random() * pool.length)];
+                selectPickChar(pick.id);
+            });
+
+            document.getElementById('btn-pick-ready').addEventListener('click', () => {
+                if (!selectedPickId || iAmReadyToPlay || !activeSet) return;
+                iAmReadyToPlay = true;
+                playSound('woodTap', 1.15);
+                updatePickBar();
+
+                if (currentMode === 'bot') {
+                    startGameLocal(selectedPickId, clientPickedId, myId);
+                } else if (!isHost) {
+                    sendP2P({ type: 'SECRET_READY', charId: selectedPickId });
+                } else {
+                    hostPickedId = selectedPickId;
+                    broadcastToClients({ type: 'RIVAL_PICKED' });
+                    maybeStartOnlinePlay();
+                }
+            });
+
+            document.getElementById('btn-exit-pick').addEventListener('click', exitToMenu);
+
+            function startGameLocal(mySecretId, knownRivalSecretId, firstTurnId) {
+                closeModals();
+                activeSet = getSetById(selectedSetId);
+                mySecret = activeSet.characters.find(c => c.id === mySecretId) || activeSet.characters[0];
+                rivalSecret = knownRivalSecretId
+                    ? activeSet.characters.find(c => c.id === knownRivalSecretId) || null
+                    : null;
+
+                flippedIds = new Set();
+                gameFinished = false;
+                secretHidden = false;
+                unreadCount = 0;
+                botCandidates = activeSet.characters.slice();
+                botAskedIds = new Set();
+                botPendingQuestion = null;
+
+                // Estado de turnos y estadísticas
+                turnCount = 1;
+                currentTurnId = firstTurnId || myId;
+                matchStartTime = Date.now();
+                rivalStandingCount = activeSet.characters.length;
+                rivalDangerNotified = false;
+                myQuestionsCount = 0;
+                rivalQuestionsCount = 0;
+                askedThisTurn = false;
+
+                applyBoardTheme(myColor);
+                document.getElementById('secret-img').src = charImgSrc(activeSet, mySecret);
+                document.getElementById('secret-name').textContent = mySecret.name;
+                document.getElementById('secret-slot').classList.remove('hidden-face');
+                document.getElementById('rival-name').textContent = rivalNick;
+                document.getElementById('chat-log').innerHTML = '';
+                updateUnreadBadge();
+                updateRivalCount(activeSet.characters.length);
+
+                renderBoard();
+                renderQuickQuestions();
+                updateTurnUI();
+                showScreen('game-screen');
+                playSound('cardDeal', 3);
+
+                const startsMe = currentTurnId === myId;
+                showToast(startsMe ? '¡Empiezas tú!' : `Empieza ${rivalNick}`);
+
+                if (currentMode === 'bot') {
+                    addChatMessage('Detective IA', '¡Listo! En tu turno hazme una pregunta rápida, baja tus tarjetas y pulsa "✅ Terminar turno".', false);
+                } else {
+                    addChatMessage('Sistema', startsMe
+                        ? 'Partida iniciada: ¡empiezas tú! Usa el chat si juegan sin voz.'
+                        : `Partida iniciada: empieza ${rivalNick}. Usa el chat si juegan sin voz.`, false);
+                }
+            }
+
+            function renderBoard() {
+                const grid = document.getElementById('cards-grid');
+                grid.innerHTML = '';
+                if (!activeSet) return;
+
+                activeSet.characters.forEach(ch => {
+                    const slot = document.createElement('div');
+                    slot.className = 'char-slot';
+                    slot.innerHTML = '<div class="slot-mark">?</div>';
+
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'char-card' + (flippedIds.has(ch.id) ? ' flipped' : '');
+                    card.setAttribute('aria-label', ch.name);
+                    card.innerHTML = `
+                        <div class="card-front">
+                            <div class="card-img-wrap">
+                                <img src="${charImgSrc(activeSet, ch)}" alt="${escapeHtml(ch.name)}" loading="eager">
+                            </div>
+                            <div class="card-name">${escapeHtml(ch.name)}</div>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => {
+                        if (!isMyTurn()) return;
+                        if (flippedIds.has(ch.id)) {
+                            flippedIds.delete(ch.id);
+                            card.classList.remove('flipped');
+                            playSound('woodTap', 1.15);
+                        } else {
+                            flippedIds.add(ch.id);
+                            card.classList.add('flipped');
+                            playSound('cardFlip');
+                        }
+                        updateStandingLabel();
+                    });
+
+                    slot.appendChild(card);
+                    grid.appendChild(slot);
+                });
+                updateStandingLabel();
+            }
+
+            function updateStandingLabel() {
+                if (!activeSet) return;
+                const total = activeSet.characters.length;
+                const standing = total - flippedIds.size;
+                document.getElementById('standing-label').textContent = `${standing}/${total} en pie`;
+                sendP2P({ type: 'STANDING_COUNT', count: standing });
+            }
+
+            function updateRivalCount(count) {
+                if (!activeSet) return;
+                const total = activeSet.characters.length;
+                const safe = Math.max(0, Math.min(total, count));
+                rivalStandingCount = safe;
+                const el = document.getElementById('rival-count');
+                if (safe <= 3 && safe > 0) {
+                    el.classList.add('danger');
+                    el.textContent = safe === 1 ? '🔥 ¡Solo le queda 1!' : `🔥 ¡Le quedan ${safe}!`;
+                    if (!rivalDangerNotified) {
+                        rivalDangerNotified = true;
+                        playSound('softChime', 0.85);
+                        showToast(safe === 1
+                            ? `¡Cuidado! A ${rivalNick} solo le queda 1 personaje.`
+                            : `¡Atención! A ${rivalNick} solo le quedan ${safe} personajes.`);
+                    }
+                } else {
+                    el.classList.remove('danger');
+                    rivalDangerNotified = false;
+                    el.textContent = `${safe}/${total} en pie`;
+                }
+            }
+
+            document.getElementById('btn-reset-cards').addEventListener('click', () => {
+                if (!isMyTurn() || flippedIds.size === 0) return;
+                flippedIds.clear();
+                document.querySelectorAll('.char-card.flipped').forEach(el => el.classList.remove('flipped'));
+                playSound('softPop');
+                updateStandingLabel();
+            });
+
+            document.getElementById('btn-end-turn').addEventListener('click', () => {
+                if (!isMyTurn()) return;
+                playSound('woodTap', 1.05);
+
+                if (currentMode === 'bot') {
+                    currentTurnId = 'bot-1';
+                    turnCount++;
+                    askedThisTurn = false;
+                    updateTurnUI();
+                    setTimeout(askBotQuestion, 550);
+                } else if (isHost) {
+                    currentTurnId = getRivalId();
+                    turnCount++;
+                    updateTurnUI();
+                    broadcastToClients({ type: 'TURN_CHANGE', turnId: currentTurnId, turnCount });
+                } else {
+                    document.getElementById('btn-end-turn').disabled = true;
+                    sendP2P({ type: 'END_TURN' });
+                }
+            });
+
+            document.getElementById('secret-slot').addEventListener('click', () => {
+                secretHidden = !secretHidden;
+                document.getElementById('secret-slot').classList.toggle('hidden-face', secretHidden);
+                document.getElementById('secret-name').textContent = secretHidden ? 'Oculto' : mySecret.name;
+                playSound('softPop');
+            });
+
+            // =========================================================================
+            // 7. BURBUJA DE CHAT Y BOT IA CON ENTROPÍA ÓPTIMA
+            // =========================================================================
+            function toggleChat(force) {
+                chatOpen = typeof force === 'boolean' ? force : !chatOpen;
+                document.getElementById('chat-drawer').classList.toggle('open', chatOpen);
+                if (chatOpen) {
+                    unreadCount = 0;
+                    updateUnreadBadge();
+                    const log = document.getElementById('chat-log');
+                    log.scrollTop = log.scrollHeight;
+                }
+            }
+
+            function updateUnreadBadge() {
+                const badge = document.getElementById('chat-badge');
+                badge.textContent = String(unreadCount);
+                badge.classList.toggle('visible', unreadCount > 0 && !chatOpen);
+            }
+
+            function addChatMessage(sender, text, isMe, kind = '') {
+                const log = document.getElementById('chat-log');
+                const div = document.createElement('div');
+                div.className = 'chat-msg' + (isMe ? ' me' : '') + (kind ? ` ${kind}` : '');
+                div.innerHTML = `<div class="chat-msg-sender">${escapeHtml(sender)}</div><div>${escapeHtml(text)}</div>`;
+                log.appendChild(div);
+                log.scrollTop = log.scrollHeight;
+
+                if (!isMe) {
+                    playSound('softPop');
+                    if (!chatOpen) {
+                        unreadCount++;
+                        updateUnreadBadge();
+                        showToast(`${sender}: ${text}`);
+                    }
+                }
+            }
+
+            function renderQuickQuestions() {
+                const box = document.getElementById('quick-questions');
+                box.innerHTML = '';
+                TRAIT_QUESTIONS.forEach(q => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'qq-chip';
+                    btn.textContent = q.label;
+                    btn.addEventListener('click', () => handleAskQuestion(q));
+                    box.appendChild(btn);
+                });
+            }
+
+            function handleAskQuestion(q) {
+                if (gameFinished) return;
+                if (currentMode === 'bot') {
+                    if (!isMyTurn()) {
+                        showToast('Espera tu turno para preguntar.');
+                        return;
+                    }
+                    if (askedThisTurn) {
+                        showToast('Ya preguntaste en este turno. Baja tus tarjetas y pulsa Terminar turno.');
+                        return;
+                    }
+                    askedThisTurn = true;
+                    myQuestionsCount++;
+                    addChatMessage(myNick, q.label, true);
+                    if (rivalSecret) {
+                        const yes = q.test(rivalSecret);
+                        setTimeout(() => {
+                            if (gameFinished) return;
+                            addChatMessage('Detective IA', `${yes ? 'Sí ✅' : 'No ❌'} (${q.label}). Baja tus tarjetas y pulsa Terminar turno.`, false, yes ? 'ans-yes' : 'ans-no');
+                            playSound('softChime', yes ? 1.15 : 0.9);
+                        }, 450);
+                    }
+                } else {
+                    myQuestionsCount++;
+                    addChatMessage(myNick, q.label, true);
+                    sendP2P({ type: 'CHAT_MSG', senderNick: myNick, text: q.label, kind: '' });
+                }
+            }
+
+            function handleQuickReply(text) {
+                if (gameFinished) return;
+                const isYes = text.startsWith('Sí');
+                const isNo = text.startsWith('No ❌');
+
+                if (currentMode === 'bot' && botPendingQuestion) {
+                    // Verificar amablemente si contradice al personaje secreto del jugador
+                    if (isYes || isNo) {
+                        const actual = botPendingQuestion.test(mySecret);
+                        if ((isYes && !actual) || (isNo && actual)) {
+                            showToast(`¡Ojo! Revisa a ${mySecret.name} antes de responder.`);
+                            playSound('error');
+                            return;
+                        }
+                    }
+                    addChatMessage(myNick, text, true, isYes ? 'ans-yes' : (isNo ? 'ans-no' : ''));
+                    if (isYes || isNo) {
+                        const q = botPendingQuestion;
+                        botCandidates = botCandidates.filter(c => q.test(c) === isYes);
+                        updateRivalCount(botCandidates.length);
+                        botPendingQuestion = null;
+
+                        if (botCandidates.length === 1) {
+                            setTimeout(() => finishBotGuess(botCandidates[0]), 650);
+                        } else if (botCandidates.length === 0) {
+                            botCandidates = activeSet.characters.slice();
+                            botAskedIds.clear();
+                            addChatMessage('Detective IA', '¡Me perdí con las pistas! Reintento desde cero.', false);
+                            setTimeout(() => {
+                                if (gameFinished) return;
+                                currentTurnId = myId;
+                                turnCount++;
+                                askedThisTurn = false;
+                                updateTurnUI();
+                                playSound('softChime', 1.1);
+                            }, 600);
+                        } else {
+                            addChatMessage('Detective IA', '¡Anotado! Tu turno de preguntar.', false);
+                            setTimeout(() => {
+                                if (gameFinished) return;
+                                currentTurnId = myId;
+                                turnCount++;
+                                askedThisTurn = false;
+                                updateTurnUI();
+                                playSound('softChime', 1.1);
+                                showToast('¡Es tu turno!');
+                            }, 600);
+                        }
+                    }
+                    return;
+                }
+
+                const kind = isYes ? 'ans-yes' : (isNo ? 'ans-no' : '');
+                addChatMessage(myNick, text, true, kind);
+                sendP2P({ type: 'CHAT_MSG', senderNick: myNick, text, kind });
+            }
+
+            function chooseBestBotQuestion() {
+                if (botCandidates.length <= 1) return null;
+                let bestQ = null;
+                let bestDiff = Infinity;
+                TRAIT_QUESTIONS.forEach(q => {
+                    if (botAskedIds.has(q.id)) return;
+                    const yesCount = botCandidates.filter(c => q.test(c)).length;
+                    if (yesCount === 0 || yesCount === botCandidates.length) return;
+                    const diff = Math.abs(yesCount - botCandidates.length / 2);
+                    if (diff < bestDiff) {
+                        bestDiff = diff;
+                        bestQ = q;
+                    }
+                });
+                return bestQ;
+            }
+
+            function askBotQuestion() {
+                if (gameFinished || currentMode !== 'bot') return;
+                if (botCandidates.length <= 1 && botCandidates[0]) {
+                    finishBotGuess(botCandidates[0]);
+                    return;
+                }
+                const q = chooseBestBotQuestion();
+                if (!q) {
+                    const pick = botCandidates[Math.floor(Math.random() * botCandidates.length)];
+                    if (pick) finishBotGuess(pick);
+                    return;
+                }
+                botAskedIds.add(q.id);
+                botPendingQuestion = q;
+                rivalQuestionsCount++;
+                toggleChat(true);
+                addChatMessage('Detective IA', `Mi turno: ${q.label} (responde Sí o No)`, false);
+            }
+
+            function buildMatchStats() {
+                const total = activeSet ? activeSet.characters.length : 24;
+                const myFlipped = flippedIds.size;
+                const rivalFlipped = Math.max(0, total - rivalStandingCount);
+                return {
+                    rounds: getRoundNumber(),
+                    durationSec: Math.max(1, Math.round((Date.now() - matchStartTime) / 1000)),
+                    total,
+                    hostFlipped: isHost ? myFlipped : rivalFlipped,
+                    rivalFlipped: isHost ? rivalFlipped : myFlipped,
+                    hostQuestions: isHost ? myQuestionsCount : rivalQuestionsCount,
+                    rivalQuestions: isHost ? rivalQuestionsCount : myQuestionsCount
+                };
+            }
+
+            function finishBotGuess(guessedChar) {
+                if (gameFinished) return;
+                const botCorrect = guessedChar.id === mySecret.id;
+                showVictoryModal({
+                    winnerId: botCorrect ? 'bot-1' : myId,
+                    winnerNick: botCorrect ? 'Detective IA' : myNick,
+                    reason: botCorrect
+                        ? `Detective IA adivinó que eras ${guessedChar.name}`
+                        : `Detective IA arriesgó ${guessedChar.name} y falló`,
+                    hostSecretId: mySecret.id,
+                    rivalSecretId: rivalSecret.id,
+                    stats: buildMatchStats()
+                });
+            }
+
+            document.getElementById('chat-fab').addEventListener('click', () => toggleChat());
+            document.getElementById('chat-close').addEventListener('click', () => toggleChat(false));
+            document.querySelectorAll('.qr-btn').forEach(btn => {
+                btn.addEventListener('click', () => handleQuickReply(btn.dataset.reply));
+            });
+
+            document.getElementById('chat-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('chat-input');
+                const text = input.value.trim();
+                if (!text) return;
+                input.value = '';
+                if (currentMode === 'online') {
+                    myQuestionsCount++;
+                    addChatMessage(myNick, text, true);
+                    sendP2P({ type: 'CHAT_MSG', senderNick: myNick, text, kind: '' });
+                } else {
+                    addChatMessage(myNick, text, true);
+                    addChatMessage('Detective IA', 'Para que te responda automáticamente, toca una de las preguntas rápidas arriba.', false);
+                }
+            });
+
+            // =========================================================================
+            // 8. ADIVINAR Y FIN DE PARTIDA
+            // =========================================================================
+            function renderGuessGrid() {
+                const grid = document.getElementById('guess-grid');
+                grid.innerHTML = '';
+                if (!activeSet) return;
+                const list = guessShowAll
+                    ? activeSet.characters
+                    : activeSet.characters.filter(c => !flippedIds.has(c.id));
+                document.getElementById('btn-toggle-guess-all').textContent = guessShowAll ? 'Solo en pie' : 'Ver los 24';
+
+                list.forEach(ch => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'guess-card';
+                    btn.innerHTML = `<img src="${charImgSrc(activeSet, ch)}" alt="${escapeHtml(ch.name)}"><span>${escapeHtml(ch.name)}</span>`;
+                    btn.addEventListener('click', () => submitGuess(ch));
+                    grid.appendChild(btn);
+                });
+            }
+
+            function submitGuess(ch) {
+                if (!isMyTurn()) return;
+                document.getElementById('guess-modal').classList.remove('open');
+                if (currentMode === 'online' && !isHost) {
+                    sendP2P({ type: 'GUESS', charId: ch.id });
+                    return;
+                }
+                if (currentMode === 'online' && isHost) {
+                    resolveOnlineGuess(myId, ch.id);
+                    return;
+                }
+                // Modo vs Bot IA
+                const ok = rivalSecret && ch.id === rivalSecret.id;
+                showVictoryModal({
+                    winnerId: ok ? myId : 'bot-1',
+                    winnerNick: ok ? myNick : 'Detective IA',
+                    reason: ok
+                        ? `¡Acertaste! El personaje secreto era ${ch.name}`
+                        : `Fallaste: elegiste a ${ch.name}`,
+                    hostSecretId: mySecret.id,
+                    rivalSecretId: rivalSecret.id,
+                    stats: buildMatchStats()
+                });
+            }
+
+            function resolveOnlineGuess(guesserId, charId) {
+                if (gameFinished || !rivalSecret || !mySecret) return;
+                const guesserIsHost = guesserId === myId;
+                const target = guesserIsHost ? rivalSecret : mySecret;
+                const guessChar = activeSet.characters.find(c => c.id === charId);
+                const guessName = guessChar ? guessChar.name : '?';
+                const correct = charId === target.id;
+                const guesserNick = guesserIsHost ? myNick : rivalNick;
+                const otherNick = guesserIsHost ? rivalNick : myNick;
+                const otherId = guesserIsHost ? (lobbyRoster.find(p => p.id !== myId)?.id || 'client') : myId;
+
+                const payload = {
+                    type: 'GAME_OVER',
+                    winnerId: correct ? guesserId : otherId,
+                    winnerNick: correct ? guesserNick : otherNick,
+                    reason: correct
+                        ? `${guesserNick} adivinó correctamente a ${guessName}`
+                        : `${guesserNick} arriesgó ${guessName} y falló`,
+                    hostSecretId: mySecret.id,
+                    rivalSecretId: rivalSecret.id,
+                    stats: buildMatchStats()
+                };
+                broadcastToClients(payload);
+                showVictoryModal(payload);
+            }
+
+            function showVictoryModal(res) {
+                gameFinished = true;
+                updateTurnUI();
+                closeModals();
+                toggleChat(false);
+                const iWon = res.winnerId === myId;
+                document.getElementById('victory-icon').textContent = iWon ? '🏆' : '😮';
+                document.getElementById('victory-title').textContent = iWon ? '¡Ganaste!' : `Ganó ${res.winnerNick}`;
+                document.getElementById('victory-sub').textContent = res.reason || '';
+
+                const myCh = activeSet.characters.find(c => c.id === (isHost ? res.hostSecretId : res.rivalSecretId)) || mySecret;
+                const rvCh = activeSet.characters.find(c => c.id === (isHost ? res.rivalSecretId : res.hostSecretId)) || rivalSecret;
+                if (myCh) {
+                    document.getElementById('reveal-my-img').src = charImgSrc(activeSet, myCh);
+                    document.getElementById('reveal-my-name').textContent = myCh.name;
+                }
+                if (rvCh) {
+                    document.getElementById('reveal-rival-img').src = charImgSrc(activeSet, rvCh);
+                    document.getElementById('reveal-rival-name').textContent = rvCh.name;
+                }
+
+                // Insignia si ambos eligieron el mismo personaje
+                const sameChar = Boolean(res.hostSecretId && res.hostSecretId === res.rivalSecretId);
+                document.getElementById('victory-mirror-badge').classList.toggle('visible', sameChar);
+
+                // Estadísticas finales
+                const st = res.stats || buildMatchStats();
+                const myFlippedStat = isHost ? st.hostFlipped : st.rivalFlipped;
+                const rivalFlippedStat = isHost ? st.rivalFlipped : st.hostFlipped;
+                const myQStat = isHost ? st.hostQuestions : st.rivalQuestions;
+                const rivalQStat = isHost ? st.rivalQuestions : st.hostQuestions;
+                const total = st.total || (activeSet ? activeSet.characters.length : 24);
+                document.getElementById('stat-rounds').textContent = String(st.rounds || 1);
+                document.getElementById('stat-duration').textContent = formatDuration(st.durationSec || 0);
+                document.getElementById('stat-my-flipped').textContent = `${myFlippedStat}/${total}`;
+                document.getElementById('stat-rival-flipped').textContent = `${rivalFlippedStat}/${total}`;
+                const chatNote = document.getElementById('stat-chat-note');
+                if ((myQStat || 0) + (rivalQStat || 0) > 0) {
+                    chatNote.textContent = `💬 Preguntas en chat — Tú: ${myQStat || 0} · ${rivalNick}: ${rivalQStat || 0}`;
+                } else {
+                    chatNote.textContent = '';
+                }
+
+                const isGuest = currentMode === 'online' && !isHost;
+                document.getElementById('btn-rematch').style.display = isGuest ? 'none' : 'inline-flex';
+                document.getElementById('btn-back-lobby').style.display = isGuest ? 'none' : 'inline-flex';
+                document.getElementById('victory-wait-note').textContent = isGuest
+                    ? 'Esperando a que el anfitrión inicie la revancha...'
+                    : '';
+
+                document.getElementById('victory-modal').classList.add('open');
+                playSound(iWon ? 'warmVictory' : 'warmDefeat');
+            }
+
+            function closeModals() {
+                document.getElementById('rules-modal').classList.remove('open');
+                document.getElementById('guess-modal').classList.remove('open');
+                document.getElementById('victory-modal').classList.remove('open');
+            }
+
+            document.getElementById('btn-open-guess').addEventListener('click', () => {
+                if (!isMyTurn()) return;
+                guessShowAll = false;
+                renderGuessGrid();
+                document.getElementById('guess-modal').classList.add('open');
+            });
+            document.getElementById('btn-toggle-guess-all').addEventListener('click', () => {
+                guessShowAll = !guessShowAll;
+                renderGuessGrid();
+            });
+            document.getElementById('btn-cancel-guess').addEventListener('click', () => {
+                document.getElementById('guess-modal').classList.remove('open');
+            });
+
+            document.getElementById('btn-open-rules-menu').addEventListener('click', () => document.getElementById('rules-modal').classList.add('open'));
+            document.getElementById('btn-rules-game').addEventListener('click', () => document.getElementById('rules-modal').classList.add('open'));
+            document.getElementById('btn-close-rules').addEventListener('click', () => document.getElementById('rules-modal').classList.remove('open'));
+
+            document.getElementById('btn-mute-game').addEventListener('click', () => {
+                if (window.ArcadeAudio) {
+                    ArcadeAudio.toggleMute();
+                    updateMuteButton();
+                    if (!ArcadeAudio.isMuted()) playSound('softPop');
+                }
+            });
+
+            function exitToMenu() {
+                closeModals();
+                if (currentMode === 'online') closeP2P();
+                showScreen('menu-screen');
+            }
+            document.getElementById('btn-exit-game').addEventListener('click', exitToMenu);
+            document.getElementById('btn-victory-menu').addEventListener('click', exitToMenu);
+            document.getElementById('btn-rematch').addEventListener('click', () => {
+                if (currentMode === 'online' && !isHost) return;
+                hostStartMatch();
+            });
+            document.getElementById('btn-back-lobby').addEventListener('click', () => {
+                if (currentMode === 'online' && !isHost) return;
+                closeModals();
+                showScreen('lobby-screen');
+                renderLobby();
+                if (currentMode === 'online' && isHost) {
+                    broadcastToClients({ type: 'BACK_TO_LOBBY', roster: lobbyRoster, setId: selectedSetId });
+                }
+            });
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, s => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[s]));
+            }
+
+            applyBoardTheme(myColor);
+            updateMuteButton();
+        })();
+    </script>
+</body>
+
+</html>

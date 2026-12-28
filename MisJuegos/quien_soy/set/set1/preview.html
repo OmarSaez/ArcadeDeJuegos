@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vista Previa Set 1 — ¿Quién Soy?</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #e6f0f9;
+            color: #1c2a3a;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { margin: 0 0 6px; font-size: 1.5rem; }
+        .sub { color: #516478; margin: 0 0 18px; font-size: 0.92rem; }
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .pill {
+            background: #fff;
+            border: 1.5px solid #c3d4e6;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 14px;
+        }
+        .card {
+            background: #fff;
+            border: 3px solid #2b66a3;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 4px 0 #1b4673;
+        }
+        .card img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: block;
+            object-fit: cover;
+        }
+        .meta {
+            padding: 8px 10px 10px;
+        }
+        .name {
+            font-weight: 800;
+            font-size: 0.98rem;
+            margin-bottom: 6px;
+        }
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .tag {
+            background: #eef4fa;
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: #294159;
+        }
+    </style>
+</head>
+<body>
+    <h1>Set 1: Vecindario Clásico (24 retratos)</h1>
+    <p class="sub">Revisa cada imagen cuadrada y confirma que sus rasgos coincidan con las etiquetas antes de armar el juego.</p>
+    <div id="summary" class="summary"></div>
+    <div id="grid" class="grid"></div>
+    <script>
+        const LABELS = {
+            gender: { male: 'Hombre', female: 'Mujer' },
+            hairColor: { black: 'Pelo negro', brown: 'Pelo castaño', blonde: 'Rubio/a', red: 'Pelirrojo/a', gray: 'Canoso/a', bald: 'Calvo' },
+            hairLength: { short: 'Pelo corto', long: 'Pelo largo', bald: '' },
+            facialHair: { beard: 'Barba', mustache: 'Bigote', none: '' },
+            shirtColor: { red: 'Ropa roja', blue: 'Ropa azul', green: 'Ropa verde', yellow: 'Ropa amarilla' }
+        };
+        const DATA = [
+            { name: 'Mateo', image: '01_mateo.webp', tags: ['Hombre', 'Pelo negro', 'Corto', 'Lentes', 'Barba', 'Dientes', 'Roja'] },
+            { name: 'Sofía', image: '02_sofia.webp', tags: ['Mujer', 'Pelo negro', 'Largo', 'Sombrero', 'Aretes', 'Dientes', 'Azul'] },
+            { name: 'Lucas', image: '03_lucas.webp', tags: ['Hombre', 'Castaño', 'Corto', 'Gorra', 'Bigote', 'Pecas', 'Verde'] },
+            { name: 'Valentina', image: '04_valentina.webp', tags: ['Mujer', 'Castaño', 'Largo', 'Lentes', 'Pecas', 'Dientes', 'Amarilla'] },
+            { name: 'Tomás', image: '05_tomas.webp', tags: ['Hombre', 'Rubio', 'Corto', 'Pecas', 'Dientes', 'Azul'] },
+            { name: 'Camila', image: '06_camila.webp', tags: ['Mujer', 'Rubia', 'Largo', 'Aretes', 'Roja'] },
+            { name: 'Diego', image: '07_diego.webp', tags: ['Hombre', 'Rubio', 'Corto', 'Gorro', 'Amarilla'] },
+            { name: 'Elena', image: '08_elena.webp', tags: ['Mujer', 'Rubia', 'Corto', 'Lentes', 'Pecas', 'Dientes', 'Verde'] },
+            { name: 'Bruno', image: '09_bruno.webp', tags: ['Hombre', 'Pelirrojo', 'Corto', 'Bigote', 'Pecas', 'Roja'] },
+            { name: 'Lucía', image: '10_lucia.webp', tags: ['Mujer', 'Pelirroja', 'Largo', 'Sombrero', 'Aretes', 'Pecas', 'Dientes', 'Verde'] },
+            { name: 'Martín', image: '11_martin.webp', tags: ['Hombre', 'Pelirrojo', 'Corto', 'Dientes', 'Azul'] },
+            { name: 'Paula', image: '12_paula.webp', tags: ['Mujer', 'Pelirroja', 'Corto', 'Azul'] },
+            { name: 'Arturo', image: '13_arturo.webp', tags: ['Hombre', 'Canoso', 'Corto', 'Lentes', 'Barba', 'Verde'] },
+            { name: 'Carmen', image: '14_carmen.webp', tags: ['Mujer', 'Canosa', 'Corto', 'Lentes', 'Boina', 'Aretes', 'Dientes', 'Roja'] },
+            { name: 'Héctor', image: '15_hector.webp', tags: ['Hombre', 'Canoso', 'Corto', 'Sombrero', 'Bigote', 'Dientes', 'Amarilla'] },
+            { name: 'Rosa', image: '16_rosa.webp', tags: ['Mujer', 'Canosa', 'Largo', 'Aretes', 'Azul'] },
+            { name: 'Ramón', image: '17_ramon.webp', tags: ['Hombre', 'Calvo', 'Dientes', 'Roja'] },
+            { name: 'Óscar', image: '18_oscar.webp', tags: ['Hombre', 'Calvo', 'Lentes', 'Azul'] },
+            { name: 'Sergio', image: '19_sergio.webp', tags: ['Hombre', 'Calvo', 'Barba', 'Dientes', 'Verde'] },
+            { name: 'Víctor', image: '20_victor.webp', tags: ['Hombre', 'Calvo', 'Amarilla'] },
+            { name: 'Alma', image: '21_alma.webp', tags: ['Mujer', 'Pelo negro', 'Corto', 'Amarilla'] },
+            { name: 'Nadia', image: '22_nadia.webp', tags: ['Mujer', 'Pelo negro', 'Largo', 'Aretes', 'Dientes', 'Verde'] },
+            { name: 'Clara', image: '23_clara.webp', tags: ['Mujer', 'Castaño', 'Largo', 'Roja'] },
+            { name: 'Irene', image: '24_irene.webp', tags: ['Mujer', 'Castaño', 'Largo', 'Amarilla'] }
+        ];
+        const summary = [
+            '12 Hombres / 12 Mujeres',
+            '4 Negro · 4 Castaño · 4 Rubio · 4 Pelirrojo · 4 Canoso · 4 Calvo',
+            '8 Largo · 12 Corto · 4 Calvo',
+            '6 Lentes', '6 Sombrero', '6 Barba/Bigote (3+3)',
+            '6 Aretes', '6 Pecas', '12 Sonrisa con dientes',
+            '6 Roja · 6 Azul · 6 Verde · 6 Amarilla'
+        ];
+        document.getElementById('summary').innerHTML = summary.map(s => `<span class="pill">${s}</span>`).join('');
+        document.getElementById('grid').innerHTML = DATA.map((c, i) => `
+            <div class="card">
+                <img src="${c.image}" alt="${c.name}">
+                <div class="meta">
+                    <div class="name">${String(i+1).padStart(2,'0')}. ${c.name}</div>
+                    <div class="tags">${c.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+                </div>
+            </div>
+        `).join('');
+    </script>
+</body>
+</html>
