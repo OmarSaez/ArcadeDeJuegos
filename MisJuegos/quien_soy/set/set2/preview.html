@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vista Previa Set 2 — Estación Galáctica</title>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #e8eef9; color: #1c2a3a; margin: 0; padding: 20px; }
+        h1 { margin: 0 0 6px; font-size: 1.5rem; }
+        .sub { color: #516478; margin: 0 0 18px; font-size: 0.92rem; }
+        .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .pill { background: #fff; border: 1.5px solid #c3d4e6; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; font-weight: 600; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; }
+        .card { background: #fff; border: 3px solid #6b4699; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 #422963; }
+        .card img { width: 100%; aspect-ratio: 1 / 1; display: block; object-fit: cover; }
+        .meta { padding: 8px 10px 10px; }
+        .name { font-weight: 800; font-size: 0.98rem; margin-bottom: 6px; }
+        .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+        .tag { background: #f2ecfa; border-radius: 6px; padding: 2px 6px; font-size: 0.68rem; font-weight: 600; color: #3a2359; }
+    </style>
+</head>
+<body>
+    <h1>Set 2: Estación Galáctica (24 aliens)</h1>
+    <p class="sub">Verifica cada retrato cuadrado y sus rasgos según RASGOS_SET2.md.</p>
+    <div id="summary" class="summary"></div>
+    <div id="grid" class="grid"></div>
+    <script src="set2.js"></script>
+    <script>
+        const SKIN = { green: 'Verde', blue: 'Azul', purple: 'Morada', orange: 'Naranja' };
+        const SUIT = { red: 'Traje rojo', blue: 'Traje azul', green: 'Traje verde', yellow: 'Traje amarillo' };
+        const set = window.QUIEN_SOY_SETS.find(s => s.id === 'set2');
+        const summary = [
+            '6 Verde · 6 Azul · 6 Morada · 6 Naranja',
+            '8 de 1 ojo · 8 de 2 ojos · 8 de 3 ojos',
+            '12 Antenas', '6 Cuernos', '6 Casco espacial',
+            '6 Visor/Lentes', '12 Colmillos', '6 Manchas',
+            '6 Rojo · 6 Azul · 6 Verde · 6 Amarillo'
+        ];
+        document.getElementById('summary').innerHTML = summary.map(s => `<span class="pill">${s}</span>`).join('');
+        document.getElementById('grid').innerHTML = set.characters.map((c, i) => {
+            const tags = [
+                SKIN[c.skinColor], `${c.eyes} ojo${c.eyes > 1 ? 's' : ''}`,
+                c.antennae ? 'Antenas' : '', c.horns ? 'Cuernos' : '', c.helmet ? 'Casco' : '',
+                c.glasses ? 'Visor' : '', c.fangs ? 'Colmillos' : '', c.spots ? 'Manchas' : '',
+                SUIT[c.suitColor]
+            ].filter(Boolean);
+            return `<div class="card"><img src="${c.image}" alt="${c.name}"><div class="meta"><div class="name">${String(i + 1).padStart(2, '0')}. ${c.name}</div><div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div></div>`;
+        }).join('');
+    </script>
+</body>
+</html>

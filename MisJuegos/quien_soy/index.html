@@ -15,6 +15,8 @@
     <script src="../../p2p.js"></script>
     <script src="../../sounds.js"></script>
     <script src="set/set1/set1.js"></script>
+    <script src="set/set2/set2.js"></script>
+    <!-- <script src="set/set3/set3.js"></script> --> <!-- Pendiente completar 20 retratos restantes tras cuota de imágenes -->
     <style>
         :root {
             --plastic: #2460a8;
@@ -1867,6 +1869,23 @@
 
             const AVAILABLE_SETS = Array.isArray(window.QUIEN_SOY_SETS) ? window.QUIEN_SOY_SETS : [];
 
+            function evalQuestion(q, ch) {
+                if (!q || !ch) return false;
+                if (typeof q.test === 'function') return Boolean(q.test(ch));
+                const op = q.op || 'eq';
+                const val = ch[q.field];
+                if (op === 'neq') return val !== q.value;
+                if (op === 'in') return Array.isArray(q.value) && q.value.includes(val);
+                return val === q.value;
+            }
+
+            function getActiveQuestions() {
+                if (activeSet && Array.isArray(activeSet.questions) && activeSet.questions.length > 0) {
+                    return activeSet.questions;
+                }
+                return TRAIT_QUESTIONS;
+            }
+
             // =========================================================================
             // 2. ESTADO GLOBAL
             // =========================================================================
@@ -2824,7 +2843,7 @@
             function renderQuickQuestions() {
                 const box = document.getElementById('quick-questions');
                 box.innerHTML = '';
-                TRAIT_QUESTIONS.forEach(q => {
+                getActiveQuestions().forEach(q => {
                     const btn = document.createElement('button');
                     btn.type = 'button';
                     btn.className = 'qq-chip';
@@ -2849,7 +2868,7 @@
                     myQuestionsCount++;
                     addChatMessage(myNick, q.label, true);
                     if (rivalSecret) {
-                        const yes = q.test(rivalSecret);
+                        const yes = evalQuestion(q, rivalSecret);
                         setTimeout(() => {
                             if (gameFinished) return;
                             addChatMessage('Detective IA', `${yes ? 'Sí ✅' : 'No ❌'} (${q.label}). Baja tus tarjetas y pulsa Terminar turno.`, false, yes ? 'ans-yes' : 'ans-no');
@@ -2871,7 +2890,7 @@
                 if (currentMode === 'bot' && botPendingQuestion) {
                     // Verificar amablemente si contradice al personaje secreto del jugador
                     if (isYes || isNo) {
-                        const actual = botPendingQuestion.test(mySecret);
+                        const actual = evalQuestion(botPendingQuestion, mySecret);
                         if ((isYes && !actual) || (isNo && actual)) {
                             showToast(`¡Ojo! Revisa a ${mySecret.name} antes de responder.`);
                             playSound('error');
@@ -2881,7 +2900,7 @@
                     addChatMessage(myNick, text, true, isYes ? 'ans-yes' : (isNo ? 'ans-no' : ''));
                     if (isYes || isNo) {
                         const q = botPendingQuestion;
-                        botCandidates = botCandidates.filter(c => q.test(c) === isYes);
+                        botCandidates = botCandidates.filter(c => evalQuestion(q, c) === isYes);
                         updateRivalCount(botCandidates.length);
                         botPendingQuestion = null;
 
@@ -2924,9 +2943,9 @@
                 if (botCandidates.length <= 1) return null;
                 let bestQ = null;
                 let bestDiff = Infinity;
-                TRAIT_QUESTIONS.forEach(q => {
+                getActiveQuestions().forEach(q => {
                     if (botAskedIds.has(q.id)) return;
-                    const yesCount = botCandidates.filter(c => q.test(c)).length;
+                    const yesCount = botCandidates.filter(c => evalQuestion(q, c)).length;
                     if (yesCount === 0 || yesCount === botCandidates.length) return;
                     const diff = Math.abs(yesCount - botCandidates.length / 2);
                     if (diff < bestDiff) {

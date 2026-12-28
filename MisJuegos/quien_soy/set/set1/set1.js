@@ -34,5 +34,29 @@ window.QUIEN_SOY_SETS.push({
         { id: 'c22', name: 'Nadia',     image: '22_nadia.webp',     gender: 'female', hairColor: 'black',  hairLength: 'long',  glasses: false, hat: false, facialHair: 'none',     earrings: true,  freckles: false, teethSmile: true,  shirtColor: 'green' },
         { id: 'c23', name: 'Clara',     image: '23_clara.webp',     gender: 'female', hairColor: 'brown',  hairLength: 'long',  glasses: false, hat: false, facialHair: 'none',     earrings: false, freckles: false, teethSmile: false, shirtColor: 'red' },
         { id: 'c24', name: 'Irene',     image: '24_irene.webp',     gender: 'female', hairColor: 'brown',  hairLength: 'long',  glasses: false, hat: false, facialHair: 'none',     earrings: false, freckles: false, teethSmile: false, shirtColor: 'yellow' }
+    ],
+    questions: [
+        { id: 'q_male',     label: '¿Es hombre?',            field: 'gender',     value: 'male' },
+        { id: 'q_female',   label: '¿Es mujer?',             field: 'gender',     value: 'female' },
+        { id: 'q_black',    label: '¿Pelo negro?',           field: 'hairColor',  value: 'black' },
+        { id: 'q_brown',    label: '¿Pelo castaño?',         field: 'hairColor',  value: 'brown' },
+        { id: 'q_blonde',   label: '¿Es rubio/a?',           field: 'hairColor',  value: 'blonde' },
+        { id: 'q_redhair',  label: '¿Es pelirrojo/a?',       field: 'hairColor',  value: 'red' },
+        { id: 'q_gray',     label: '¿Pelo canoso?',          field: 'hairColor',  value: 'gray' },
+        { id: 'q_bald',     label: '¿Es calvo?',             field: 'hairColor',  value: 'bald' },
+        { id: 'q_long',     label: '¿Pelo largo?',           field: 'hairLength', value: 'long' },
+        { id: 'q_short',    label: '¿Pelo corto?',           field: 'hairLength', value: 'short' },
+        { id: 'q_glasses',  label: '¿Usa lentes?',           field: 'glasses',    value: true },
+        { id: 'q_hat',      label: '¿Lleva sombrero/gorra?', field: 'hat',        value: true },
+        { id: 'q_fhair',    label: '¿Tiene barba o bigote?', field: 'facialHair', value: 'none', op: 'neq' },
+        { id: 'q_beard',    label: '¿Tiene barba?',          field: 'facialHair', value: 'beard' },
+        { id: 'q_mustache', label: '¿Tiene bigote?',         field: 'facialHair', value: 'mustache' },
+        { id: 'q_earrings', label: '¿Usa aretes?',           field: 'earrings',   value: true },
+        { id: 'q_freckles', label: '¿Tiene pecas?',          field: 'freckles',   value: true },
+        { id: 'q_teeth',    label: '¿Sonrisa con dientes?',  field: 'teethSmile', value: true },
+        { id: 'q_s_red',    label: '¿Ropa roja?',            field: 'shirtColor', value: 'red' },
+        { id: 'q_s_blue',   label: '¿Ropa azul?',            field: 'shirtColor', value: 'blue' },
+        { id: 'q_s_green',  label: '¿Ropa verde?',           field: 'shirtColor', value: 'green' },
+        { id: 'q_s_yellow', label: '¿Ropa amarilla?',        field: 'shirtColor', value: 'yellow' }
     ]
 });
