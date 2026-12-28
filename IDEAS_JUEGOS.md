@@ -23,7 +23,7 @@ Lista de juegos clásicos y de mesa pensados para ir agregando al Arcade como ho
 - **Estética sugerida:** Tablero de madera esmaltada vintage — colores primarios cálidos sobre crema, fichas torneadas, cubilete físico con `sensors.js` (agitar móvil/ratón) y sonidos de madera/dados (`diceShake`, `diceRoll`, `pieceHop`, `bump`).
 
 ### 3. Dominó Clásico
-- [ ] Realizado
+- [x] Realizado
 - **Jugadores:** 2 a 4 jugadores *(individual o por parejas 2 vs 2)* — Local, vs Bot IA y Online P2P.
 - **De qué trata:** Cada jugador recibe fichas con dos valores numéricos y las encadena haciendo coincidir los extremos. Gana la ronda quien se quede sin fichas o tenga menos puntos si se cierra el juego.
 - **Estética sugerida:** Mesa de cantina / sobremesa cálida — tablero de madera oscura pulida, fichas de hueso/marfil con puntos grabados en relieve y golpe seco `woodTap()` / `diceLand()`.

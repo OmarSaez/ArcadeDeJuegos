@@ -1782,6 +1782,7 @@
             }
 
             function drawFrame(nowMs = performance.now()) {
+                rafId = null;
                 const ctx = boardCtx;
                 ctx.setTransform(boardDpr, 0, 0, boardDpr, 0, 0);
                 ctx.clearRect(0, 0, boardSizeCss, boardSizeCss);
