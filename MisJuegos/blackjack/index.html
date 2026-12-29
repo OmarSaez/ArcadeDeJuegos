@@ -597,7 +597,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            font-size: 0.76rem;
+            font-size: 0.84rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.08em;
@@ -608,12 +608,12 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 34px;
-            padding: 2px 9px;
+            min-width: 38px;
+            padding: 3px 11px;
             border-radius: 999px;
             background: rgba(0, 0, 0, 0.45);
             border: 1.5px solid var(--gold);
-            font-size: 0.8rem;
+            font-size: 0.9rem;
             font-weight: 800;
             color: var(--ivory);
         }
@@ -622,6 +622,80 @@
             background: linear-gradient(180deg, #f5cb5c, #d49217);
             color: #241806;
             border-color: #fff6d6;
+        }
+
+        .score-pill.bj.just-hit {
+            animation: bjPillPop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+        }
+
+        @keyframes bjPillPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.28); filter: brightness(1.25); }
+            100% { transform: scale(1); }
+        }
+
+        /* Celebración dorada de Blackjack natural → transición a 21 ★ */
+        .bj-splash {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 160;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .bj-splash.active {
+            display: flex;
+            animation: bjSplashAnim 1.45s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+        }
+
+        .bj-splash-title {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(2.1rem, 9vw, 4.2rem);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            line-height: 1.08;
+            background: linear-gradient(180deg, #fff8d6 0%, #f3d999 45%, #c9922a 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 5px 0 #1f1203) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+        }
+
+        .bj-splash-sub {
+            margin-top: 8px;
+            padding: 5px 16px;
+            border-radius: 999px;
+            background: rgba(33, 10, 15, 0.9);
+            border: 2px solid var(--gold-hi);
+            color: var(--gold-hi);
+            font-size: clamp(0.84rem, 2.8vw, 1.02rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+        }
+
+        @keyframes bjSplashAnim {
+            0% {
+                opacity: 0;
+                transform: scale(0.55) translateY(16px);
+            }
+            16% {
+                opacity: 1;
+                transform: scale(1.08) translateY(0);
+            }
+            26%, 74% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0.72) translateY(48px);
+            }
         }
 
         .score-pill.bust {
@@ -647,14 +721,14 @@
         .seat-mini {
             background: rgba(0, 0, 0, 0.28);
             border: 2px solid rgba(217, 179, 102, 0.35);
-            border-radius: 13px;
-            padding: 6px 9px;
-            min-width: 112px;
-            max-width: 185px;
+            border-radius: 14px;
+            padding: 8px 12px;
+            min-width: 148px;
+            max-width: 230px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 4px;
+            gap: 6px;
             position: relative;
         }
 
@@ -667,7 +741,7 @@
             display: flex;
             align-items: center;
             gap: 5px;
-            font-size: 0.72rem;
+            font-size: 0.8rem;
             font-weight: 800;
             max-width: 100%;
         }
@@ -682,14 +756,14 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 44px;
+            min-height: 76px;
         }
 
         .seat-mini-meta {
             display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 0.68rem;
+            font-size: 0.76rem;
             font-weight: 700;
             color: rgba(252, 250, 244, 0.85);
         }
@@ -742,7 +816,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            min-height: 112px;
+            min-height: 152px;
         }
 
         .hand-footer {
@@ -755,11 +829,11 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
-            padding: 2px 9px;
+            padding: 3px 11px;
             border-radius: 999px;
             background: rgba(0, 0, 0, 0.36);
             border: 1.5px solid rgba(243, 217, 153, 0.5);
-            font-size: 0.76rem;
+            font-size: 0.84rem;
             font-weight: 800;
             color: var(--gold-hi);
         }
@@ -808,30 +882,30 @@
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 0.85rem;
+            font-size: 0.94rem;
             font-weight: 800;
             color: var(--ivory);
         }
 
         /* --- CARTAS DE CASINO CON VOLTEO 3D --- */
         .card-slot {
-            width: 74px;
-            height: 106px;
+            width: 104px;
+            height: 148px;
             perspective: 700px;
             flex-shrink: 0;
         }
 
         .card-slot + .card-slot {
-            margin-left: -26px;
+            margin-left: -34px;
         }
 
         .card-slot.mini {
-            width: 34px;
-            height: 48px;
+            width: 52px;
+            height: 74px;
         }
 
         .card-slot.mini + .card-slot.mini {
-            margin-left: -14px;
+            margin-left: -18px;
         }
 
         .card-slot.deal-in {
@@ -882,10 +956,11 @@
         .card-front {
             background: linear-gradient(180deg, #ffffff 0%, #f6f2e9 100%);
             border: 2px solid #cfc4ab;
+            border-radius: 11px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 4px 5px;
+            padding: 6px 8px;
             color: var(--black-suit);
         }
 
@@ -899,12 +974,12 @@
             align-items: center;
             line-height: 0.95;
             font-weight: 800;
-            font-size: 0.92rem;
+            font-size: 1.22rem;
             width: fit-content;
         }
 
         .card-corner .suit {
-            font-size: 0.85rem;
+            font-size: 1.1rem;
         }
 
         .card-corner.bottom {
@@ -917,27 +992,28 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            font-size: 1.95rem;
+            font-size: 2.8rem;
             line-height: 1;
             opacity: 0.92;
         }
 
         .card-slot.mini .card-face {
-            border-radius: 5px;
+            border-radius: 6px;
             border-width: 1.5px;
             box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
         }
 
-        .card-slot.mini .card-front { padding: 2px 3px; }
-        .card-slot.mini .card-corner { font-size: 0.6rem; }
-        .card-slot.mini .card-corner .suit { font-size: 0.56rem; }
+        .card-slot.mini .card-front { padding: 3px 4px; }
+        .card-slot.mini .card-corner { font-size: 0.8rem; }
+        .card-slot.mini .card-corner .suit { font-size: 0.74rem; }
         .card-slot.mini .card-corner.bottom { display: none; }
-        .card-slot.mini .card-center { font-size: 1.05rem; top: 62%; }
+        .card-slot.mini .card-center { font-size: 1.55rem; top: 62%; }
 
         .card-back {
             transform: rotateY(180deg);
             background: linear-gradient(135deg, #6e1622 0%, #4b0f18 100%);
             border: 3px solid var(--ivory);
+            border-radius: 11px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -962,13 +1038,13 @@
             position: relative;
             color: var(--gold-hi);
             font-family: 'Cinzel', serif;
-            font-size: 1.1rem;
+            font-size: 1.5rem;
             font-weight: 800;
         }
 
         .card-slot.mini .card-back { border-width: 1.5px; }
-        .card-slot.mini .card-back::before { inset: 2px; }
-        .card-slot.mini .card-back-emblem { font-size: 0.6rem; }
+        .card-slot.mini .card-back::before { inset: 3px; }
+        .card-slot.mini .card-back-emblem { font-size: 0.82rem; }
 
         /* --- DOCK INFERIOR DE ACCIONES --- */
         .control-dock {
@@ -1149,14 +1225,36 @@
         }
 
         @media (max-width: 560px) {
-            .card-slot { width: 62px; height: 90px; }
-            .card-slot + .card-slot { margin-left: -22px; }
-            .card-center { font-size: 1.65rem; }
-            .card-corner { font-size: 0.82rem; }
+            .card-slot { width: 82px; height: 118px; }
+            .card-slot + .card-slot { margin-left: -26px; }
+            .card-center { font-size: 2.25rem; }
+            .card-corner { font-size: 1.04rem; }
+            .card-corner .suit { font-size: 0.94rem; }
+            .card-back-emblem { font-size: 1.24rem; }
+            .card-slot.mini { width: 44px; height: 64px; }
+            .card-slot.mini + .card-slot.mini { margin-left: -16px; }
+            .card-slot.mini .card-corner { font-size: 0.72rem; }
+            .card-slot.mini .card-corner .suit { font-size: 0.66rem; }
+            .card-slot.mini .card-center { font-size: 1.3rem; }
+            .card-slot.mini .card-back-emblem { font-size: 0.72rem; }
+            .seat-mini { min-width: 122px; padding: 7px 9px; }
+            .seat-mini-cards { min-height: 66px; }
             .casino-chip { width: 46px; height: 46px; font-size: 0.72rem; border-width: 3px; }
             .action-row .btn { flex: 1 1 68px; font-size: 0.78rem; padding: 9px 7px; }
             .shoe-bar { width: 30px; }
-            .hand-cards { min-height: 94px; }
+            .hand-cards { min-height: 122px; }
+        }
+
+        @media (max-height: 680px) {
+            .card-slot { width: 84px; height: 120px; }
+            .card-slot + .card-slot { margin-left: -26px; }
+            .card-center { font-size: 2.25rem; }
+            .card-corner { font-size: 1.02rem; }
+            .card-slot.mini { width: 42px; height: 60px; }
+            .card-slot.mini + .card-slot.mini { margin-left: -16px; }
+            .card-slot.mini .card-center { font-size: 1.25rem; }
+            .seat-mini-cards { min-height: 62px; }
+            .hand-cards { min-height: 122px; }
         }
     </style>
 </head>
@@ -1380,6 +1478,11 @@
             </div>
             <button id="btn-close-stats" type="button" class="btn">Cerrar</button>
         </div>
+    </div>
+
+    <div id="bj-splash" class="bj-splash" aria-live="assertive">
+        <div class="bj-splash-title">★ BLACKJACK! ★</div>
+        <div id="bj-splash-sub" class="bj-splash-sub"></div>
     </div>
 
     <div id="toast" class="toast-msg" role="status" aria-live="polite"></div>
@@ -2158,7 +2261,32 @@
                 }
             }
 
+            let bjSplashTimer = null;
+            function showBlackjackSplash(names) {
+                const el = document.getElementById('bj-splash');
+                const sub = document.getElementById('bj-splash-sub');
+                const list = Array.isArray(names) ? names.filter(Boolean) : [];
+                sub.textContent = list.length === 1
+                    ? `¡${list[0]} sacó 21 natural (3:2)!`
+                    : (list.length > 1 ? `¡${list.join(', ')} sacaron 21 natural (3:2)!` : '¡21 natural (3:2)!');
+
+                el.classList.remove('active');
+                void el.offsetWidth;
+                el.classList.add('active');
+
+                clearTimeout(bjSplashTimer);
+                bjSplashTimer = setTimeout(() => {
+                    el.classList.remove('active');
+                    document.querySelectorAll('.score-pill.bj').forEach(pill => {
+                        pill.classList.remove('just-hit');
+                        void pill.offsetWidth;
+                        pill.classList.add('just-hit');
+                    });
+                }, 1480);
+            }
+
             function handleFxEvent(fx) {
+                if (fx.bjSplash) showBlackjackSplash(fx.bjSplash.names);
                 if (fx.sound) playSound(fx.sound, ...(fx.soundArgs || []));
                 if (fx.toast) showToast(fx.toast);
                 if (fx.shake) triggerShake();
@@ -2322,35 +2450,54 @@
 
             function afterInitialDeal() {
                 // Marcar Blackjack naturales de jugadores (se liquidan tras peek del crupier)
+                const bjWinners = [];
                 state.players.forEach(p => {
                     const h = p.hands[0];
                     if (evaluateHand(h.cards, false).isBlackjack) {
                         h.status = 'blackjack';
+                        bjWinners.push(p);
                     }
                 });
 
-                const upcard = state.dealerCards[0];
-                // Si el crupier muestra As, ofrecer Seguro (2:1) a humanos que puedan pagarlo
-                if (upcard && upcard.rank === 'A') {
-                    const eligibleHumans = state.players.filter(p => !p.isBot && p.chips >= Math.floor(p.betAmount / 2));
-                    state.players.forEach(p => {
-                        if (p.isBot || p.chips < Math.floor(p.betAmount / 2)) {
-                            p.insuranceDecided = true;
-                            p.insuranceBet = 0;
+                const proceed = () => {
+                    const upcard = state.dealerCards[0];
+                    // Si el crupier muestra As, ofrecer Seguro (2:1) a humanos que puedan pagarlo
+                    if (upcard && upcard.rank === 'A') {
+                        const eligibleHumans = state.players.filter(p => !p.isBot && p.chips >= Math.floor(p.betAmount / 2));
+                        state.players.forEach(p => {
+                            if (p.isBot || p.chips < Math.floor(p.betAmount / 2)) {
+                                p.insuranceDecided = true;
+                                p.insuranceBet = 0;
+                            }
+                        });
+                        if (eligibleHumans.length > 0) {
+                            state.phase = 'insurance';
+                            state.statusText = 'El crupier muestra As — ¿Tomar Seguro (2:1)?';
+                            if (currentMode === 'local') {
+                                state.turnPlayerIdx = state.players.findIndex(p => !p.insuranceDecided);
+                            }
+                            pushState();
+                            return;
                         }
-                    });
-                    if (eligibleHumans.length > 0) {
-                        state.phase = 'insurance';
-                        state.statusText = 'El crupier muestra As — ¿Tomar Seguro (2:1)?';
-                        if (currentMode === 'local') {
-                            state.turnPlayerIdx = state.players.findIndex(p => !p.insuranceDecided);
-                        }
-                        pushState();
-                        return;
                     }
+
+                    checkDealerPeekAndAdvance();
+                };
+
+                if (bjWinners.length > 0) {
+                    pushState();
+                    sendFx({
+                        bjSplash: { names: bjWinners.map(p => p.nick) },
+                        sound: 'warmVictory',
+                        shake: true,
+                        haptic: 'success',
+                        burst: { colors: ['#fff7d6', '#f3d999', '#d9b366', '#22c55e'], count: 60, y: 0.45 }
+                    });
+                    schedule(proceed, 650);
+                    return;
                 }
 
-                checkDealerPeekAndAdvance();
+                proceed();
             }
 
             function hostHandleInsurance(playerId, take) {
