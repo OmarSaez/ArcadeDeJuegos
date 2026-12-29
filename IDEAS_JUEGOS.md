@@ -63,7 +63,7 @@ Lista de juegos clásicos y de mesa pensados para ir agregando al Arcade como ho
 - **Estética sugerida:** Tapete de bar vintage y cubilete de cuero — ideal para lucir `sensors.js` sacudiendo el móvil para tirar los 5 dados a la vez, hoja tipo libreta de puntaje y sonidos `diceShake()`, `diceRoll()` y `diceLand()`.
 
 ### 9. Blackjack / 21
-- [ ] Realizado
+- [x] Realizado
 - **Jugadores:** 1 a 6 jugadores *(todos contra la banca / Crupier IA)* — Solo, Local y Online P2P.
 - **De qué trata:** Sumas cartas buscando acercarte a 21 sin pasarte, decidiendo si pedir otra carta, plantarte o doblar apuesta con fichas virtuales.
 - **Estética sugerida:** Mesa de casino clásica cálida — paño verde botella con borde de cuero y madera, cartas ilustradas nítidas, fichas de cerámica apilables y sonidos `cardDeal()`, `cardFlip()` y `softChime()`.
