@@ -583,7 +583,7 @@
             flex-shrink: 0;
         }
 
-        /* Zona Crupier */
+        /* Zona Crupier + Mazo visual */
         .dealer-zone {
             display: flex;
             flex-direction: column;
@@ -591,6 +591,101 @@
             gap: 6px;
             width: 100%;
             flex-shrink: 0;
+        }
+
+        .dealer-row {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            width: 100%;
+            max-width: 960px;
+        }
+
+        .dealer-shoe {
+            justify-self: start;
+            margin-left: 18px;
+            width: 72px;
+            height: 102px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #6e1622 0%, #4b0f18 100%);
+            border: 3px solid var(--ivory);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow:
+                2px 3px 0 #e8e0cf,
+                4px 5px 0 #3a0b12,
+                6px 7px 0 #e8e0cf,
+                8px 9px 0 #2e080e,
+                10px 12px 12px rgba(0, 0, 0, 0.35);
+            transition: box-shadow 0.25s ease;
+        }
+
+        .dealer-shoe::before {
+            content: '';
+            position: absolute;
+            inset: 5px;
+            border-radius: 5px;
+            border: 1.5px solid var(--gold);
+            background: repeating-linear-gradient(
+                45deg,
+                rgba(217, 179, 102, 0.16) 0px,
+                rgba(217, 179, 102, 0.16) 4px,
+                transparent 4px,
+                transparent 8px
+            );
+        }
+
+        .dealer-shoe.shoe-low {
+            box-shadow:
+                2px 2px 0 #e8e0cf,
+                4px 5px 10px rgba(0, 0, 0, 0.38);
+        }
+
+        .dealer-shoe.kicking {
+            animation: shoeKick 0.22s ease;
+        }
+
+        .dealer-shoe.shuffling {
+            animation: shoeShuffle 0.45s ease;
+        }
+
+        @keyframes shoeKick {
+            0% { transform: translate(0, 0) scale(1); }
+            35% { transform: translate(-4px, 3px) scale(0.96); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+
+        @keyframes shoeShuffle {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-6px) rotate(-4deg); }
+            55% { transform: translateX(6px) rotate(4deg); }
+            80% { transform: translateX(-3px) rotate(-2deg); }
+        }
+
+        .dealer-shoe-emblem {
+            position: relative;
+            color: var(--gold-hi);
+            font-family: 'Cinzel', serif;
+            font-size: 1.2rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .shoe-badge {
+            position: absolute;
+            bottom: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: var(--rail-dark);
+            border: 1.5px solid var(--gold);
+            color: var(--gold-hi);
+            font-size: 0.68rem;
+            font-weight: 800;
+            white-space: nowrap;
         }
 
         .zone-label {
@@ -624,7 +719,14 @@
             border-color: #fff6d6;
         }
 
-        .score-pill.bj.just-hit {
+        .score-pill.bj21 {
+            background: linear-gradient(180deg, #b81d30 0%, #7a0f1d 100%);
+            color: #ffffff;
+            border-color: #f8d7da;
+        }
+
+        .score-pill.bj.just-hit,
+        .score-pill.bj21.just-hit {
             animation: bjPillPop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) both;
         }
 
@@ -677,6 +779,19 @@
             font-weight: 800;
             letter-spacing: 0.04em;
             box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+        }
+
+        .bj-splash.velvet .bj-splash-title {
+            background: linear-gradient(180deg, #ffe5e8 0%, #e6394a 45%, #8a1020 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .bj-splash.velvet .bj-splash-sub {
+            background: #5a0b15;
+            border-color: #f8d7da;
+            color: #ffffff;
         }
 
         @keyframes bjSplashAnim {
@@ -1243,6 +1358,15 @@
             .action-row .btn { flex: 1 1 68px; font-size: 0.78rem; padding: 9px 7px; }
             .shoe-bar { width: 30px; }
             .hand-cards { min-height: 122px; }
+            .dealer-shoe { width: 54px; height: 78px; margin-left: 10px; border-width: 2px; border-radius: 7px; }
+            .dealer-shoe::before { inset: 3px; }
+            .dealer-shoe-emblem { font-size: 0.92rem; }
+            .shoe-badge { font-size: 0.6rem; padding: 1px 6px; bottom: -8px; }
+        }
+
+        @media (max-width: 400px) {
+            .dealer-shoe { width: 46px; height: 66px; margin-left: 6px; }
+            .dealer-shoe-emblem { font-size: 0.8rem; }
         }
 
         @media (max-height: 680px) {
@@ -1255,6 +1379,7 @@
             .card-slot.mini .card-center { font-size: 1.25rem; }
             .seat-mini-cards { min-height: 62px; }
             .hand-cards { min-height: 122px; }
+            .dealer-shoe { width: 58px; height: 84px; }
         }
     </style>
 </head>
@@ -1423,7 +1548,14 @@
                     <span>🎩 Crupier</span>
                     <span id="dealer-score" class="score-pill">0</span>
                 </div>
-                <div id="dealer-cards" class="hand-cards"></div>
+                <div class="dealer-row">
+                    <div></div>
+                    <div id="dealer-cards" class="hand-cards"></div>
+                    <div id="dealer-shoe" class="dealer-shoe" aria-label="Mazo de cartas">
+                        <span class="dealer-shoe-emblem">21</span>
+                        <span id="shoe-deck-count" class="shoe-badge">208</span>
+                    </div>
+                </div>
             </div>
 
             <!-- Arco dorado -->
@@ -1660,6 +1792,7 @@
             let draftBet = 50;
             let lastBet = 50;
             let seenCardIds = new Set();
+            let holeDealtRound = -1;
             let pendingTimers = [];
 
             // Estadísticas de sesión locales
@@ -2262,13 +2395,25 @@
             }
 
             let bjSplashTimer = null;
-            function showBlackjackSplash(names) {
+            function showBlackjackSplash(names, variant = 'natural') {
                 const el = document.getElementById('bj-splash');
+                const title = el.querySelector('.bj-splash-title');
                 const sub = document.getElementById('bj-splash-sub');
+                const isPlay21 = variant === 'play21';
                 const list = Array.isArray(names) ? names.filter(Boolean) : [];
-                sub.textContent = list.length === 1
-                    ? `¡${list[0]} sacó 21 natural (3:2)!`
-                    : (list.length > 1 ? `¡${list.join(', ')} sacaron 21 natural (3:2)!` : '¡21 natural (3:2)!');
+
+                el.classList.toggle('velvet', isPlay21);
+                if (title) title.textContent = isPlay21 ? '★ BLACKJACK 21! ★' : '★ BLACKJACK! ★';
+
+                if (isPlay21) {
+                    sub.textContent = list.length === 1
+                        ? `¡${list[0]} logró 21 jugando!`
+                        : (list.length > 1 ? `¡${list.join(', ')} lograron 21 jugando!` : '¡21 jugando!');
+                } else {
+                    sub.textContent = list.length === 1
+                        ? `¡${list[0]} sacó 21 natural (3:2)!`
+                        : (list.length > 1 ? `¡${list.join(', ')} sacaron 21 natural (3:2)!` : '¡21 natural (3:2)!');
+                }
 
                 el.classList.remove('active');
                 void el.offsetWidth;
@@ -2277,7 +2422,8 @@
                 clearTimeout(bjSplashTimer);
                 bjSplashTimer = setTimeout(() => {
                     el.classList.remove('active');
-                    document.querySelectorAll('.score-pill.bj').forEach(pill => {
+                    const selector = isPlay21 ? '.score-pill.bj21' : '.score-pill.bj';
+                    document.querySelectorAll(selector).forEach(pill => {
                         pill.classList.remove('just-hit');
                         void pill.offsetWidth;
                         pill.classList.add('just-hit');
@@ -2286,7 +2432,7 @@
             }
 
             function handleFxEvent(fx) {
-                if (fx.bjSplash) showBlackjackSplash(fx.bjSplash.names);
+                if (fx.bjSplash) showBlackjackSplash(fx.bjSplash.names, fx.bjSplash.variant || 'natural');
                 if (fx.sound) playSound(fx.sound, ...(fx.soundArgs || []));
                 if (fx.toast) showToast(fx.toast);
                 if (fx.shake) triggerShake();
@@ -2355,6 +2501,12 @@
                     shoe = createShoe(state.config.decks);
                     shoeTotal = shoe.length;
                     needsReshuffle = false;
+                    const shoeEl = document.getElementById('dealer-shoe');
+                    if (shoeEl) {
+                        shoeEl.classList.remove('shuffling');
+                        void shoeEl.offsetWidth;
+                        shoeEl.classList.add('shuffling');
+                    }
                     sendFx({ sound: 'cardDeal', soundArgs: [5], toast: '🔀 Zapato barajado de nuevo' });
                 }
 
@@ -2616,7 +2768,14 @@
                         advanceToNextActiveHand(true);
                     } else if (ev.total === 21) {
                         h.status = 'stand';
-                        sendFx({ sound: 'softChime', soundArgs: [1.2] });
+                        sendFx({
+                            bjSplash: { names: [p.nick], variant: 'play21' },
+                            sound: 'softChime',
+                            soundArgs: [1.3],
+                            shake: true,
+                            haptic: 'success',
+                            burst: { colors: ['#e6394a', '#9b1728', '#ffffff', '#f3d999'], count: 44, y: 0.5 }
+                        });
                         advanceToNextActiveHand(true);
                     } else {
                         pushState();
@@ -2639,6 +2798,16 @@
                         sendFx({ sound: 'warmDefeat', shake: true, burst: { colors: ['#ef4444', '#fca5a5'], count: 20, y: 0.68 } });
                     } else {
                         h.status = 'stand';
+                        if (ev.total === 21) {
+                            sendFx({
+                                bjSplash: { names: [p.nick], variant: 'play21' },
+                                sound: 'softChime',
+                                soundArgs: [1.3],
+                                shake: true,
+                                haptic: 'success',
+                                burst: { colors: ['#e6394a', '#9b1728', '#ffffff', '#f3d999'], count: 44, y: 0.5 }
+                            });
+                        }
                     }
                     advanceToNextActiveHand(true);
                 } else if (action === 'split') {
@@ -2650,6 +2819,17 @@
                     const h2 = { cards: [secondCard, drawCard()], bet: h.bet, status: isAces ? 'stand' : 'active', fromSplit: true, splitAces: isAces, result: '', payout: 0 };
                     p.hands = [h1, h2];
                     sendFx({ sound: 'cardDeal', soundArgs: [2], toast: isAces ? `${p.nick} dividió Ases (1 carta c/u)` : `${p.nick} dividió su mano` });
+                    const splitHit21 = evaluateHand(h1.cards, true).total === 21 || evaluateHand(h2.cards, true).total === 21;
+                    if (splitHit21) {
+                        sendFx({
+                            bjSplash: { names: [p.nick], variant: 'play21' },
+                            sound: 'softChime',
+                            soundArgs: [1.3],
+                            shake: true,
+                            haptic: 'success',
+                            burst: { colors: ['#e6394a', '#9b1728', '#ffffff', '#f3d999'], count: 44, y: 0.5 }
+                        });
+                    }
                     if (isAces) {
                         advanceToNextActiveHand(false);
                     } else {
@@ -2798,15 +2978,15 @@
             // =========================================================================
             // 8. RENDERIZADO DE CARTAS, MESA Y DOCK
             // =========================================================================
-            function renderCardHtml(card, isMini = false, flipReveal = false) {
+            function renderCardHtml(card, isMini = false, flipReveal = false, forceDealNew = false) {
                 const isHidden = Boolean(card.hidden);
                 const cid = card.id || '';
-                const isNew = !flipReveal && cid && cid !== 'hole' && !seenCardIds.has(cid);
+                const isNew = forceDealNew || (!flipReveal && cid && cid !== 'hole' && !seenCardIds.has(cid));
                 if (cid && cid !== 'hole' && !seenCardIds.has(cid)) seenCardIds.add(cid);
 
                 const red = card.suit === '♥' || card.suit === '♦';
                 return `
-                    <div class="card-slot ${isMini ? 'mini' : ''} ${isNew ? 'deal-in' : ''}">
+                    <div class="card-slot ${isMini ? 'mini' : ''}" ${isNew ? 'data-deal-new="1"' : ''}>
                         <div class="card-3d ${isHidden ? 'is-hidden' : ''} ${flipReveal ? 'flip-reveal' : ''}">
                             <div class="card-face card-front ${red ? 'red' : ''}">
                                 <div class="card-corner">
@@ -2854,6 +3034,12 @@
                 const pct = Math.max(4, Math.min(100, (state.shoeCount / Math.max(1, state.shoeTotal)) * 100));
                 document.getElementById('shoe-bar-fill').style.width = `${pct}%`;
 
+                // Mazo visual al lado del crupier
+                const shoeEl = document.getElementById('dealer-shoe');
+                const shoeCountEl = document.getElementById('shoe-deck-count');
+                if (shoeCountEl) shoeCountEl.textContent = String(state.shoeCount);
+                if (shoeEl) shoeEl.classList.toggle('shoe-low', pct <= 30);
+
                 document.getElementById('table-arc').textContent = state.config.dealerRule === 'H17'
                     ? 'BLACKJACK PAGA 3 A 2 · CRUPIER PIDE EN 17 SUAVE'
                     : 'BLACKJACK PAGA 3 A 2 · CRUPIER SE PLANTA EN 17';
@@ -2862,10 +3048,12 @@
                 const dCardsEl = document.getElementById('dealer-cards');
                 dCardsEl.innerHTML = (state.dealerCards || []).map((c, idx) => {
                     if (state.dealerHoleHidden && idx === 1) {
-                        return renderCardHtml({ id: 'hole', hidden: true }, false, false);
+                        const dealHoleNow = holeDealtRound !== state.round;
+                        holeDealtRound = state.round;
+                        return renderCardHtml({ id: 'hole', hidden: true }, false, false, dealHoleNow);
                     }
                     const shouldFlip = !state.dealerHoleHidden && idx === 1 && c.id && !seenCardIds.has(c.id);
-                    return renderCardHtml(c, false, shouldFlip);
+                    return renderCardHtml(c, false, shouldFlip, false);
                 }).join('');
                 const dScoreEl = document.getElementById('dealer-score');
                 if ((state.dealerCards || []).length === 0) {
@@ -2895,7 +3083,10 @@
                     const handsHtml = p.hands.length > 0
                         ? p.hands.map(h => {
                             const ev = evaluateHand(h.cards, h.fromSplit);
-                            const resBadge = h.result ? `<span class="result-banner ${h.result}">${resultLabel(h.result)}</span>` : `<span class="score-pill" style="font-size:0.68rem;">${ev.label}</span>`;
+                            const isPlay21 = !ev.isBlackjack && ev.total === 21;
+                            const miniPillCls = ev.isBlackjack ? 'bj' : (isPlay21 ? 'bj21' : (ev.isBust ? 'bust' : ''));
+                            const miniScoreText = isPlay21 ? '21 ★' : ev.label;
+                            const resBadge = h.result ? `<span class="result-banner ${h.result}">${resultLabel(h.result)}</span>` : `<span class="score-pill ${miniPillCls}" style="font-size:0.68rem;">${miniScoreText}</span>`;
                             return `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
                                 <div class="seat-mini-cards">${h.cards.map(c => renderCardHtml(c, true)).join('')}</div>
                                 ${resBadge}
@@ -2929,13 +3120,15 @@
                         heroHandsEl.innerHTML = hero.hands.map((h, hIdx) => {
                             const ev = evaluateHand(h.cards, h.fromSplit);
                             const isActive = state.phase === 'playing' && state.turnPlayerIdx === heroIdx && state.turnHandIdx === hIdx;
-                            const pillCls = ev.isBlackjack ? 'bj' : (ev.isBust ? 'bust' : '');
+                            const isPlay21 = !ev.isBlackjack && ev.total === 21;
+                            const pillCls = ev.isBlackjack ? 'bj' : (isPlay21 ? 'bj21' : (ev.isBust ? 'bust' : ''));
+                            const scoreText = isPlay21 ? '21 ★' : ev.label;
                             const resHtml = h.result ? `<span class="result-banner ${h.result}">${resultLabel(h.result)}${h.payout > 0 ? ` +${fmtMoney(h.payout)}` : ''}</span>` : '';
                             return `
                                 <div class="hand-box ${isActive ? 'active-hand' : ''}">
                                     <div class="hand-cards">${h.cards.map(c => renderCardHtml(c, false)).join('')}</div>
                                     <div class="hand-footer">
-                                        <span class="score-pill ${pillCls}">${ev.label}</span>
+                                        <span class="score-pill ${pillCls}">${scoreText}</span>
                                         <span class="bet-stack-pill">${fmtMoney(h.bet)}</span>
                                         ${resHtml}
                                     </div>
@@ -2946,6 +3139,38 @@
                 }
 
                 renderDock(hero, heroIdx);
+                animateNewCardsFromShoe();
+            }
+
+            function animateNewCardsFromShoe() {
+                const newCards = document.querySelectorAll('.card-slot[data-deal-new="1"]');
+                if (!newCards.length) return;
+                const shoeEl = document.getElementById('dealer-shoe');
+                if (!shoeEl) return;
+                const sr = shoeEl.getBoundingClientRect();
+                if (sr.width === 0 || sr.height === 0) return;
+                const sx = sr.left + sr.width / 2;
+                const sy = sr.top + sr.height / 2;
+
+                newCards.forEach(el => {
+                    el.removeAttribute('data-deal-new');
+                    const r = el.getBoundingClientRect();
+                    const dx = sx - (r.left + r.width / 2);
+                    const dy = sy - (r.top + r.height / 2);
+                    if (typeof el.animate === 'function') {
+                        el.animate(
+                            [
+                                { transform: `translate(${dx}px, ${dy}px) scale(0.72) rotate(-10deg)`, opacity: 0.78 },
+                                { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 }
+                            ],
+                            { duration: 310, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' }
+                        );
+                    }
+                });
+
+                shoeEl.classList.remove('kicking');
+                void shoeEl.offsetWidth;
+                shoeEl.classList.add('kicking');
             }
 
             function renderDock(hero, heroIdx) {
