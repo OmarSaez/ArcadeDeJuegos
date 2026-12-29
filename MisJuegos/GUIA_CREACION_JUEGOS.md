@@ -183,12 +183,36 @@ Cuando un juego se beneficie de inclinación/giroscopio, detección de sacudida,
 
 ## 9. Integración y Checklist Rápido antes de Publicar
 
+### Registro en el menú principal (`/index.html`)
+Al agregar una nueva tarjeta `.card` en la grilla `.game-grid` del menú principal:
+- **Ubicación:** colócala **donde mejor encaje junto a sus pares** (juegos de mesa, acción, cartas, puzzles, deportes, trivia, etc.), en lugar de añadirla siempre al final.
+- **Descripción (`<p>`):** breve y atractiva, **máximo 7 palabras**, resumiendo de qué trata o qué ofrece el juego.
+- **Etiquetas de modos (`<div class="card-tags">`):** refleja los modos y límites **reales** implementados en el código del juego:
+  - `.tag.solo` (**verde**, `Solo`): **únicamente** si se puede jugar totalmente solo, sin otros jugadores ni bots.
+  - `.tag.bots` (**celeste/azul**, `Bots`): si permite jugar contra IA / bots.
+  - `.tag.multi` (**violeta**, `Multi 2`, `Multi 2 a X`, `Multi 3 a X`): rango real de jugadores online/multijugador; si la conexión P2P no impone límite duro, usar tope **`Multi 2 a 50`**.
+
+```html
+<a href="MisJuegos/mi_juego/" class="card">
+    <div class="icon">🎲</div>
+    <h2>Nombre del Juego</h2>
+    <p>Descripción atractiva de máximo siete palabras</p>
+    <div class="card-tags">
+        <span class="tag solo">Solo</span>
+        <span class="tag bots">Bots</span>
+        <span class="tag multi">Multi 2 a 4</span>
+    </div>
+</a>
+```
+
+### Checklist rápido
 Antes de dar por terminado un nuevo juego e incorporarlo a la grilla de `/index.html`:
 
 - [ ] Tiene su propia carpeta en `MisJuegos/<juego>/` y una estética visual propia y variada (sin caer en neón por defecto).
 - [ ] El audio usa `../../sounds.js` con la familia sonora acorde a la temática (y `ArcadeAudio.bindUI({ theme })` si aplica).
 - [ ] Optimizado para navegador: capas estáticas pre-renderizadas, DPR limitado (`<= 2`), sin `shadowBlur` ni filtros pesados por frame, y render bajo demanda en juegos por turnos.
 - [ ] Permite volver al menú principal del Arcade (`../../index.html`).
+- [ ] Registrado en `/index.html` junto a sus pares, con descripción de máximo 7 palabras y etiquetas reales (`Solo` / `Bots` / `Multi ...`, tope `50` si no hay límite duro).
 - [ ] Si admite **3 o más jugadores**, inicia obligatoriamente en la pantalla previa de nombre (sin nombres aleatorios precargados y validando vacío).
 - [ ] Si usa **colores de jugador**, la selección se realiza en el **lobby** viendo los colores de los demás y sincronizada por P2P.
 - [ ] El multijugador usa `../../p2p.js` siguiendo [`DOCUMENTACION_P2P.txt`](./DOCUMENTACION_P2P.txt).

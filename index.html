@@ -21,21 +21,51 @@
             justify-content: center;
         }
 
-        h1 {
+        h1.arcade-title {
             font-family: 'Press Start 2P', cursive;
             color: #4ade80;
             text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
-            margin-bottom: 40px;
+            margin: 34px 16px 32px;
             font-size: 2rem;
             line-height: 1.5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: nowrap;
+        }
+
+        @media (max-width: 600px) {
+            h1.arcade-title {
+                display: grid;
+                grid-template-columns: auto auto auto;
+                grid-template-areas:
+                    "arcade arcade arcade"
+                    "invL de invR"
+                    "omar omar omar";
+                justify-content: center;
+                justify-items: center;
+                align-items: center;
+                gap: 6px 14px;
+                font-size: 1.75rem;
+                line-height: 1.35;
+                margin: 28px 16px 26px;
+            }
+
+            h1.arcade-title .w-arcade { grid-area: arcade; }
+            h1.arcade-title .inv-left { grid-area: invL; }
+            h1.arcade-title .w-de { grid-area: de; }
+            h1.arcade-title .inv-right { grid-area: invR; }
+            h1.arcade-title .w-omar { grid-area: omar; }
         }
 
         .game-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
             gap: 20px;
-            max-width: 800px;
+            max-width: 960px;
             width: 90%;
+            padding-bottom: 64px;
         }
 
         .card {
@@ -68,10 +98,47 @@
             font-size: 1.2rem;
         }
 
-        p {
-            margin: 0;
-            font-size: 0.9rem;
-            color: #aaa;
+        .card p {
+            margin: 0 0 12px 0;
+            font-size: 0.88rem;
+            color: #b6c2d2;
+            line-height: 1.35;
+        }
+
+        .card-tags {
+            margin-top: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            padding-top: 4px;
+        }
+
+        .tag {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .tag.solo {
+            background: rgba(74, 222, 128, 0.16);
+            color: #86efac;
+            border: 1px solid rgba(74, 222, 128, 0.5);
+        }
+
+        .tag.bots {
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.5);
+        }
+
+        .tag.multi {
+            background: rgba(167, 139, 250, 0.18);
+            color: #c4b5fd;
+            border: 1px solid rgba(167, 139, 250, 0.52);
         }
 
         /* --- Estilos para la transición arcade --- */
@@ -131,170 +198,277 @@
 
 <body>
 
-    <h1>👾 ARCADE DE OMAR 👾</h1>
+    <h1 class="arcade-title">
+        <span class="inv-left">👾</span>
+        <span class="w-arcade">ARCADE</span>
+        <span class="w-de">DE</span>
+        <span class="w-omar">OMAR</span>
+        <span class="inv-right">👾</span>
+    </h1>
 
     <div class="game-grid">
 
         <a href="MisJuegos/pinturillo/" class="card">
             <div class="icon">🎨</div>
             <h2>Pinturillo</h2>
-            <p>Dibuja y Adivina (Multijugador)</p>
+            <p>Dibuja palabras y adivina antes</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/batalla_naval/" class="card">
             <div class="icon">⚓</div>
             <h2>Batalla Naval</h2>
-            <p>Estrategia para hundir la flota</p>
+            <p>Ubica tus barcos y hunde flotas</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/dual/" class="card">
             <div class="icon">⚔️</div>
             <h2>Dual Web</h2>
-            <p>Duelo veloz 1 vs 1 </p>
+            <p>Dispara entre pantallas en duelo veloz</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/preguntados/" class="card">
             <div class="icon">🎡</div>
             <h2>Preguntados Arcade</h2>
-            <p>Clasico juego de trivia, Solo o online</p>
+            <p>Gira la ruleta y conquista coronas</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/puzzlerompecabeza/" class="card">
             <div class="icon">🧩</div>
             <h2>Rompecabezas</h2>
-            <p>Rompecabezas personalizado y multijugador</p>
+            <p>Arma piezas con fotos o galería</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/buscaminas/" class="card">
             <div class="icon">💣</div>
             <h2>Buscaminas</h2>
-            <p>Clásico solo, Multi Cooperativo y Competitivo</p>
+            <p>Despeja el tablero sin detonar minas</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/quien_soy/" class="card">
             <div class="icon">🕵️</div>
             <h2>¿Quién Soy?</h2>
-            <p>Adivina el personaje secreto: Bot IA y Online P2P</p>
+            <p>Descubre al personaje secreto con pistas</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/ajedrez/" class="card">
             <div class="icon">♟️</div>
             <h2>Ajedrez</h2>
-            <p>Estrategia total en el tablero</p>
+            <p>Estrategia clásica en tablero 8×8</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/minigolf/" class="card">
             <div class="icon">⛳</div>
             <h2>Mini Golf</h2>
-            <p>¿Quien logra meterla en menos tiros?</p>
+            <p>Supera obstáculos en menos golpes</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/UNO/" class="card">
             <div class="icon">1️⃣</div>
             <h2>UNO</h2>
-            <p>Juego de cartas UNO</p>
+            <p>Cartas de colores, bloqueos y +4</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2 a 10</span>
+            </div>
         </a>
 
         <a href="MisJuegos/stop/" class="card">
             <div class="icon">📝</div>
             <h2>STOP!</h2>
-            <p>El clásico Tutti Frutti</p>
+            <p>Completa categorías antes que griten Stop</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/bomberman/" class="card">
             <div class="icon">🧨</div>
             <h2>Mecha Corta</h2>
-            <p>Arena explosiva por 4 mundos: Solo y Online (hasta 6)</p>
+            <p>Bombas y túneles en cuatro mundos</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 6</span>
+            </div>
         </a>
 
         <a href="MisJuegos/damas/" class="card">
             <div class="icon">⚫</div>
             <h2>Damas</h2>
-            <p>Juego de fichas clasico</p>
+            <p>Salta, corona damas y captura fichas</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/serpientes_y_escaleras/" class="card">
             <div class="icon">🐍</div>
             <h2>Serpientes y Escaleras</h2>
-            <p>Tablero vintage, Clásico Plus y dado interactivo (2 a 4 jugadores)</p>
+            <p>Dado agitable, atajos y tablero vintage</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 4</span>
+            </div>
         </a>
 
         <a href="MisJuegos/reversi/" class="card">
             <div class="icon">⚪</div>
             <h2>Reversi</h2>
-            <p>Estrategia clásica de fichas reversibles (2 a 4 jugadores)</p>
+            <p>Voltea fichas rivales y domina esquinas</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 4</span>
+            </div>
         </a>
 
         <a href="MisJuegos/domino/" class="card">
             <div class="icon">🁣</div>
             <h2>Dominó Clásico</h2>
-            <p>Porcelana mediterránea, elige tus fichas (2 a 6 jugadores)</p>
+            <p>Elige tus fichas y cierra cadenas</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 6</span>
+            </div>
         </a>
 
         <a href="MisJuegos/tanque/" class="card">
             <div class="icon">🚜</div>
             <h2>Tanques Destructores</h2>
-            <p>Batalla Explosiva hasta 10 jugadores</p>
+            <p>Artillería explosiva con viento y terreno</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 10</span>
+            </div>
         </a>
 
         <a href="MisJuegos/rompeladrillos/" class="card">
             <div class="icon">🧱</div>
             <h2>Rompe Ladrillos</h2>
-            <p>Solo, Barra Compartida por color y Arena 360° (1 a 4 jugadores)</p>
+            <p>Solitario, barra compartida y Arena 360°</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag multi">Multi 2 a 4</span>
+            </div>
         </a>
 
         <a href="MisJuegos/cartas_contra_humanidad/" class="card">
             <div class="icon">🃏</div>
             <h2>Cartas Contra la Humanidad</h2>
-            <p>Humor Negro Multijugador (minimo 3 jugadores)</p>
+            <p>Combina frases absurdas con humor negro</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 3 a 10</span>
+            </div>
         </a>
 
         <a href="MisJuegos/tictacboom/" class="card">
             <div class="icon">⏰</div>
             <h2>Tic-Tac-Boom</h2>
-            <p>Explosión de Palabras</p>
+            <p>Di una palabra antes que explote</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/tron/" class="card">
             <div class="icon">🏍️</div>
             <h2>Tron: Ciclos de Luz</h2>
-            <p>Estelas de luz letales solo o Online (hasta 6)</p>
+            <p>Cruza estelas neón sin chocar nunca</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 6</span>
+            </div>
         </a>
 
         <a href="MisJuegos/conecta4/" class="card">
             <div class="icon">🔴</div>
             <h2>Conecta 4</h2>
-            <p>El mitico conecta 4 clasico</p>
+            <p>Alinea cuatro fichas antes que nadie</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/hockey/index.html" class="card">
             <div class="icon">🏒</div>
             <h2>Hockey de Aire</h2>
-            <p>Hockey Arcade Caótico y Multijugador (Hasta 5 vs 5)</p>
+            <p>Disco veloz en partidos hasta 5v5</p>
+            <div class="card-tags">
+                <span class="tag multi">Multi 2 a 10</span>
+            </div>
         </a>
 
         <a href="MisJuegos/futbol_fichas/" class="card">
             <div class="icon">⚽</div>
             <h2>Fútbol Fichas</h2>
-            <p>Fútbol chapas con resortera: Por Turnos o Simultáneo 15s (Hasta 10)</p>
+            <p>Fútbol chapas por turnos o simultáneo</p>
+            <div class="card-tags">
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 10</span>
+            </div>
         </a>
 
         <a href="MisJuegos/basquet/" class="card">
             <div class="icon">🏀</div>
             <h2>Básquet</h2>
-            <p>Cancha de parquet: Fiebre de Triples y Online P2P</p>
+            <p>Encesta triples y desbloquea canchas nuevas</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag bots">Bots</span>
+                <span class="tag multi">Multi 2 a 50</span>
+            </div>
         </a>
 
         <a href="MisJuegos/puzzledeslizante/" class="card">
             <div class="icon">🔢</div>
             <h2>Puzzle Deslizante</h2>
-            <p>Desliza fichas, arte neón, fotos y Duelo 1v1</p>
+            <p>Ordena fichas con fotos o duelo</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+                <span class="tag multi">Multi 2</span>
+            </div>
         </a>
 
         <a href="MisJuegos/vuelo_infinito/" class="card">
             <div class="icon">✈️</div>
             <h2>Vuelo Infinito</h2>
-            <p>Lanza tu avión, mejora y llega al espacio (Solitario)</p>
+            <p>Lanza tu avión hasta el espacio</p>
+            <div class="card-tags">
+                <span class="tag solo">Solo</span>
+            </div>
         </a>
 
     </div>
