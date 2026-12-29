@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Tron: Ciclos de Luz - Arcade de Omar</title>
+    <title>Motos de Luz - Arcade de Omar</title>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script src="../../p2p.js"></script>
@@ -859,7 +859,7 @@
     <!-- PANTALLA 0: NOMBRE DEL JUGADOR -->
     <div id="screen-nickname" class="screen">
         <div class="glass-panel nick-panel">
-            <h1 class="game-title">🏍️ TRON: CICLOS DE LUZ ⚡</h1>
+            <h1 class="game-title">🏍️ MOTOS DE LUZ ⚡</h1>
             <p class="subtitle">Ingresa tu nombre de piloto para entrar a la Red</p>
             <div style="display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:10px;">
                 <input type="text" id="input-nick" maxlength="12" placeholder="Tu apodo" style="width: 100%; max-width: 280px;">
@@ -873,7 +873,7 @@
     <!-- PANTALLA 1: MENÚ PRINCIPAL -->
     <div id="screen-menu" class="screen hidden">
         <div class="glass-panel">
-            <h1 class="game-title">🏍️ TRON: CICLOS DE LUZ ⚡</h1>
+            <h1 class="game-title">🏍️ MOTOS DE LUZ ⚡</h1>
             <p class="subtitle">Estelas de luz letales, aceleración progresiva, salto de fase y duelos de reflejos (1 a 6 jugadores)</p>
 
             <div class="welcome-chip">
@@ -1046,7 +1046,7 @@
                 </div>
 
                 <div class="deck-brand">
-                    TRON<br>NEÓN<br>POCKET
+                    MOTOS<br>DE<br>LUZ
                 </div>
 
                 <div class="action-zone">
@@ -1111,7 +1111,7 @@
         const WAVES_PER_SECTOR = 3; // 4 sectores x 3 oleadas = 12 oleadas en modo Overdrive
 
         const PALETTE = [
-            { name: 'Cian Tron', hex: '#00f0ff' },
+            { name: 'Cian Neón', hex: '#00f0ff' },
             { name: 'Naranja Clu', hex: '#ff6b00' },
             { name: 'Neón Rosa', hex: '#f43f5e' },
             { name: 'Esmeralda', hex: '#4ade80' },
@@ -1325,7 +1325,7 @@
                 onOpen: (code) => {
                     myId = code;
                     lobbyPlayers = [{ id: myId, nick: myNick, color: myColor, isBot: false }];
-                    document.getElementById('lobby-title').innerText = '🌐 SALA MULTIJUGADOR TRON';
+                    document.getElementById('lobby-title').innerText = '🌐 SALA MULTIJUGADOR MOTOS DE LUZ';
                     document.getElementById('online-code-box').classList.remove('hidden');
                     document.getElementById('lobby-code-display').innerText = code;
                     document.getElementById('host-settings').classList.remove('hidden');
@@ -1424,10 +1424,16 @@
                 }
             } else if (data.type === 'TURN') {
                 const r = riders[peerId];
-                if (r && r.alive) queueRiderTurn(r, data.dx, data.dy);
+                if (r && r.alive) {
+                    queueRiderTurn(r, data.dx, data.dy);
+                    forceStateSync = true;
+                }
             } else if (data.type === 'ACTION') {
                 const r = riders[peerId];
-                if (r && r.alive && gameActive) triggerRiderAction(r);
+                if (r && r.alive && gameActive) {
+                    triggerRiderAction(r);
+                    forceStateSync = true;
+                }
             }
         }
 
@@ -1448,6 +1454,18 @@
                 applyClientState(data);
             } else if (data.type === 'CLEAR_TRAIL') {
                 clearTrailCellsForRider(data.riderId, data.color);
+            } else if (data.type === 'TRIM_TRAIL') {
+                const rObj = riders[data.riderId];
+                (data.cells || []).forEach(tc => {
+                    if (grid[tc.r] && (trailOwner[tc.r][tc.c] === data.riderId || (rObj && grid[tc.r][tc.c] === rObj.slotCode))) {
+                        grid[tc.r][tc.c] = EMPTY;
+                        trailOwner[tc.r][tc.c] = null;
+                    }
+                });
+                if (rObj && Array.isArray(rObj.trailCells) && Array.isArray(data.cells)) {
+                    const rm = new Set(data.cells.map(tc => `${tc.c},${tc.r}`));
+                    rObj.trailCells = rObj.trailCells.filter(tc => !rm.has(`${tc.c},${tc.r}`));
+                }
             } else if (data.type === 'SFX') {
                 if (window.ArcadeAudio && typeof ArcadeAudio[data.sfx] === 'function') {
                     ArcadeAudio[data.sfx]();
@@ -1495,7 +1513,7 @@
             if (currentMode !== 'overdrive') {
                 const maxTotal = 6;
                 const botCount = Math.min(matchConfig.bots, maxTotal - previewList.length);
-                const botNames = ['Clu-IA', 'Rinzler', 'QuorraBot', 'Sark-IA', 'TronBot'];
+                const botNames = ['Clu-IA', 'Rinzler', 'QuorraBot', 'Sark-IA', 'VoltBot'];
                 for (let i = 0; i < botCount; i++) {
                     const used = previewList.map(p => p.color);
                     const free = PALETTE.find(c => !used.includes(c.hex)) || PALETTE[(previewList.length + i) % PALETTE.length];
@@ -1673,7 +1691,7 @@
             } else {
                 const maxTotal = 6;
                 const botCount = Math.min(matchConfig.bots, maxTotal - list.length);
-                const botNames = ['Clu-IA', 'Rinzler', 'QuorraBot', 'Sark-IA', 'TronBot'];
+                const botNames = ['Clu-IA', 'Rinzler', 'QuorraBot', 'Sark-IA', 'VoltBot'];
                 for (let i = 0; i < botCount; i++) {
                     const used = list.map(p => p.color);
                     const free = PALETTE.find(c => !used.includes(c.hex)) || PALETTE[(list.length + i) % PALETTE.length];
@@ -1800,6 +1818,14 @@
             matchConfig = data.config;
 
             Object.values(riders).forEach(r => {
+                r.trailCleared = false;
+                r.predDx = null;
+                r.predDy = null;
+                r.predTurnAt = 0;
+                r.renderX = (r.c + 0.5) * CELL;
+                r.renderY = (r.r + 0.5) * CELL;
+                r.targetX = r.renderX;
+                r.targetY = r.renderY;
                 (r.trailCells || []).forEach(tc => {
                     if (grid[tc.r]) {
                         grid[tc.r][tc.c] = r.slotCode;
@@ -1808,6 +1834,7 @@
                 });
             });
 
+            lastHudSig = '';
             gameActive = true;
             updateHUD();
             updateMyStatsBar();
@@ -1843,6 +1870,12 @@
                 if (isHost) {
                     queueRiderTurn(riders[myId], dx, dy);
                 } else if (hostConn && hostConn.open) {
+                    const me = riders[myId];
+                    if (me && me.alive && (dx !== -me.dx || dy !== -me.dy) && (dx !== me.dx || dy !== me.dy)) {
+                        me.predDx = dx;
+                        me.predDy = dy;
+                        me.predTurnAt = performance.now();
+                    }
                     hostConn.send({ type: 'TURN', dx, dy });
                 }
             } else if (playerSlot === 2 && currentMode === 'local2p') {
@@ -2003,26 +2036,26 @@
 
         function clearTrailCellsForRider(riderId, colorHex) {
             const rObj = riders[riderId];
-            if (rObj && rObj.trailCells) {
-                rObj.trailCells.forEach((tc, idx) => {
-                    if (grid[tc.r] && trailOwner[tc.r][tc.c] === riderId) {
-                        grid[tc.r][tc.c] = EMPTY;
-                        trailOwner[tc.r][tc.c] = null;
-                        if (idx % 6 === 0) {
-                            spawnBurst((tc.c + 0.5) * CELL, (tc.r + 0.5) * CELL, colorHex || rObj.color, 2);
+            const slotCode = rObj ? rObj.slotCode : -1;
+            const burstColor = colorHex || (rObj ? rObj.color : '#00f0ff');
+            let burstIdx = 0;
+
+            // Siempre escanear el grid completo para garantizar 0 estelas fantasma en clientes
+            for (let r = 1; r < ROWS - 1; r++) {
+                for (let c = 1; c < COLS - 1; c++) {
+                    if (trailOwner[r][c] === riderId || (slotCode >= 10 && grid[r][c] === slotCode)) {
+                        grid[r][c] = EMPTY;
+                        trailOwner[r][c] = null;
+                        if (burstIdx % 6 === 0) {
+                            spawnBurst((c + 0.5) * CELL, (r + 0.5) * CELL, burstColor, 2);
                         }
-                    }
-                });
-                rObj.trailCells = [];
-            } else {
-                for (let r = 1; r < ROWS - 1; r++) {
-                    for (let c = 1; c < COLS - 1; c++) {
-                        if (trailOwner[r][c] === riderId) {
-                            grid[r][c] = EMPTY;
-                            trailOwner[r][c] = null;
-                        }
+                        burstIdx++;
                     }
                 }
+            }
+            if (rObj) {
+                rObj.trailCells = [];
+                rObj.trailCleared = true;
             }
         }
 
@@ -2067,6 +2100,11 @@
                     trailOwner[tc.r][tc.c] = null;
                 }
             });
+            if (isHost && currentMode === 'online' && removed.length > 0) {
+                Object.values(clientConns).forEach(c => {
+                    if (c.open) c.send({ type: 'TRIM_TRAIL', riderId: rider.id, cells: removed });
+                });
+            }
         }
 
         // ============================================================
@@ -2284,6 +2322,7 @@
                 if (nextTurn.dx !== -rider.dx || nextTurn.dy !== -rider.dy) {
                     rider.dx = nextTurn.dx;
                     rider.dy = nextTurn.dy;
+                    if (isHost && currentMode === 'online') forceStateSync = true;
                 }
             }
 
@@ -2363,6 +2402,9 @@
         // ==========================================
         let lastFrameTime = performance.now();
         let netSyncTimer = 0;
+        let forceStateSync = false;
+        let clientBaseSPS = 18.5;
+        let lastHudSig = '';
 
         function updateHostGame(dt) {
             if (countdownTimer > 0) {
@@ -2522,16 +2564,18 @@
                 }
             }
 
-            // Sincronizar con clientes Online (~25Hz)
+            // Sincronizar con clientes Online (~35Hz, o inmediato tras giro/acción)
             if (currentMode === 'online') {
                 netSyncTimer += dt;
-                if (netSyncTimer >= 0.04) {
+                if (forceStateSync || netSyncTimer >= 0.028) {
                     netSyncTimer = 0;
+                    forceStateSync = false;
                     const riderStates = {};
                     Object.values(riders).forEach(r => {
                         riderStates[r.id] = {
                             c: r.c, r: r.r, dx: r.dx, dy: r.dy,
-                            alive: r.alive, turboEnergy: r.turboEnergy,
+                            sa: Math.round((r.stepAccum || 0) * 100) / 100,
+                            alive: r.alive, isBoss: !!r.isBoss, turboEnergy: r.turboEnergy,
                             turboTimer: r.turboTimer, phaseTimer: r.phaseTimer,
                             hasPhaseCharge: r.hasPhaseCharge, hasShield: r.hasShield,
                             slotCode: r.slotCode, color: r.color, nick: r.nick
@@ -2542,6 +2586,7 @@
                         riderStates,
                         items,
                         scores,
+                        sps: Math.round(baseSPS * 100) / 100,
                         speedMult: speedInfo.mult
                     };
                     Object.values(clientConns).forEach(c => {
@@ -2567,23 +2612,54 @@
 
         let clientLastSpeedMult = 1.0;
 
-        function fillClientTrailSegment(c0, r0, c1, r1, slotCode, ownerId) {
+        function markClientTrailCell(cc, rr, slotCode, ownerId, rObj) {
+            if (!grid[rr] || cc <= 0 || cc >= COLS - 1 || rr <= 0 || rr >= ROWS - 1) return;
+            if (grid[rr][cc] === EMPTY) {
+                grid[rr][cc] = slotCode;
+                trailOwner[rr][cc] = ownerId;
+                if (rObj && Array.isArray(rObj.trailCells)) {
+                    rObj.trailCells.push({ c: cc, r: rr });
+                }
+            }
+        }
+
+        function fillClientTrailSegment(c0, r0, c1, r1, slotCode, ownerId, dx, dy) {
+            const rObj = riders[ownerId];
             const dist = Math.abs(c1 - c0) + Math.abs(r1 - r0);
             if (dist === 0 || dist > 6) {
-                if (grid[r1] && grid[r1][c1] === EMPTY) {
-                    grid[r1][c1] = slotCode;
-                    trailOwner[r1][c1] = ownerId;
+                markClientTrailCell(c1, r1, slotCode, ownerId, rObj);
+                return;
+            }
+            // Si hubo giro en L (cambio en X y en Y), trazar los dos tramos ortogonales en lugar de una diagonal
+            if (c0 !== c1 && r0 !== r1) {
+                const horizLast = Math.abs(dx || 0) >= Math.abs(dy || 0);
+                const midC = horizLast ? c0 : c1;
+                const midR = horizLast ? r1 : r0;
+                const s1 = Math.max(Math.abs(midC - c0), Math.abs(midR - r0));
+                for (let s = 0; s <= s1; s++) {
+                    markClientTrailCell(
+                        Math.round(c0 + ((midC - c0) * s) / Math.max(1, s1)),
+                        Math.round(r0 + ((midR - r0) * s) / Math.max(1, s1)),
+                        slotCode, ownerId, rObj
+                    );
+                }
+                const s2 = Math.max(Math.abs(c1 - midC), Math.abs(r1 - midR));
+                for (let s = 0; s <= s2; s++) {
+                    markClientTrailCell(
+                        Math.round(midC + ((c1 - midC) * s) / Math.max(1, s2)),
+                        Math.round(midR + ((r1 - midR) * s) / Math.max(1, s2)),
+                        slotCode, ownerId, rObj
+                    );
                 }
                 return;
             }
             const steps = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0));
             for (let s = 0; s <= steps; s++) {
-                const cc = Math.round(c0 + ((c1 - c0) * s) / steps);
-                const rr = Math.round(r0 + ((r1 - r0) * s) / steps);
-                if (grid[rr] && grid[rr][cc] === EMPTY) {
-                    grid[rr][cc] = slotCode;
-                    trailOwner[rr][cc] = ownerId;
-                }
+                markClientTrailCell(
+                    Math.round(c0 + ((c1 - c0) * s) / steps),
+                    Math.round(r0 + ((r1 - r0) * s) / steps),
+                    slotCode, ownerId, rObj
+                );
             }
         }
 
@@ -2591,35 +2667,56 @@
             items = data.items || [];
             scores = data.scores || scores;
             clientLastSpeedMult = data.speedMult || 1.0;
+            if (typeof data.sps === 'number' && data.sps > 0) clientBaseSPS = data.sps;
 
             Object.entries(data.riderStates || {}).forEach(([id, st]) => {
-                if (riders[id]) {
-                    const r = riders[id];
-                    const prevC = typeof r.c === 'number' ? r.c : st.c;
-                    const prevR = typeof r.r === 'number' ? r.r : st.r;
+                if (!riders[id]) return;
+                const r = riders[id];
+                const prevC = typeof r.c === 'number' ? r.c : st.c;
+                const prevR = typeof r.r === 'number' ? r.r : st.r;
 
-                    if (st.alive) {
-                        fillClientTrailSegment(prevC, prevR, st.c, st.r, st.slotCode, id);
+                if (!st.alive) {
+                    if (!r.trailCleared) {
+                        clearTrailCellsForRider(id, st.color || r.color);
                     }
-
-                    const newTargetX = (st.c + 0.5) * CELL;
-                    const newTargetY = (st.r + 0.5) * CELL;
-                    const curRx = typeof r.renderX === 'number' ? r.renderX : newTargetX;
-                    const curRy = typeof r.renderY === 'number' ? r.renderY : newTargetY;
-
                     Object.assign(r, st);
-
-                    // Si hubo teletransporte por portal o inicio de ronda (> 6 celdas), saltar directo
-                    if (Math.hypot(newTargetX - curRx, newTargetY - curRy) > CELL * 6 || !st.alive) {
-                        r.renderX = newTargetX;
-                        r.renderY = newTargetY;
-                    } else {
-                        r.renderX = curRx;
-                        r.renderY = curRy;
-                    }
-                    r.targetX = newTargetX;
-                    r.targetY = newTargetY;
+                    r.predDx = null;
+                    r.predDy = null;
+                    r.predTurnAt = 0;
+                    r.renderX = (st.c + 0.5) * CELL;
+                    r.renderY = (st.r + 0.5) * CELL;
+                    r.targetX = r.renderX;
+                    r.targetY = r.renderY;
+                    return;
                 }
+
+                r.trailCleared = false;
+                fillClientTrailSegment(prevC, prevR, st.c, st.r, st.slotCode, id, st.dx, st.dy);
+
+                const sub = (countdownTimer <= 0 && gameActive) ? ((st.sa || 0) - 0.5) : 0;
+                const newTargetX = (st.c + 0.5 + (st.dx || 0) * sub) * CELL;
+                const newTargetY = (st.r + 0.5 + (st.dy || 0) * sub) * CELL;
+                const curRx = typeof r.renderX === 'number' ? r.renderX : newTargetX;
+                const curRy = typeof r.renderY === 'number' ? r.renderY : newTargetY;
+
+                const dirConfirmed = r.predDx === st.dx && r.predDy === st.dy;
+                Object.assign(r, st);
+                if (dirConfirmed || (r.predTurnAt && performance.now() - r.predTurnAt > 180)) {
+                    r.predDx = null;
+                    r.predDy = null;
+                    r.predTurnAt = 0;
+                }
+
+                // Si hubo teletransporte por portal o inicio de ronda (> 6 celdas), saltar directo
+                if (Math.hypot(newTargetX - curRx, newTargetY - curRy) > CELL * 6) {
+                    r.renderX = newTargetX;
+                    r.renderY = newTargetY;
+                } else {
+                    r.renderX = curRx;
+                    r.renderY = curRy;
+                }
+                r.targetX = newTargetX;
+                r.targetY = newTargetY;
             });
             updateHUD(clientLastSpeedMult);
             updateMyStatsBar();
@@ -2630,9 +2727,11 @@
                 countdownTimer = Math.max(0, countdownTimer - dt);
                 return;
             }
-            const speedInfo = getCurrentBaseSpeed();
-            const basePixelsPerSec = speedInfo.stepsPerSec * CELL * clientLastSpeedMult;
-            const blend = Math.min(1, dt * 24);
+            const blend = 1 - Math.exp(-22 * dt);
+            const minX = CELL * 1.5;
+            const maxX = (COLS - 1.5) * CELL;
+            const minY = CELL * 1.5;
+            const maxY = (ROWS - 1.5) * CELL;
 
             Object.values(riders).forEach(r => {
                 if (!r || !r.alive) return;
@@ -2642,11 +2741,11 @@
                 if (typeof r.targetY !== 'number') r.targetY = r.renderY;
 
                 const turboMult = r.turboTimer > 0 ? 1.52 : 1.0;
-                const stepPx = basePixelsPerSec * turboMult * dt * 0.55;
+                const bossMult = r.isBoss ? 1.08 : 1.0;
+                const stepPx = clientBaseSPS * turboMult * bossMult * CELL * dt;
 
-                // Avanzar ligeramente el objetivo en la dirección actual de la moto entre paquetes
-                r.targetX += (r.dx || 0) * stepPx;
-                r.targetY += (r.dy || 0) * stepPx;
+                r.targetX = Math.max(minX, Math.min(maxX, r.targetX + (r.dx || 0) * stepPx));
+                r.targetY = Math.max(minY, Math.min(maxY, r.targetY + (r.dy || 0) * stepPx));
 
                 r.renderX += (r.targetX - r.renderX) * blend;
                 r.renderY += (r.targetY - r.renderY) * blend;
@@ -2665,15 +2764,20 @@
         }
 
         function updateHUD(speedMult = 1.0) {
-            const container = document.getElementById('hud-scores');
-            container.innerHTML = '';
-            Object.values(riders).forEach(r => {
-                const div = document.createElement('div');
-                div.className = 'hud-player' + (r.alive ? '' : ' dead');
-                const sc = scores[r.id] || 0;
-                div.innerHTML = `<span class="hud-dot" style="background:${r.color};color:${r.color}"></span> <span>${r.nick}</span> <span style="color:#fbbf24">★${sc}</span>`;
-                container.appendChild(div);
-            });
+            const riderList = Object.values(riders);
+            const sig = riderList.map(r => `${r.id}:${r.alive ? 1 : 0}:${scores[r.id] || 0}:${r.color}:${r.nick}`).join('|');
+            if (sig !== lastHudSig) {
+                lastHudSig = sig;
+                const container = document.getElementById('hud-scores');
+                container.innerHTML = '';
+                riderList.forEach(r => {
+                    const div = document.createElement('div');
+                    div.className = 'hud-player' + (r.alive ? '' : ' dead');
+                    const sc = scores[r.id] || 0;
+                    div.innerHTML = `<span class="hud-dot" style="background:${r.color};color:${r.color}"></span> <span>${r.nick}</span> <span style="color:#fbbf24">★${sc}</span>`;
+                    container.appendChild(div);
+                });
+            }
 
             if (currentMode === 'overdrive') {
                 const secNum = (Math.floor((overdriveWave - 1) / WAVES_PER_SECTOR) % SECTOR_ORDER.length) + 1;
@@ -2909,10 +3013,11 @@
                     CTX.globalAlpha = 0.55;
                 }
 
-                // Dibujar chasis de la moto orientado según dirección (dx, dy)
+                // Dibujar chasis de la moto orientado según dirección (con predicción 0ms en giro propio de cliente)
                 CTX.save();
                 CTX.translate(cx, cy);
-                const angle = Math.atan2(r.dy, r.dx);
+                const usePred = !isHost && r.id === myId && r.predTurnAt && (nowMs - r.predTurnAt < 180) && r.predDx !== null;
+                const angle = Math.atan2(usePred ? r.predDy : r.dy, usePred ? r.predDx : r.dx);
                 CTX.rotate(angle);
 
                 // Resplandor exterior de la moto
