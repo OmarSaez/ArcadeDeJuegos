@@ -16,7 +16,7 @@
     <script src="../../sounds.js"></script>
     <script src="set/set1/set1.js"></script>
     <script src="set/set2/set2.js"></script>
-    <!-- <script src="set/set3/set3.js"></script> --> <!-- Pendiente completar 20 retratos restantes tras cuota de imágenes -->
+    <script src="set/set3/set3.js"></script>
     <style>
         :root {
             --plastic: #2460a8;
@@ -766,6 +766,71 @@
             min-width: 0;
             flex-shrink: 0;
             cursor: pointer;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* Zoom temporal al mantener presionado tu personaje secreto */
+        .secret-zoom-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(18, 34, 54, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 160;
+            pointer-events: none;
+        }
+
+        .secret-zoom-overlay.open {
+            display: flex;
+        }
+
+        .secret-zoom-card {
+            background: var(--ivory);
+            border: 5px solid var(--plastic);
+            border-radius: 24px;
+            padding: 12px;
+            box-shadow: 0 10px 0 var(--plastic-dark), 0 22px 42px rgba(0, 0, 0, 0.45);
+            text-align: center;
+            max-width: min(320px, 84vw);
+            width: 100%;
+            animation: zoomPop 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+        }
+
+        @keyframes zoomPop {
+            from { opacity: 0; transform: scale(0.82); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .secret-zoom-card img {
+            width: min(280px, 72vw);
+            height: min(280px, 72vw);
+            object-fit: cover;
+            object-position: center 20%;
+            border-radius: 16px;
+            border: 3px solid var(--plastic-dark);
+            display: block;
+            margin: 0 auto 10px;
+            background: #dce7f2;
+        }
+
+        .secret-zoom-label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--plastic);
+        }
+
+        .secret-zoom-name {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            color: var(--ink);
+            line-height: 1.15;
+            margin-top: 2px;
         }
 
         .secret-thumb {
@@ -1147,7 +1212,7 @@
             .end-turn-btn { font-size: 0.62rem; padding: 3px 7px; box-shadow: 0 2px 0 #155237; }
         }
 
-        /* --- BURBUJA DE CHAT LATERAL (Estilo Batalla Naval) --- */
+        /* --- BURBUJA DE CHAT LATERAL (Estilo Batalla Naval, arrastrable) --- */
         #chat-fab {
             position: fixed;
             bottom: max(18px, env(safe-area-inset-bottom));
@@ -1160,11 +1225,17 @@
             color: #ffffff;
             font-size: 1.55rem;
             box-shadow: 0 5px 0 var(--toy-red-dark), 0 10px 22px rgba(18, 38, 61, 0.35);
-            cursor: pointer;
+            cursor: grab;
+            touch-action: none;
             z-index: 60;
             display: none;
             align-items: center;
             justify-content: center;
+        }
+
+        #chat-fab.dragging {
+            cursor: grabbing;
+            transform: scale(1.08);
         }
 
         #chat-fab.visible { display: flex; }
@@ -1688,7 +1759,7 @@
             <header class="top-bar">
                 <button id="btn-exit-game" type="button" class="hud-icon-btn" aria-label="Salir">←</button>
 
-                <div id="secret-slot" class="secret-slot" title="Toca para ocultar o mostrar tu personaje secreto">
+                <div id="secret-slot" class="secret-slot" title="Toque corto: ocultar/mostrar · Mantener presionado: ver en grande">
                     <img id="secret-img" class="secret-thumb" src="" alt="Tu personaje">
                     <div class="secret-meta">
                         <div class="secret-label">Tú eres</div>
@@ -1818,6 +1889,14 @@
                 <button id="btn-victory-menu" type="button" class="btn secondary">Menú Principal</button>
             </div>
             <div id="victory-wait-note" class="status-note"></div>
+        </div>
+    </div>
+
+    <div id="secret-zoom-overlay" class="secret-zoom-overlay" aria-hidden="true">
+        <div class="secret-zoom-card">
+            <img id="secret-zoom-img" src="" alt="Tu personaje en grande">
+            <div class="secret-zoom-label">Tú eres</div>
+            <div id="secret-zoom-name" class="secret-zoom-name">—</div>
         </div>
     </div>
 
@@ -2795,9 +2874,46 @@
                 }
             });
 
-            document.getElementById('secret-slot').addEventListener('click', () => {
+            // Mantener presionado tu personaje secreto → ver en grande momentáneamente; toque corto → ocultar/mostrar
+            const secretSlotEl = document.getElementById('secret-slot');
+            const secretZoomEl = document.getElementById('secret-zoom-overlay');
+            let secretHoldTimer = null;
+            let didHoldZoom = false;
+
+            function closeSecretZoom() {
+                clearTimeout(secretHoldTimer);
+                secretHoldTimer = null;
+                secretZoomEl.classList.remove('open');
+                secretZoomEl.setAttribute('aria-hidden', 'true');
+            }
+
+            secretSlotEl.addEventListener('contextmenu', (e) => e.preventDefault());
+            secretSlotEl.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                didHoldZoom = false;
+                clearTimeout(secretHoldTimer);
+                if (secretHidden || !mySecret || !activeSet) return;
+                secretHoldTimer = setTimeout(() => {
+                    didHoldZoom = true;
+                    document.getElementById('secret-zoom-img').src = charImgSrc(activeSet, mySecret);
+                    document.getElementById('secret-zoom-name').textContent = mySecret.name;
+                    secretZoomEl.classList.add('open');
+                    secretZoomEl.setAttribute('aria-hidden', 'false');
+                    playSound('softPop');
+                }, 260);
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(evName => {
+                secretSlotEl.addEventListener(evName, closeSecretZoom);
+            });
+            window.addEventListener('blur', closeSecretZoom);
+
+            secretSlotEl.addEventListener('click', () => {
+                if (didHoldZoom) {
+                    didHoldZoom = false;
+                    return;
+                }
                 secretHidden = !secretHidden;
-                document.getElementById('secret-slot').classList.toggle('hidden-face', secretHidden);
+                secretSlotEl.classList.toggle('hidden-face', secretHidden);
                 document.getElementById('secret-name').textContent = secretHidden ? 'Oculto' : mySecret.name;
                 playSound('softPop');
             });
@@ -3005,7 +3121,98 @@
                 });
             }
 
-            document.getElementById('chat-fab').addEventListener('click', () => toggleChat());
+            // Burbuja de chat arrastrable (distingue toque corto vs arrastre >= 8px)
+            const chatFabEl = document.getElementById('chat-fab');
+            let fabDrag = null;
+            let fabCustomPos = false;
+
+            function clampChatFab(left, top) {
+                const margin = 10;
+                const w = chatFabEl.offsetWidth || 58;
+                const h = chatFabEl.offsetHeight || 58;
+                const maxL = Math.max(margin, window.innerWidth - w - margin);
+                const maxT = Math.max(margin, window.innerHeight - h - margin);
+                return {
+                    left: Math.max(margin, Math.min(maxL, left)),
+                    top: Math.max(margin, Math.min(maxT, top))
+                };
+            }
+
+            function positionDrawerNearFab() {
+                const drawer = document.getElementById('chat-drawer');
+                if (!fabCustomPos || !drawer.classList.contains('open')) return;
+                const rect = chatFabEl.getBoundingClientRect();
+                const dw = Math.min(340, window.innerWidth - 24);
+                const dh = drawer.offsetHeight || Math.min(520, window.innerHeight - 110);
+                let left = rect.right - dw;
+                if (rect.left < window.innerWidth / 2) left = rect.left;
+                left = Math.max(12, Math.min(window.innerWidth - dw - 12, left));
+                let top = rect.top - dh - 10;
+                if (top < 12) top = Math.min(window.innerHeight - dh - 12, rect.bottom + 10);
+                top = Math.max(12, top);
+                drawer.style.right = 'auto';
+                drawer.style.bottom = 'auto';
+                drawer.style.left = `${left}px`;
+                drawer.style.top = `${top}px`;
+            }
+
+            chatFabEl.addEventListener('pointerdown', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                const rect = chatFabEl.getBoundingClientRect();
+                fabDrag = {
+                    pointerId: e.pointerId,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origLeft: rect.left,
+                    origTop: rect.top,
+                    moved: false
+                };
+                try { chatFabEl.setPointerCapture(e.pointerId); } catch (err) { }
+            });
+
+            chatFabEl.addEventListener('pointermove', (e) => {
+                if (!fabDrag || e.pointerId !== fabDrag.pointerId) return;
+                const dx = e.clientX - fabDrag.startX;
+                const dy = e.clientY - fabDrag.startY;
+                if (!fabDrag.moved && Math.hypot(dx, dy) >= 8) {
+                    fabDrag.moved = true;
+                    chatFabEl.classList.add('dragging');
+                }
+                if (fabDrag.moved) {
+                    const pos = clampChatFab(fabDrag.origLeft + dx, fabDrag.origTop + dy);
+                    chatFabEl.style.right = 'auto';
+                    chatFabEl.style.bottom = 'auto';
+                    chatFabEl.style.left = `${pos.left}px`;
+                    chatFabEl.style.top = `${pos.top}px`;
+                    fabCustomPos = true;
+                    positionDrawerNearFab();
+                }
+            });
+
+            function finishFabDrag(e) {
+                if (!fabDrag || (e.pointerId !== undefined && e.pointerId !== fabDrag.pointerId)) return;
+                const wasMoved = fabDrag.moved;
+                try { chatFabEl.releasePointerCapture(fabDrag.pointerId); } catch (err) { }
+                fabDrag = null;
+                chatFabEl.classList.remove('dragging');
+                if (!wasMoved) {
+                    toggleChat();
+                    positionDrawerNearFab();
+                }
+            }
+
+            chatFabEl.addEventListener('pointerup', finishFabDrag);
+            chatFabEl.addEventListener('pointercancel', finishFabDrag);
+            window.addEventListener('resize', () => {
+                if (fabCustomPos) {
+                    const rect = chatFabEl.getBoundingClientRect();
+                    const pos = clampChatFab(rect.left, rect.top);
+                    chatFabEl.style.left = `${pos.left}px`;
+                    chatFabEl.style.top = `${pos.top}px`;
+                    positionDrawerNearFab();
+                }
+            });
+
             document.getElementById('chat-close').addEventListener('click', () => toggleChat(false));
             document.querySelectorAll('.qr-btn').forEach(btn => {
                 btn.addEventListener('click', () => handleQuickReply(btn.dataset.reply));
